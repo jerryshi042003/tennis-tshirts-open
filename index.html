@@ -785,7 +785,7 @@ const audio = { on: true }
 function wake() {
   try {
     if (!ctx) {
-      ctx = new AudioContext()
+      ctx = audio.ctx = new AudioContext()
       out = ctx.createGain()
       out.gain.value = 0.5
       out.connect(ctx.destination)
@@ -1255,23 +1255,16 @@ function paint(g, { w, h, wall, level, r, text, tall, coats: worn = coats, venue
       fine('#fff3c0', x + 32.5, y + 8.5, 1.5, 1.5); fine('#e23b2e', x, y + 8.5, 1, 2)
       for (const q of [8, 27]) for (let j = -3.5; j < 3.5; j += 0.5) { const n = Math.sqrt(12.25 - j * j), m = Math.sqrt(Math.max(0, 3 - j * j)); fine('#17181e', x + q - n, y + 14 + j, n * 2, 0.5); if (m) fine('#b9c2ce', x + q - m, y + 14 + j, m * 2, 0.5) }
     }
-    for (let x = -10, i = 0; x < w; x += 41, i++) car(x, ['#c9d2dc', '#3c78d8', '#e2c23a', '#7a4fa0', '#3aa566'][i % 5])
+    for (let x = -10, i = 0; x < w; x += 41, i++) car(x, ['#aebccb', '#7f9dbb', '#c3ccd4', '#8c9fb4', '#9db3b8'][i % 5])
     g.fillStyle = '#dfe7e4'
     for (let v = wall - 34; v < wall; v++) { for (let i = v % 6; i < w + 6; i += 6) g.fillRect(i, v, 0.5, 1); for (let i = 6 - (v % 6); i < w + 6; i += 6) g.fillRect(i, v, 0.5, 1) }
     box('#c3cecb', 0, wall - 35, w, 1)
     for (let i = 12; i < w; i += 44) box('#c3cecb', i, wall - 35, 1, 35)
     for (const u of [0.05, 0.1, 0.23, 0.29, 0.46, 0.52, 0.71, 0.76, 0.88]) sit(Math.round(w * u), wall - 11 + (r() < 0.5 ? 1 : 0))
   } else if (level === 1) {
-    // Court 13, by the food.
+    // Court 13. Trees, a hedge and a few people. Nothing to read behind him.
     melbourne(wall - 24, '#9ccbe8', '#86badc')
     for (let x = 0; x < w; x += 24 + r() * 12) tree(Math.round(x), 32 + r() * 16, '#4b8a55')
-    const stall = (x, n, c) => {
-      const a = n.length * 8 + 8
-      box('#d9c8a4', x + 2, wall - 28, a - 4, 28); fine('#f3e8ce', x + 2, wall - 28, 1, 28); box('#3a2a20', x + 4, wall - 19, a - 8, 9); fine('#ffd98c', x + 4, wall - 19, a - 8, 1); for (let i = 7; i < a - 8; i += 5) { fine(['#c9503c', '#f2ead8', '#8fc7a8'][(i / 5 | 0) % 3], x + i, wall - 13, 2, 3) } fine('#8a6a48', x + 1, wall - 10, a - 2, 1.5)
-      box(dark, x + 2, wall - 28, a - 4, 11); text(g, n, x + 5, wall - 26, '#fff')
-      for (let i = 0; i < a; i += 6) { const q = (i / 6) % 2 ? '#ffffff' : c, m = Math.min(6, a - i); fine(q, x + i, wall - 35, m, 6); fine(tint(q, 0.35), x + i, wall - 35, m, 0.5); fine(tint(q, -0.2), x + i, wall - 30.5, m, 1.5); fine(tint(q, -0.2), x + i + 0.5, wall - 29, m - 1, 0.5) }
-    }
-    stall(3, 'PIES', '#c9503c'); stall(Math.round(w - 67), 'COFFEE', '#2f7f6f'); if (w > 240) stall(Math.round(w * 0.42), 'BANH MI', '#e08a2c')
     bank(wall - 16, wall, 0.25, '#8d99a8')
   } else if (level === 2) {
     // Court 7. The sun is in someone's eyes.
@@ -2200,6 +2193,21 @@ const wide = (up, low, hit, t) => {
   return p
 }
 const q = poses
+// Nadal, every time: a tug at the back of the shorts, one shoulder, the other shoulder, the nose, an ear, the nose again.
+const habits = [[0, -5, 7.4], [0.12, -3, 9.6], [0.2, -5, 7.6], [0.28, -3, 9.6], [0.42, -6.6, -1.6], [0.54, -5.6, -0.6], [0.7, 4.6, -0.4], [0.8, 3.8, 0.4], [0.92, -0.2, -6.4], [1.02, 0.4, -7.2], [1.14, -6.6, -7.6], [1.24, -6.8, -6.8], [1.36, 0.6, -6.6], [1.5, -0.2, -6.2]]
+function tics(t) {
+  let i = 1
+  while (i < habits.length - 1 && habits[i][0] < t) i++
+  const [a, x, y] = habits[i - 1], [b, u, v] = habits[i], k = glide(Math.max(0, Math.min(1, (t - a) / (b - a))))
+  return { ox: lerp(x, u, k), oy: lerp(y, v, k), by: 1 }
+}
+// Before a serve the ball bounces beside him (0.3 to 3.3 feet, five radians a second) and a hand sends it down each time.
+// The ball is always on the same side of the court, so a left-hander taps it with his strings.
+function bouncing(who, t) {
+  const up = Math.abs(Math.sin(t * 5)), low = 1 - up, p = { ...q.ready, two: 0, fist: 0, hy: 2.2 + low * 0.7, ln: -0.9, hx: -0.4, nod: -5, fl: -5, fr: 4.8 }
+  if (who.lefty) return { ...p, ln: 0.9, hx: 0.4, nod: 5, rx: 2.2, ry: 3.4 + low * 2.8, ra: 14 + low * 8, rl: 0.62, rf: 0.42, ox: -5.6, oy: 8, ...(who.lasso && tics(t)) }
+  return { ...p, rx: 5.6, ry: 7.4, ra: 52, rl: 0.95, ox: -8, oy: 4 + low * 3.4 }
+}
 // act, seconds into it, and which way the ball is (+1: racket side).
 function poseAt(who, act, t, side = 1, time = 0) {
   const fh = side > 0, own = hands[who.bh] || hands.you, shot = fh ? film[who.lasso ? 'fhn' : 'fh'] : own, cut = hands.cut
@@ -2219,8 +2227,9 @@ function poseAt(who, act, t, side = 1, time = 0) {
     case 'slide': return back2(ready, fh ? wide(flow(shot.after, t * 0.9), mir(flow(film.slide.after, t)), q.fhSlide, t) : wide(flow(shot.after, t * 0.9), flow(film.slide.after, t), who.onehand ? stretch1 : stretch2, t), t, 0.4, 0.58)
     case 'chop': return back2(ready, mir(wide(flow(cut.after, t * 0.9), flow(film.slide.after, t), mir(q.chop), t), !fh), t, 0.38, 0.58)
     case 'whiff': return flow(fh ? moves.reach : moves.reachBack, t)
+    case 'bounce': return bouncing(who, t)
     // The last of it is the throw: up from behind his back to the ball.
-    case 'toss': return t < 0.57 ? from(ready, film.serve.load, t, 0.05) : mixPose(flow(film.serve.load, 0.57 + (t - 0.57) * 0.4), film.serve.after.keys[0][1], Math.min(1, (t - 0.57) / 0.09) ** 1.6)
+    case 'toss': case 'pitch': return t < 0.57 ? from(act === 'pitch' ? bouncing(who, who.lasso ? 1.5 : 0.3) : ready, film.serve.load, t, act === 'pitch' ? 0.1 : 0.05) : mixPose(flow(film.serve.load, 0.57 + (t - 0.57) * 0.4), film.serve.after.keys[0][1], Math.min(1, (t - 0.57) / 0.09) ** 1.6)
     case 'serve': return back(ready, film.serve.after, t, 0.36, 0.5)
     // His arm is the serve. His legs scissor under him, and he lands on the other one.
     case 'smash': { const p = { ...flow(film.serve.after, t * 0.94) }, l = flow(moves.scissor, t); for (const c of kick) p[c] = l[c]; return back2(ready, p, t, 0.4, 0.6) }
@@ -2708,7 +2717,8 @@ function wordmark(w, color) {
 function acting(m, p, near) {
   const t = m.time - p.at, b = m.ball, cut = ['slice', 'drop', 'rush']
   if (m.phase === 'toss' && m.serving === !!near && !near && m.serveKind === 'under') return m.age > 0.73 ? ['cutdrop', m.age - 0.73] : ['cutload', m.age * 0.7]
-  if (m.phase === 'toss' && m.serving === !!near) return ['toss', (m.age / (near ? 0.72 : 0.8)) * 0.66]
+  if (m.phase === 'toss' && m.serving === !!near) return ['pitch', (m.age / (near ? 0.72 : 0.8)) * 0.66]
+  if (m.phase === 'ready' && m.serving === !!near) return ['bounce', m.age]
   const lasts = { serve: 0.5, smash: 0.6, dive: 0.72, tween: 0.52, swing: 0.46, slice: 0.48, whiff: 0.7 }[p.act]
   // A long run ends in a slide.
   if (p.slid && (p.act === 'swing' || p.act === 'slice') && t < 0.58) return [p.act === 'swing' ? 'slide' : 'chop', t]
@@ -2847,11 +2857,12 @@ class Screen {
       const n = L.bare || quiet ? '' : places[level] && (this.ed.venue ? this.ed.name : places[level]), c = L.ink || '#ffffff'
       for (let x = 0; x < w; x += 28) { g.fillStyle = '#00000030'; g.fillRect(x, wall + 1, 0.5, 13); g.fillStyle = '#ffffff16'; g.fillRect(x + 0.5, wall + 1, 0.5, 13) }
       for (let i = 0; i < 4; i++) { g.fillStyle = '#00000014'; g.fillRect(0, wall + 11 + i * 0.5, w, 3 - i * 0.5) }
-      // Tall narrow letters, said twice, so one of the two is always clear of the man in front.
+      // Tall narrow letters, one word each side of the man in front, clear of the kids in the corners.
+      const M = this.over
       const say = (q, x, align) => { if (this.den < 2) return text(g, q, x, wall + 4, c, { align }); g.save(); g.translate(x - (align ? q.length * 4 : 0), wall + 1.5); g.scale(0.5, 1); text(g, q, 0, 0, c); g.restore() }
       if (n && this.tall && this.den < 2) { say('TENNIS', 20, 0); say('T-SHIRTS', w - 19, 1) }
-      else if (n && this.tall) { say('TENNIS T-SHIRTS', 5, 0); say('TENNIS T-SHIRTS', w - 5, 1) }
-      else if (n) { text(g, n, 38, wall + 2, c); text(g, 'TENNIS T-SHIRTS', w - 37, wall + 2, c, { align: 1 }) }
+      else if (n && this.tall) { say('TENNIS', M + 20, 0); say('T-SHIRTS', w - M - 19, 1) }
+      else if (n) { const e = M + Math.round((w - 2 * M) * 0.06) + 13; text(g, n, e, wall + 2, c); text(g, 'TENNIS T-SHIRTS', w - e, wall + 2, c, { align: 1 }) }
     }
     g.fillStyle = L.out || '#2f86d6'
     g.fillRect(0, wall + 14, w, h)
@@ -2921,20 +2932,38 @@ class Screen {
     const g = this.g, w = this.w, kit = this.ed.kids, u = Math.min(w / 2 - 9, w * 0.44), y = this.wall + 35
     const out = m.phase === 'point' && b && m.age > 0.12 && m.age < 1.2 && (b.to ? Math.abs(b.to.x) > SIDE + 0.2 || b.to.z > FAR + 0.3 || b.to.z < -0.3 : 0) && Math.sign(b.to.x || 1)
     if ((this.ed.venue ? !['roof', 'la'].includes(this.ed.venue) : m.level > 1)) for (const q of [-1, 1]) judge(g, w / 2 + q * (this.tall ? u - 17 : this.pt(20, FAR).x - w / 2 + 6), y - 3, q > 0 ? 1 : (m.level || 0) % 2 ? 0 : 2, out === q, q, this.lines())
+    // A ball that gets past him hits the back wall, drops and rolls out a little.
+    if (m.phase === 'point' && b) {
+      const end = this.d / ((this.wall + 18 - this.H0) / (this.yN - this.H0)) - this.d
+      if (b.z > end && this.hit?.b !== b) this.hit = { b, x: b.x, h: Math.min(b.h, 6), at: m.age }
+      if (this.hit?.b === b) { const t = m.age - this.hit.at, o = Math.max(0, t - Math.sqrt(this.hit.h / 32)); b.x = this.hit.x; b.z = end - 5 * Math.min(1, t * 1.6); b.h = o ? Math.max(0, Math.abs(Math.sin(o * 9)) * 1.6 * (1 - o * 2.4)) : Math.max(0, this.hit.h - 32 * t * t) }
+    }
+    // A ball that stops at his end is fetched by the nearer corner: out to it, down, and back with it in hand.
+    if (m.phase === 'point' && m.age < 0.05) this.get = null
+    if (m.phase === 'point' && b && b.t > b.T + b.hop * 0.8 && (this.hit?.b === b || (b.z > NET + 8 && b.t >= b.T + b.hop * 2))) { const p = this.pt(b.x, b.z), q = this.get?.q || Math.sign(b.x) || 1; this.get = { q, x: Math.max(12, Math.min(w - 12, p.x - q * -8)), y: Math.max(y - 3, p.y + 2), at: this.get?.at ?? m.age } }
+    const f = this.get, back = f && m.phase === 'ready' && m.age < 0.5
+    this.late = null
     for (const q of [-1, 1]) {
-      // One has a ball ready for his serve. The other gets down for the ball that is rolled back.
-      const got = !this.pick && m.phase === 'ready' && m.points && m.age < 0.62 && this.side(m) === q, up = !m.serving && m.phase === 'ready' && q > 0 && !got
-      kid(g, w / 2 + q * u, y, up ? 'offer' : got ? 'kneel' : 'stand', -q, 0, q + 1 + (q > 0 ? 1 : 0), kit)
+      const home = w / 2 + q * u, v = q + 1 + (q > 0 ? 1 : 0)
+      if (f?.q === q && (back || m.phase === 'point')) {
+        const k = back ? 1 - m.age / 0.5 : Math.min(1, (m.age - f.at) / 0.45), x = home + (f.x - home) * k, z = y + (f.y - y) * k
+        const go = () => kid(g, x, z, back ? 'carry' : k < 1 ? 'run' : 'grab', back ? q : -q, m.age * 2.6, v, kit)
+        if (z > this.pt(0, m.foe.z).y + 1) this.late = go; else go()
+        continue
+      }
+      // One has a ball ready for his serve.
+      kid(g, home, y, !m.serving && m.phase === 'ready' && q > 0 ? 'offer' : 'stand', -q, 0, v, kit)
     }
   }
   lines() { const t = this.trim(3); return [t.coat, t.legs, this.ed.venue === 'london' ? '#f1ead8' : t.coat] }
-  side(m) { return (m.points || 0) % 2 ? 1 : -1 }
-  // One kneels at the post. After the point he sprints across, scoops the ball without stopping,
-  // drops to a knee on the far side and rolls it up the line to the corner.
+  // One kneels at the post and is off for any ball that dies in the net. There is only ever the one ball.
   runner(m) {
     if (this.ed.look?.bare || this.ed.look?.blocks) return
-    const g = this.g, kit = this.ed.kids, p = this.pt(0, NET), mid = this.w / 2, live = m.phase === 'point', b = m.ball, u = live ? Math.min(1, m.age / 1) : 1, to = this.side(m), y = p.y + 11
-    const edge = Math.min(mid - 11, 20.5 * this.unit * p.k), v = 1, e = u < 0.5 ? 0.62 * u + 0.76 * u * u : 1 - (0.62 * (1 - u) + 0.76 * (1 - u) ** 2), x = mid - to * edge * (1 - 2 * e)
+    this.late?.()
+    const g = this.g, kit = this.ed.kids, p = this.pt(0, NET), mid = this.w / 2, live = m.phase === 'point', b = m.ball, y = p.y + 11, v = 1
+    const edge = Math.min(mid - 11, 20.5 * this.unit * p.k)
+    if (!m.points) this.post = -1
+    const to = -(this.post || -1)
     // In the net: he goes to that very ball, takes it, and carries it off as the next point is set up.
     if (live && m.age < 0.05) this.pick = null
     if (live && b && b.t > b.T && Math.abs(b.z - NET) < 4 && Math.abs(b.x) < 20) this.pick = this.pt(b.x, b.z).x
@@ -2942,16 +2971,9 @@ class Screen {
       const from = mid - to * edge, stop = to > 0 ? Math.max(from, this.pick - 8.5) : Math.min(from, this.pick + 8.5), k = Math.min(1, m.age / (live ? 0.75 : 0.5)), a = live ? from : stop, z = live ? stop : mid + to * edge
       return kid(g, a + (z - a) * k, live ? y - 7 * k : y - 7 * (1 - k), live ? (k < 1 ? 'run' : 'grab') : 'carry', to, m.age * 2.6, v, kit)
     }
-    if (live && u < 1) {
-      const has = u > 0.46
-      if (u < 0.4) { const r = u / 0.46, bx = mid + to * (3 + 26 * (1 - r) ** 2); this.loose(bx, y - 1) }
-      return kid(g, x, y, u > 0.4 && u < 0.52 ? 'scoop' : has ? 'carry' : 'run', to, m.age * 2.6, v, kit)
-    }
-    const roll = !this.pick && m.points && m.phase === 'ready' && m.age < 0.62
-    if (roll) { const c = Math.min(1, m.age / 0.55), far = mid + to * (Math.min(mid - 9, this.w * 0.44) - 4); this.loose(x + (far - x) * c, y - 2 + (this.wall + 34 - y) * (1 - (1 - c) ** 1.5)) }
-    kid(g, x, y, roll && m.age < 0.3 ? 'roll' : 'kneel', -to, 0, v, kit)
+    if (this.pick && !live) { this.pick = null; this.post = to }
+    kid(g, mid + this.post * edge, y, 'kneel', -this.post, 0, v, kit)
   }
-  loose(x, y) { const g = this.g; x = Math.round(x * 2) / 2; y = Math.round(y * 2) / 2; for (const [c, a, b, n, t] of [['#08144060', -1.5, 0.5, 4, 1], ['#a9bd2a', -1, -2, 2, 3], ['#a9bd2a', -1.5, -1.5, 3, 2], ['#dcec3e', -1, -2, 1.5, 2], ['#f8ffb8', -1, -1.5, 0.5, 0.5]]) { g.fillStyle = c; g.fillRect(x + a, y + b, n, t) } }
   begin() {
     const s = this.shake > 0 ? Math.round((Math.random() - 0.5) * this.shake) : 0
     this.shake = Math.max(0, this.shake - 0.5)
@@ -3294,13 +3316,15 @@ const blank = () => ({ round: 0, won: 0, lost: 0, tips: {}, taught: {}, best: nu
 let save
 function recall() {
   save = blank()
-  try { save = { ...save, ...JSON.parse(localStorage.getItem('tts-open-' + ed.id) || '{}') } } catch {}
+  try { save = { ...save, ...JSON.parse(localStorage.getItem('tts-open-' + ed.id) || '{}'), ...JSON.parse(localStorage.getItem('tts-open-you') || '{}') } } catch {}
   if (!(save.round >= 0 && save.round <= 7)) save.round = 0
   if (looks[save.face]) style.look = save.face
   audio.on = save.sound
 }
 recall()
-const keep = () => { try { localStorage.setItem('tts-open-' + ed.id, JSON.stringify(save)) } catch {} }
+// What is true of you wherever you play: what you have learned, and how you like it.
+const yours = () => ({ sound: save.sound, taught: save.taught, manual: save.manual, ...(save.face && { face: save.face }) })
+const keep = () => { try { localStorage.setItem('tts-open-' + ed.id, JSON.stringify(save)); localStorage.setItem('tts-open-you', JSON.stringify(yours())) } catch {} }
 // Left and right on the title walk along the tour. Win one to open the next.
 const direct = params.get('v')
 function shut(e = ed) {
@@ -3490,6 +3514,11 @@ function title() {
 }
 // The look can be changed while paused.
 function restyle() { const k = Object.keys(looks); save.face = style.look = k[(k.indexOf(style.look) + 1) % k.length]; keep() }
+function mute() {
+  audio.on = save.sound = !save.sound
+  if (!audio.on) booth.stop()
+  keep()
+}
 let swinging = false
 function pause() {
   if (mode !== 'play') return
@@ -3498,7 +3527,7 @@ function pause() {
   release()
   const list = () => [
     ['RESUME', () => { mode = 'play'; tellApp(); menu = null; paused = null; last = performance.now() }],
-    [save.sound ? 'SOUND ON' : 'SOUND OFF', () => { audio.on = save.sound = !save.sound; keep(); redo() }],
+    [save.sound ? 'SOUND ON' : 'SOUND OFF', () => { mute(); redo() }],
     [save.manual ? 'YOU RUN' : 'AUTO RUN', () => { save.manual = m.manual = !save.manual; keep(); redo() }],
     ...(s.den === 2 && skinned(m.foeInfo.id) ? [[looks[style.look].name, () => { restyle(); redo() }]] : []),
     ...(feel.canSwing ? [[swinging ? 'SWING ON' : 'SWING OFF', async () => { if (swinging) swinging = feel.stopMotion() || false; else swinging = await feel.askMotion(); redo() }]] : []),
@@ -3530,7 +3559,7 @@ addEventListener('keydown', (e) => {
   if (e.repeat) return
   touch = false
   if (e.code === 'Escape' || e.code === 'KeyP') return mode === 'play' ? pause() : mode === 'pause' ? choose(0) : undefined
-  if (e.code === 'KeyM') { audio.on = save.sound = !save.sound; return keep() }
+  if (e.code === 'KeyM') return mute()
   if (d) held.add(d)
   if (menu) {
     if (mode === 'title' && (d === 'l' || d === 'r')) return turn(d === 'r' ? 1 : -1)
@@ -3795,9 +3824,9 @@ const views = {
     for (let i = 0; i < 40; i++) { const u = (i * 53.7) % s.w, v = ((t - 5.3) * (22 + (i % 5) * 6) * 2 - (i * 41) % s.h); if (v > 0) { g.fillStyle = [ink.ball, '#fff', ink.gold, ink.red, ink.sky][i % 5]; g.fillRect(Math.round(u + Math.sin(now * 2 + i) * 4), Math.round(v % s.h), 2, 2) } }
     const q = tall ? mid : Math.round(s.w * 0.74), W = Math.round(Math.min(tall ? s.w * 0.62 : s.w * 0.4, 130))
     if (this.logo?.for !== W) { this.logo = wordmark(W * s.den, '#ffffff'); this.logo.for = W }
-    const L = this.logo, lh = L.height / s.den, ly = tall ? Math.max(s.top + 8, (far - lh) / 2 + 4) : Math.round(s.h * 0.2)
+    const L = this.logo, lh = L.height / s.den, ly = tall ? Math.max(s.top + 8, (far - lh) / 2 + 4) : Math.round(s.h * 0.12)
     g.drawImage(L, Math.round(q - W / 2), Math.round(ly), W, lh)
-    const by = tall ? Math.min(s.h - s.foot - 40, far + c.height * z + 14) : Math.round(ly + lh + 22)
+    const by = tall ? Math.min(s.h - s.foot - 40, far + c.height * z + 14) : Math.min(s.h - s.foot - 18 - menu.length * 17, Math.round(ly + lh + 22))
     text(g, `CHAMPION ${save.won}-${save.lost}`, q, by, ink.ball, { align: 0.5, edge: ink.dark })
     drawMenu(by + 18, 17, q)
   },

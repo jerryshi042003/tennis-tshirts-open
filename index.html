@@ -1357,14 +1357,19 @@ const tint = (h, k) => '#' + [1, 3, 5].map((i) => { const v = parseInt(h.slice(i
 // A cloud: five round heads on a flat bottom, lit from the top.
 const puff = (half, x, y, s, a, b) => { for (const [c, d] of [[b, 0], [a, -1.5]]) for (const [u, v, r] of [[-13, -1, 4], [-6, -4, 6.5], [3, -5.5, 7.5], [11, -2.5, 5.5], [17, -0.5, 3]]) for (let j = -r; j < r; j += 0.5) { const n = Math.sqrt(r * r - j * j), yy = v + j + d; if (yy < 1 + d) half(c, x + (u - n) * s, y + yy * s, n * 2 * s, 0.5) } }
 const coats = ['#f2ead8', '#e8b84a', '#c9503c', '#6f8fd0', '#8fc7a8', '#d9d2f0', '#f08a5a']
-function paint(g, { w, h, wall, level, r, text, tall, coats: worn = coats, venue }) {
+function paint(g, { w, h, wall, level, r, text, over = 0, tall, coats: worn = coats, venue }) {
   const people = [], box = (c, x, y, a, b) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(a), Math.round(b)) }
   const [top, low] = skies[level]
   if (!venue) air(g, w, wall, [top, top, low, low])
-  const sit = (x, y, end = wall) => people.push([x, y, worn[Math.floor(r() * worn.length)], Math.floor(r() * 90), r() * 6.28, end])
+  // The part you can see when the camera is at rest, 0 to 1. The rest is only for being pulled wide.
+  const at = (u) => Math.round(over + (w - 2 * over) * u)
+  let gap = null
+  const sit = (x, y, end = wall) => gap && x > gap[0] - 7 && x < gap[1] ? 0 : people.push([x, y, worn[Math.floor(r() * worn.length)], Math.floor(r() * 90), r() * 6.28, end])
   // A deck of seats. Every row has its step, its chair backs and its own shade, with stairs between the blocks.
   const rails = []
-  const bank = (from, to, gap = 0.08, color = '#182254') => {
+  const bank = (from, to, empty = 0.08, color = '#182254', open = null) => {
+    gap = open
+    if (gap) { g.save(); g.beginPath(); g.rect(0, 0, gap[0], wall); g.rect(gap[1], 0, w, wall); g.clip() }
     const back = tint(color, 0.16), lip = tint(color, 0.32), deep = tint(color, -0.38), step = tint(color, 0.42)
     box(color, 0, from, w, to - from)
     const rows = []; for (let y = from - 1; y < to - 7; y += 7.5) rows.push(y)
@@ -1373,15 +1378,17 @@ function paint(g, { w, h, wall, level, r, text, tall, coats: worn = coats, venue
       for (let x = (n % 2) * 4.5 - 6; x < w; x += 9) {
         if (Math.abs(((x + 412) % 96) - 48) > 41) continue
         fine(deep, x, y + 1, 8, 6); fine(back, x, y + 0.5, 7.5, 5); fine(lip, x + 0.5, y, 6.5, 0.5); fine(lip, x, y + 0.5, 0.5, 4); fine(lip, x, y + 5, 7.5, 1)
-        if (r() > gap) sit(x + (r() < 0.3 ? 0.5 : 0), y, to)
+        if (r() > empty) sit(x + (r() < 0.3 ? 0.5 : 0), y, to)
       }
     })
     for (let x = -48; x < w + 96; x += 96) { const a = x + 24; for (let y = from; y < to; y += 2) { fine(step, a - 3, y, 7, 0.5); fine(tint(color, 0.2), a - 3, y + 0.5, 7, 1); fine(deep, a - 3, y + 1.5, 7, 0.5) } fine('#dfe6f0', a + 0.5, from + 1, 0.5, to - from - 2); for (let y = from + 1; y < to; y += 5) fine('#8f9ab4', a, y, 1.5, 0.5) }
     // The deck above keeps the back row in shadow.
     for (let i = 0; i < 3; i++) fine('#00000024', 0, from, w, 3 - i)
-    rails.push(to)
+    if (gap) { g.restore(); for (const x of [gap[0] - 2, gap[1]]) { fine(tint(color, 0.3), x, from - 2, 2, to - from + 2); fine(deepen(color), x + 1.5, from - 2, 0.5, to - from + 2) } }
+    rails.push([to, gap]); gap = null
   }
-  people.front = (c) => { for (const y of rails) { c.fillStyle = '#0a104050'; c.fillRect(0, y - 1, w, 1); c.fillStyle = '#e9eef8'; c.fillRect(0, y - 2, w, 0.5); c.fillStyle = '#8f9ab4'; c.fillRect(0, y - 1.5, w, 0.5); for (let x = 5; x < w; x += 14) c.fillRect(x, y - 1.5, 0.5, 1.5) }
+  const deepen = (c) => tint(c, -0.4)
+  people.front = (c) => { for (const [y, hole] of rails) { c.save(); if (hole) { c.beginPath(); c.rect(0, 0, hole[0], wall); c.rect(hole[1], 0, w, wall); c.clip() } c.fillStyle = '#0a104050'; c.fillRect(0, y - 1, w, 1); c.fillStyle = '#e9eef8'; c.fillRect(0, y - 2, w, 0.5); c.fillStyle = '#8f9ab4'; c.fillRect(0, y - 1.5, w, 0.5); for (let x = 5; x < w; x += 14) c.fillRect(x, y - 1.5, 0.5, 1.5); c.restore() }
     if (venue === 'paris') for (let x = 0; x < w; x += 1.5) { const k = (x * 7.3) % 5; c.fillStyle = k < 2 ? '#2f6b3a' : '#3f8348'; c.fillRect(x, wall - 2.5 + (k % 1), 1.5, 2.5); if (k > 1.6) { c.fillStyle = k > 3.4 ? '#e8432f' : '#c22a2a'; c.fillRect(x, wall - 3 + (k % 1.5), 1, 1) } } }
   // Leaves in clumps: dark underneath, light where the sun is.
   const tree = (x, t, c = '#3f7a46') => {
@@ -1402,11 +1409,14 @@ function paint(g, { w, h, wall, level, r, text, tall, coats: worn = coats, venue
     for (const u of [0.1, 0.9]) { const x = Math.round(w * u); fine(near, x, base - 36, 1, 36); fine('#f4f6fb', x - 4, base - 40, 9, 5); for (let i = 0; i < 4; i++) for (const j of [0, 2]) fine(near, x - 3.5 + i * 2.2, base - 39.5 + j, 1, 1) }
   }
   if (venue) {
-    venues[venue]({ g, w, h, wall, level, r, box, fine, tree, sit, bank, tower, city, stars })
+    // The stand is open on one side, so you can always see which city you are in.
+    const hole = [at(0.66), at(0.97)]
+    venues[venue]({ over, at, hole, high: tall ? 25 : wall - 19, g, w, h, wall, level, r, box, fine, tree, sit, bank, tower, city, stars })
     if (venue === 'roof' || venue === 'la') return people
     // The deeper you go, the more people come.
     const deep = level < 2 ? 1 : level < 4 ? 2 : 3, [c1, c2] = { paris: ['#24483a', '#2f5a48'], london: ['#23462f', '#2f5a3b'], ny: ['#1c3a66', '#254b80'], desert: ['#33574a', '#3f6b5a'], monaco: ['#8c5a44', '#a36b50'] }[venue]
-    for (let i = deep - 1; i >= 0; i--) { const y = wall - (i + 1) * 17; bank(y, y + 16, level ? 0.1 / (level + 1) : 0.4, i % 2 ? c1 : c2); box(venue === 'london' ? '#5b3a86' : '#f4f6fb', 0, y + 15, w, 1) }
+    people.hole = hole; people.decks = deep
+    for (let i = deep - 1; i >= 0; i--) { const y = wall - (i + 1) * 17; bank(y, y + 16, level ? 0.1 / (level + 1) : 0.4, i % 2 ? c1 : c2, i ? hole : null); const c = venue === 'london' ? '#5b3a86' : '#f4f6fb'; if (i) { box(c, 0, y + 15, hole[0], 1); box(c, hole[1], y + 15, w, 1) } else box(c, 0, y + 15, w, 1) }
     return people
   }
   if (level === 0) {
@@ -1469,80 +1479,122 @@ function paint(g, { w, h, wall, level, r, text, tall, coats: worn = coats, venue
 }
 // The rest of the tour. One landmark each, and one thing that moves.
 const sky = (o, a, b, c = b) => air(o.g, o.w, o.wall, [a, a, b, c])
+// Two in the open side of the stand, short enough to see whole, and more to the left for a day with fewer seats.
+const palms = ({ hole: [a, b], w, wall }) => [[a + (b - a) * 0.24, 36], [a + (b - a) * 0.8, 32], [a - (b - a) * 1.5, 40], [a - (b - a) * 1.78, 34], [w - 6, 44]].map(([x, t]) => [Math.round(x), Math.min(t, wall - 6)])
+const streets = ({ over = 0, w, wall }) => [[0.04, 38], [0.13, 31], [0.5, 34], [0.62, 28], [0.96, 36]].map(([u, t]) => [Math.round(over + (w - 2 * over) * u), Math.min(t, wall - 4)])
 const venues = {
   paris(o) {
-    const { w, wall, fine, box, r } = o; sky(o, '#8fc4ea', '#c4def0', '#f3e6d2')
-    for (let x = -3; x < w;) { const n = 10 + r() * 9, t = 24 + r() * 6; fine('#d8cbb4', x, wall - 17 - t, n, t); fine('#7d8794', x + 0.5, wall - 20 - t, n - 1, 4); for (let i = 1.5; i < n - 2; i += 3) for (let y = 3; y < t; y += 5) fine('#a99c86', x + i, wall - 17 - t + y, 1, 2.5); x += n }
-    const c = Math.round(w * 0.7), top = Math.max(4, wall - 92), H = wall - 17 - top
-    for (let y = 0; y < H; y += 0.5) { const u = 0.5 + (y / H) ** 2.3 * 17; fine('#8a6a52', c - u, top + y, Math.max(1, u * 0.34), 0.5); fine('#8a6a52', c + u - Math.max(1, u * 0.34), top + y, Math.max(1, u * 0.34), 0.5); if (y % 3 < 0.5 && y < H * 0.72) fine('#a5836a', c - u, top + y, u * 2, 0.5) }
-    for (const q of [0.34, 0.62]) fine('#6f5442', c - 1.5 - q ** 2.3 * 17, top + H * q, 3 + q ** 2.3 * 34, 2)
+    const { w, wall, fine, r, hole, high } = o; sky(o, '#8fc4ea', '#c4def0', '#f3e6d2')
+    // Cream blocks with zinc roofs, low where the tower stands.
+    for (let x = -3; x < w;) { const n = 10 + r() * 9, t = x + n > hole[0] - 4 && x < hole[1] + 4 ? 3 + r() * 3 : 24 + r() * 6; fine('#d8cbb4', x, wall - 17 - t, n, t); fine('#7d8794', x + 0.5, wall - 20 - t, n - 1, 4); for (let i = 1.5; i < n - 2; i += 3) for (let y = 3; y < t; y += 5) fine('#a99c86', x + i, wall - 17 - t + y, 1, 2.5); x += n }
+    // The whole tower: spire, two decks, four legs and the arch between them.
+    const c = Math.round((hole[0] + hole[1]) / 2), H = high, top = wall - 17 - H, B = H * 0.27, lit = '#9a7355', dim = '#6f4f3c'
+    for (let y = 0; y < H; y += 0.5) {
+      const k = y / H, u = 0.5 + k ** 2.1 * B, leg = k < 0.62 ? u : Math.max(1.5, u * 0.42), arch = k > 0.8 ? u - leg : 0
+      fine(lit, c - u, top + y, leg, 0.5); fine(dim, c + u - leg, top + y, leg, 0.5)
+      if (k > 0.62 && !arch) fine('#83604a', c - u, top + y, u * 2, 0.5)
+      if (k > 0.2 && k < 0.6 && y % 1.5 === 0) fine('#c4dcec', c - u * 0.35, top + y, u * 0.7, 0.5)
+    }
+    for (const [q, t] of [[0.17, 0.5], [0.42, 1], [0.68, 1.5]]) { const u = 1 + q ** 2.1 * B; fine(dim, c - u - 0.5, top + H * q, u * 2 + 1, t); fine('#c79a76', c - u - 0.5, top + H * q, u * 2 + 1, 0.5) }
+    fine(dim, c, top - 3, 0.5, 3)
+    for (let x = hole[0]; x < hole[1]; x += 1) { const t = 2 + r() * 2; fine(r() < 0.5 ? '#4f7d4c' : '#5f8f58', x, wall - 17 - t, 1.5, t) }
   },
   london(o) {
-    const { w, wall, fine, box, r, tree } = o; sky(o, '#a9bfd0', '#c8d6de', '#dfe6e4')
-    for (let x = 0; x < w; x += 13 + r() * 8) tree(Math.round(x), 30 + r() * 14, r() < 0.5 ? '#3a6b40' : '#4a7d4c')
-    // The church on the hill, and the roof of the big court.
-    const c = Math.round(w * 0.24); fine('#8d9298', c - 4, wall - 44, 8, 30); for (let y = 0; y < 26; y += 0.5) fine('#767c84', c - y * 0.13, wall - 70 + y, y * 0.26 + 0.5, 0.5); fine('#5a6068', c - 1, wall - 38, 2, 4)
-    const a = Math.round(w * 0.5); fine('#2f5a3b', a, wall - 40, w - a + 4, 24); fine('#23462f', a, wall - 40, w - a + 4, 3); for (let x = a; x < w + 8; x += 9) for (let k = 0; k < 9; k += 0.5) fine('#f4f6fb', x + k, wall - 41 - Math.abs(4.5 - k) * 1.4, 0.5, 1); fine('#f4f6fb', a, wall - 48, w, 1); for (let x = a + 5; x < w; x += 12) fine('#c8d6c0', x, wall - 33, 6, 6)
+    const { w, wall, fine, r, tree, hole, high } = o; sky(o, '#a9bfd0', '#c8d6de', '#dfe6e4')
+    for (let x = 0; x < w; x += 13 + r() * 8) if (x < hole[0] - 10 || x > hole[1] + 8) tree(Math.round(x), 30 + r() * 14, r() < 0.5 ? '#3a6b40' : '#4a7d4c')
+    // The church on the hill, over the trees.
+    const [a, b] = hole, base = wall - 17, c = Math.round((a + b) / 2) + 3, H = high
+    for (let x = a; x < b; x += 0.5) { const t = 6 + 3 * Math.sin((x - a) / (b - a) * 3.1) + Math.sin(x * 0.9) * 0.8 + Math.sin(x * 0.37); fine('#7f9a86', x, base - t, 0.5, t) }
+    for (let i = 0; i < (b - a) / 7; i++) { const x = a + 2 + i * 7 + r() * 2; if (Math.abs(x - c + 2) < 7) continue; fine('#a08a80', x, base - 9.5, 4, 5); fine('#6f6a70', x - 0.5, base - 11, 5, 1.5); fine('#d9d2c4', x + 1, base - 8, 1, 1.5) }
+    const T = H * 0.42, S = H - T
+    fine('#a3a5a6', c - 3, base - T, 2, T); fine('#8b8e92', c - 1, base - T, 4, T); fine('#c2c3c1', c - 3.5, base - T, 7, 0.5); for (const u of [-3.5, 2.5]) fine('#8b8e92', c + u, base - T - 1.5, 1, 1.5); fine('#54585f', c - 0.5, base - T + 2, 1.5, 3)
+    for (let y = 0; y < S; y += 0.5) { const u = (y / S) * 2.4; fine('#8f9499', c - u, base - H + y, u, 0.5); fine('#6d727a', c, base - H + y, u + 0.5, 0.5) }
+    fine('#8b8e92', c + 3, base - 7, 9, 5); for (let y = 0; y < 3; y += 0.5) fine('#6d727a', c + 3, base - 10 + y, 9 - (3 - y) * 0.6, 0.5)
+    for (let x = a; x < b; x += 1) { const t = 3 + Math.sin(x * 0.55) * 1.4 + r(); fine(r() < 0.5 ? '#3f6a45' : '#4d7a50', x, base - t, 1.5, t) }
   },
   ny(o) {
-    const { w, wall, fine, box, r } = o; sky(o, '#4f9fe0', '#8cc4ee', '#c4e0f2')
-    for (let x = -4; x < w;) { const n = 5 + r() * 9, t = 12 + r() * r() * 34; fine(r() < 0.5 ? '#7ba6cc' : '#6c98c0', x, wall - 22 - t, n, t + 8); for (let y = 2; y < t; y += 3) for (let i = 1; i < n - 1; i += 2) fine('#a9c8e2', x + i, wall - 22 - t + y, 1, 1); x += n + 0.5 }
-    const e = Math.round(w * 0.2); fine('#5f8bb4', e - 4, wall - 62, 8, 46); fine('#5f8bb4', e - 2.5, wall - 68, 5, 8); fine('#5f8bb4', e - 0.5, wall - 80, 1, 14)
-    // The big steel globe in the park.
-    const c = Math.round(w * 0.68), R = 21, y0 = wall - 42
-    for (let a = 0; a < 6.283; a += 0.018) { const x = Math.cos(a) * R, y = Math.sin(a) * R; fine('#e4ebf4', c + x, y0 + y, 1, 1); for (const q of [0.35, 0.72]) fine('#b9c6d6', c + x * q, y0 + y, 0.5, 0.5); for (const q of [-0.55, 0, 0.55]) if (Math.sin(a) > -0.99) fine('#b9c6d6', c + x * Math.sqrt(1 - q * q), y0 + q * R + Math.sin(a) * 2.6, 0.5, 0.5) }
-    const land = (x, y, u, v) => { for (let j = -v; j <= v; j += 0.5) { const n = u * Math.sqrt(1 - (j / (v + 0.4)) ** 2) * (0.8 + r() * 0.3); fine('#dfe7f1', c + x - n, y0 + y + j, n * 2, 0.5) } }
-    land(-8, -8, 7, 5); land(-3, 6, 3.5, 7); land(9, -6, 6, 6); land(10, 5, 4, 5)
-    for (const q of [-1, 0, 1]) for (let y = 0; y < 9; y += 0.5) fine('#c4d0de', c + q * y * 0.7, y0 + R - 1 + y, 1, 0.5)
+    const { w, wall, fine, r, hole, high } = o; sky(o, '#4f9fe0', '#8cc4ee', '#c4e0f2')
+    for (let x = -4; x < w;) { const n = 5 + r() * 9, t = x > hole[0] - 12 && x < hole[1] ? 1 + r() * 7 : 12 + r() * r() * 34; fine(r() < 0.5 ? '#7ba6cc' : '#6c98c0', x, wall - 22 - t, n, t + 8); for (let y = 2; y < t; y += 3) for (let i = 1; i < n - 1; i += 2) fine('#a9c8e2', x + i, wall - 22 - t + y, 1, 1); x += n + 0.5 }
+    // The tall one with the needle, far off, and the big steel globe in the park.
+    const base = wall - 17, e = Math.round(hole[1] - 8); fine('#6492bb', e - 3, base - high * 0.66, 6, high * 0.66); fine('#6492bb', e - 2, base - high * 0.76, 4, 4); fine('#6492bb', e - 1, base - high * 0.84, 2, 3); fine('#6492bb', e - 0.5, base - high, 0.5, 6); for (let y = 3; y < high * 0.6; y += 1.5) fine('#8fb6d6', e - 2, base - y, 4, 0.5)
+    const R = Math.min(10, high * 0.42), c = Math.round(hole[0] + (hole[1] - hole[0]) * 0.4), y0 = base - R - 3.5
+    const land = (x, y, u, v) => { for (let j = -v; j <= v; j += 0.5) { const n = u * Math.sqrt(1 - (j / (v + 0.4)) ** 2) * (0.75 + r() * 0.35); fine('#c9d5e2', c + (x - n) * R / 21, y0 + (y + j) * R / 21, n * 2 * R / 21, 0.5) } }
+    for (let a = 0; a < 6.283; a += 0.03) { const x = Math.cos(a) * R, y = Math.sin(a) * R; fine('#8fa6bf', c + x * 0.5, y0 + y, 0.5, 0.5); for (const q of [-0.5, 0, 0.5]) fine('#8fa6bf', c + x * Math.sqrt(1 - q * q), y0 + q * R + Math.sin(a) * 1.2, 0.5, 0.5) }
+    land(-8, -8, 8, 6); land(-3, 7, 4, 8); land(9, -7, 7, 7); land(10, 6, 5, 6)
+    for (let a = 0; a < 6.283; a += 0.03) fine(Math.sin(a) < 0 ? '#e6edf5' : '#a9bacd', c + Math.cos(a) * R, y0 + Math.sin(a) * R, 0.5, 0.5)
+    for (const q of [-1, 0, 1]) for (let y = 0; y < 4; y += 0.5) fine('#a9bacd', c + q * y * 0.8, y0 + R - 0.5 + y, 0.5, 0.5)
+    for (let x = hole[0]; x < hole[1]; x += 1) { const t = 1.5 + r() * 2; fine(r() < 0.5 ? '#4a7a56' : '#5a8a62', x, base - t, 1.5, t) }
   },
   desert(o) {
-    const { w, wall, fine, box, r } = o; sky(o, '#f4a88c', '#f8c9a2', '#fbe3bf')
-    for (const [base, c, lit, hgt, k] of [[wall - 16, '#a8739a', '#c58ba4', 46, 0.021], [wall - 12, '#7a4f80', '#9a668c', 30, 0.034]]) for (let x = 0; x < w; x += 0.5) { const t = hgt * (0.55 + 0.25 * Math.sin(x * k + hgt) + 0.13 * Math.sin(x * k * 3.1) + 0.05 * Math.sin(x * k * 9)); fine(c, x, base - t, 0.5, t); if (Math.cos(x * k * 3.1) > 0) fine(lit, x, base - t, 0.5, t * 0.5) }
-    for (const [u, t] of [[0.08, 62], [0.17, 50], [0.8, 56], [0.93, 66]]) { const x = Math.round(w * u); for (let y = 0; y < t - 10; y += 0.5) fine(y % 2 ? '#6b4a3a' : '#7d5946', x + Math.sin(y * 0.05) * 1.5, wall - 10 - y, 1.5, 0.5) }
+    const { w, wall, fine } = o; sky(o, '#f4a88c', '#f8c9a2', '#fbe3bf')
+    for (const [base, c, lit, hgt, k] of [[wall - 16, '#a8739a', '#c58ba4', 46, 0.021], [wall - 12, '#7a4f80', '#9a668c', 30, 0.034]]) for (let x = 0; x < w; x += 0.5) { const t = hgt * (0.55 + 0.25 * Math.sin(x * k + hgt) + 0.13 * Math.sin(x * k * 3.1) + 0.05 * Math.sin(x * k * 9)); fine(c, x, base - t, 0.5, t); if (Math.cos(x * k * 3.1) > 0) fine(lit, x, base - t, 0.5, t * 0.5); if (hgt > 40) { const s = Math.min(9, Math.max(0, t - 31) * 1.1) * (0.75 + 0.25 * Math.sin(x * 1.7)); if (s > 0.5) fine('#f0dcdc', x, base - t, 0.5, s) } }
+    for (const [x, t] of palms(o)) for (let y = 0; y < t - 14; y += 0.5) fine(y % 2 ? '#6b4a3a' : '#7d5946', x + Math.sin(y * 0.05) * 1.5, wall - 14 - y, 1, 0.5)
   },
   monaco(o) {
-    const { w, wall, fine, box, r } = o; sky(o, '#63b8ee', '#a3d8f4', '#d6eef6')
-    box('#2f86b8', 0, wall - 46, w, 32); for (let i = 0; i < w; i++) fine(i % 2 ? '#5fb0d8' : '#2577a8', r() * w, wall - 45 + r() * 28, 2 + r() * 5, 0.5)
-    // The rock, with the town stacked up it.
-    for (let x = Math.round(w * 0.56); x < w + 2; x++) { const u = (x - w * 0.56) / (w * 0.44), t = 32 + 34 * Math.min(1, u * 1.7) + Math.sin(x * 0.3) * 2; fine('#7f8a6a', x, wall - 14 - t, 1, t) }
-    for (let i = 0; i < 46; i++) { const u = 0.12 + r() * 0.88, x = w * (0.56 + u * 0.44), t = 32 + 34 * Math.min(1, u * 1.7), y = wall - 14 - r() * (t - 6), n = 5 + r() * 6, q = 6 + r() * 7; fine(['#f3dcc0', '#f0c3a0', '#f7ead6', '#e8a988'][i % 4], x, y - q, n, q); fine('#b5553c', x - 0.5, y - q - 1.5, n + 1, 1.5); for (let k = 1; k < n - 1; k += 2) fine('#7a8a9a', x + k, y - q + 2, 1, 1.5) }
-    for (const u of [0.03, 0.09, 0.5]) { const x = Math.round(w * u); for (let y = 0; y < 34; y += 0.5) fine('#2f5a44', x - Math.sin((y / 34) * 2.6) * 3, wall - 48 + y, Math.sin((y / 34) * 2.6) * 6, 0.5) }
+    const { w, wall, fine, box, r, hole: [a, b], high } = o; sky(o, '#63b8ee', '#a3d8f4', '#d6eef6')
+    const base = wall - 17, sea = base - Math.round(high * 0.5)
+    // Far headland, open water, and the rock with the old town stacked up it.
+    for (let x = 0; x < w; x += 0.5) { const t = 5 + 5 * Math.sin(x * 0.021 + 1) + Math.sin(x * 0.19); if (t > 0) fine('#8fb4c8', x, sea - t, 0.5, t) }
+    box('#3a86b0', 0, sea, w, wall - sea); fine('#7ab4d2', 0, sea, w, 0.5); for (let i = 0; i < w * 0.7; i++) { const y = r() ** 1.5; fine(i % 2 ? '#5fa4c8' : '#2f789f', r() * w, sea + 1 + y * 15, 1.5 + y * 5, 0.5) }
+    const from = a + (b - a) * 0.42, rise = (x) => { const u = (x - from) / (b - from); return high * (0.1 + 0.72 * Math.min(1, Math.max(0, u) * 2.6) ** 0.7) + Math.sin(x * 0.8) * 0.7 }
+    for (let x = from; x < w; x += 0.5) { const t = rise(x); fine('#85856c', x, base - t, 0.5, t); fine('#6d735e', x, base - t * 0.35, 0.5, t * 0.35) }
+    for (let k = 0; k < 4; k++) for (let x = from + 4 + k; x < w; x += 4 + r() * 2.5) { const t = rise(x + 2) - 1 - k * high * 0.17 + r() * 2, n = 3 + r() * 2, q = 3 + r() * 2.5; if (t < q + 1) continue; fine(['#e6d0b6', '#e0b898', '#eadfcd', '#d7a288'][Math.floor(r() * 4)], x, base - t, n, q); fine('#a8604a', x - 0.5, base - t - 1, n + 1, 1); fine('#7f8a94', x + 1, base - t + 1, 0.5, 1); fine('#7f8a94', x + 2.5, base - t + 1, 0.5, 1) }
+    const p = Math.round(from + (b - from) * 0.62), y0 = base - rise(p) - 5; fine('#eadfcd', p - 5, y0 + 1, 11, 5); fine('#dcc9ae', p + 3, y0 - 2, 3.5, 8); for (let i = 0; i < 3; i++) fine('#eadfcd', p + 3 + i * 1.5, y0 - 3, 0.5, 1); fine('#a8604a', p - 5, y0, 8, 1)
+    // Yachts at their moorings.
+    for (let x = a + 3; x < from - 2; x += 5) { const y = base - 3 - r() * 2; fine('#dfe6ec', x, y, 4, 1); fine('#c9d3dc', x + 1.5, y - 1, 1.5, 1); fine('#dfe6ec', x + 2, y - 5, 0.5, 4) }
   },
   // A tennis court on a helipad. Somebody really did this.
   roof(o) {
-    const { w, wall, fine, box, r } = o; sky(o, '#5fb4e6', '#b4dcee', '#f1e2c4')
+    const { w, wall, fine, box, r, at, high } = o; sky(o, '#5fb4e6', '#b4dcee', '#f1e2c4')
     box('#3f97bd', 0, wall - 20, w, 20); for (let i = 0; i < w * 0.7; i++) fine('#7cc4da', r() * w, wall - 19 + r() * 18, 2 + r() * 6, 0.5)
     for (let x = 0; x < w;) { const n = 3 + r() * 5, t = 4 + r() * r() * 24; fine('#a9c4cc', x, wall - 20 - t, n, t); x += n + r() * 4 }
-    const b = Math.round(w * 0.3); for (let y = 0; y < 66; y += 0.5) { const u = y < 18 ? 0.5 : 1 + Math.floor((y - 18) / 9) * 1.1; fine('#8fb0bc', b - u, wall - 86 + y, u * 2, 0.5); fine('#c4dade', b - u, wall - 86 + y, 0.5, 0.5) }
-    const c = Math.round(w * 0.76); for (let y = 0; y < 58; y += 0.5) { const u = 17 * Math.sin((y / 58) * 1.45); fine('#f4f8fb', c, wall - 76 + y, u, 0.5); fine('#d3e2ea', c + u - 1, wall - 76 + y, 1, 0.5); if (y % 6 < 0.5) fine('#9fbccc', c, wall - 76 + y, u, 0.5) } fine('#ffffff', c - 0.5, wall - 84, 1, 66)
-    box('#e8edf0', 0, wall - 3, w, 3); for (let x = 0; x < w; x += 12) box('#e23b2e', x, wall - 3, 6, 3)
+    // The tallest one far left in the haze, stepping in as it goes up. The sail hotel on its island to the right.
+    const base = wall - 20, tall = Math.min(wall - 24, 52), b = at(high > 24 ? 0.07 : 0.42); for (let y = 0; y < tall; y += 0.5) { const k = y / tall, u = k < 0.25 ? 0.5 : 0.5 + Math.floor((k - 0.25) * 9) * 0.8; fine('#8fb0bc', b - u, base - tall + y, u * 2 + 0.5, 0.5); fine('#b9d2d8', b - u, base - tall + y, 0.5, 0.5) }
+    const H = Math.min(high + 4, wall - 26), c = at(0.79), W = H * 0.36
+    fine('#c9bb98', c - 6, base - 1, W + 14, 2); fine('#a99c7c', c - 6, base + 1, W + 14, 0.5); for (const u of [-5, -3, W + 3, W + 6]) { fine('#4f7d5c', c + u, base - 4, 1.5, 1.5); fine('#6b5a48', c + u + 0.5, base - 2.5, 0.5, 2) }
+    for (let y = 0; y < H; y += 0.5) { const u = W * Math.sin((y / H) * 1.5); fine('#dfe9ee', c, base - H + y, u, 0.5); fine('#b7ccd6', c + u * 0.72, base - H + y, u * 0.28, 0.5); if (y % 3 < 0.5) fine('#a9c1cd', c + 0.5, base - H + y, u * 0.95, 0.5) }
+    fine('#f1f5f7', c - 0.5, base - H - 5, 1, H + 5); fine('#c5d3da', c + W * 0.35, base - H * 0.86, W * 0.62, 1)
+    // The edge of the roof: a low rail, and past it nothing but water a long way down.
+    for (let x = 0; x < w; x += 9) fine('#5f7f90', x, wall - 6, 1, 6); fine('#7f9dab', 0, wall - 6, w, 0.5); fine('#7f9dab', 0, wall - 3.5, w, 0.5)
   },
   la(o) {
-    const { g, w, wall, fine, box, r, sit } = o; sky(o, '#f28c6e', '#f9b98a', '#fde0a8')
+    const { g, w, wall, fine, box, r, sit, at } = o; sky(o, '#e98a72', '#f2b08a', '#f6d2a2')
     for (let x = 0; x < w; x += 0.5) { const t = 22 + 9 * Math.sin(x * 0.03) + 4 * Math.sin(x * 0.09); fine('#a3657a', x, wall - 24 - t, 0.5, t + 6) }
-    const c = Math.round(w * 0.62); for (const [x, t, n] of [[-22, 24, 8], [-12, 36, 9], [-2, 48, 10], [9, 40, 8], [18, 28, 9]]) { fine('#7d4f74', c + x, wall - 22 - t, n, t); for (let y = 2; y < t; y += 3) for (let i = 1; i < n - 1; i += 2) if (r() < 0.6) fine('#ffd98c', c + x + i, wall - 22 - t + y, 1, 1) }
-    for (const [u, t] of [[0.06, 76], [0.2, 64], [0.42, 70], [0.88, 78]]) { const x = Math.round(w * u); for (let y = 0; y < t - 8; y += 0.5) fine('#5b3a4a', x + (y / t) ** 2 * 3, wall - 6 - y, 1, 0.5) }
-    box('#c9785a', 0, wall - 22, w, 22); for (let x = 0; x < w; x += 0.5) if (r() < 0.2) fine('#b5674c', x, wall - 22 + r() * 22, 2, 0.5)
+    // Downtown a long way off, a few windows on, and one round crown.
+    const c = at(0.78); for (const [x, t, n] of [[-19, 7, 6], [-12, 11, 5], [-6, 15, 5], [0, 19, 6], [7, 14, 5], [13, 16, 4], [18, 8, 6]]) { fine('#8a5f7c', c + x, wall - 20 - t, n, t); fine('#9b6f88', c + x, wall - 20 - t, 0.5, t); for (let y = 2; y < t; y += 2) for (let i = 1; i < n - 1; i += 1.5) if (r() < 0.28) fine('#e8b98a', c + x + i, wall - 20 - t + y, 0.5, 0.5) } fine('#8a5f7c', c + 1, wall - 40.5, 4, 2)
+    for (const [x, t] of streets(o)) for (let y = 0; y < t - 8; y += 0.5) fine('#5b3a4a', x + (y / t) ** 2 * 3, wall - 6 - y, 1, 0.5)
+    // The handball wall in patches of old paint, a hoop with no net, and the ground in front.
+    for (let x = 0; x < w; x += 0.5) { const t = 21 + 2 * Math.sin(x * 0.4) * Math.sin(x * 0.07); fine('#7d6a5c', x, wall - t, 0.5, 4) }
+    box('#9c6a5c', 0, wall - 18, w, 18); for (let x = 0; x < w;) { const n = 12 + r() * 16; fine(['#a3705f', '#96665b', '#a87a68'][Math.floor(r() * 3)], x, wall - 17, n, 5 + r() * 7); x += n + r() * 10 } fine('#b98674', 0, wall - 18, w, 0.5); fine('#7f5650', 0, wall - 4, w, 4)
+    const h = at(0.3); fine('#6a4a50', h, wall - 30, 1, 27); fine('#b59a94', h - 3.5, wall - 31, 8, 5); fine('#8c5a50', h - 1.5, wall - 28.5, 4, 0.5); fine('#8c5a50', h - 2, wall - 26, 5, 0.5)
     g.fillStyle = '#4d3a4a'; for (let v = wall - 42; v < wall; v++) { for (let i = v % 6; i < w + 6; i += 6) g.fillRect(i, v, 0.5, 1); for (let i = 6 - (v % 6); i < w + 6; i += 6) g.fillRect(i, v, 0.5, 1) } box('#4d3a4a', 0, wall - 43, w, 1); for (let i = 8; i < w; i += 40) box('#4d3a4a', i, wall - 43, 1, 43)
-    for (const u of [0.1, 0.16, 0.36, 0.55, 0.6, 0.83]) sit(Math.round(w * u), wall - 11)
+    for (const u of [0.1, 0.16, 0.24, 0.68, 0.73, 0.91]) sit(at(u), wall - 11)
   },
 }
 const frond = (half, x, y, time, k) => { for (let a = 0; a < 7; a++) { const q = -2.9 + a * 0.46 + Math.sin(time * 1.1 + k) * 0.05; for (let i = 1; i < 10; i++) half(i > 6 ? '#3f6b46' : '#4f7d4a', x + Math.cos(q) * i * 1.1, y + Math.sin(q) * i * 0.7 + i * i * 0.075, 1.5, 1) } }
 const moves = {
   paris({ half, loop, w, s, wall }) { for (const [k, y] of [[0, 0.2], [120, 0.34]]) puff(half, loop(2, w + 60, k) - 25, s.top + wall * y + 4, 1, '#ffffff', '#d3dfea') },
   london({ half, loop, w, s, wall }) { for (const [k, y] of [[0, 0.12], [90, 0.24], [170, 0.16]]) puff(half, loop(4, w + 80, k) - 35, s.top + wall * y + 4, 1.2, '#b9c7d2', '#8fa3b2') },
-  ny({ half, loop, w, wall, s, time }) { const x = w - loop(26, w + 190) + 40, y = s.top + wall * 0.2 - (x - w / 2) * 0.05; half('#f4f6fb', x, y, 22, 3); half('#f4f6fb', x - 2, y + 1, 3, 1.5); half('#c4d0de', x + 8, y + 3, 7, 1.5); half('#2f62c0', x + 18, y - 4, 4, 4.5); for (let i = 3; i < 17; i += 2) half('#5a6b80', x + i, y + 1, 1, 0.5); const q = loop(24, w + 330) - 130; for (let i = 0; i < 4; i++) { half('#b9c2cc', q + i * 27, wall - 26, 26, 7); half('#8b5fb0', q + i * 27, wall - 23.5, 26, 1); for (let k = 0; k < 5; k++) half('#2b3a50', q + i * 27 + 2 + k * 4.8, wall - 25, 3, 2.5) } },
-  desert({ half, w, wall, time }) { for (const [u, t] of [[0.08, 62], [0.17, 50], [0.8, 56], [0.93, 66]]) frond(half, Math.round(w * u) + 1, wall - t, time, u * 9) },
-  monaco({ half, loop, w, wall, time }) { const x = loop(3, w * 0.7) - 20, y = wall - 38 + Math.sin(time) * 0.6; half('#ffffff', x, y, 20, 3); half('#ffffff', x + 4, y - 2.5, 10, 2.5); half('#2b3a50', x + 5, y - 1.5, 8, 1); half('#d6eef6', x - 9, y + 3, 8, 0.5); for (let k = 0; k < 12; k++) half('#f4f6fb', w * 0.3 + k * 0.35 + Math.sin(time * 0.4) * 6, wall - 48 + k, 6 - k * 0.45, 1) },
-  roof({ half, loop, w, wall, s, time }) { const x = loop(13, w + 110) - 40, y = s.top + wall * 0.3 + Math.sin(time * 1.3) * 2; half('#c8332b', x, y, 13, 5); half('#a7d8f0', x + 9, y + 1, 4, 3); half('#c8332b', x - 10, y + 1, 11, 1.5); half('#c8332b', x - 11, y - 1.5, 2, 4); half('#2b3a50', x - 3 + (Math.floor(time * 22) % 2) * 6, y - 2, 14, 0.5); half('#2b3a50', x + 6, y - 2, 1, 2); half('#2b3a50', x, y + 6.5, 12, 0.5) },
-  la({ half, w, wall, time, loop }) { for (const [u, t] of [[0.06, 76], [0.2, 64], [0.42, 70], [0.88, 78]]) frond(half, Math.round(w * u) + 3, wall - t + 2, time, u * 9); const x = loop(9, w + 40) - 12; for (let i = 0; i < 3; i++) { const f = Math.floor(time * 6 + i) % 2; half('#4d3a4a', x - i * 7, 26 + i * 4, 2, 1); half('#4d3a4a', x - i * 7 - 2, 25 + i * 4 + f, 2, 1); half('#4d3a4a', x - i * 7 + 2, 25 + i * 4 + f, 2, 1) } },
+  ny({ half, loop, w, wall, s, time }) { const x = w - loop(26, w + 190) + 40, y = s.top + wall * 0.2 - (x - w / 2) * 0.05; half('#f4f6fb', x, y, 22, 3); half('#f4f6fb', x - 2, y + 1, 3, 1.5); half('#c4d0de', x + 8, y + 3, 7, 1.5); half('#2f62c0', x + 18, y - 4, 4, 4.5); for (let i = 3; i < 17; i += 2) half('#5a6b80', x + i, y + 1, 1, 0.5); const q = loop(24, w + 330) - 130; for (let i = 0; i < 4; i++) { half('#9aa8b8', q + i * 27, wall - 24, 26, 5); half('#7a62a0', q + i * 27, wall - 21, 26, 1); for (let k = 0; k < 5; k++) half('#3d5068', q + i * 27 + 2 + k * 4.8, wall - 23.5, 3, 2) } },
+  desert({ s, half, w, wall, time }) { for (const [x, t] of palms({ hole: s.people.hole, w, wall })) frond(half, x + Math.sin((t - 14) * 0.05) * 1.5, wall - t, time, x) },
+  // One white sail, going nowhere in particular.
+  monaco({ s, half, loop, wall }) { const [a, b] = s.people.hole, x = a - 8 + loop(1.2, (b - a) * 0.42 + 6), y = wall - 17 - (s.tall ? 12 : 10); half('#e3e9ee', x - 1, y, 5, 1); for (let k = 0; k < 6; k += 0.5) half('#e9eef2', x + 1, y - 6.5 + k, k * 0.55, 0.5) },
+  roof({ half, loop, w, wall, s, time }) { const x = loop(9, w + 110) - 40, y = wall - 38 + Math.sin(time * 1.3) * 1.5; half('#a3565a', x, y, 13, 5); half('#a7d8f0', x + 9, y + 1, 4, 3); half('#a3565a', x - 10, y + 1, 11, 1.5); half('#a3565a', x - 11, y - 1.5, 2, 4); half('#5b6b7c', x - 3 + (Math.floor(time * 22) % 2) * 6, y - 2, 14, 0.5); half('#5b6b7c', x + 6, y - 2, 1, 2); half('#5b6b7c', x, y + 6.5, 12, 0.5) },
+  la({ s, half, w, wall, time, loop }) { for (const [x, t] of streets(s)) frond(half, x + 3, wall - t + 2, time, x); const x = loop(9, w + 40) - 12; for (let i = 0; i < 3; i++) { const f = Math.floor(time * 6 + i) % 2; half('#4d3a4a', x - i * 7, 26 + i * 4, 2, 1); half('#4d3a4a', x - i * 7 - 2, 25 + i * 4 + f, 2, 1); half('#4d3a4a', x - i * 7 + 2, 25 + i * 4 + f, 2, 1) } },
 }
 // What moves: gulls, clouds, a tram, camera flashes, a blimp.
 function alive(s, level, time, venue) {
   const g = s.g, { w, wall } = s, box = (c, x, y, a, b) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), a, b) }
   const loop = (speed, span, k = 0) => (((time * speed + k) % span) + span) % span
   const half = (c, x, y, a, b) => { g.fillStyle = c; g.fillRect(Math.round(x * 2) / 2, Math.round(y * 2) / 2, a, b) }
-  if (venue) return moves[venue]({ s, g, w, wall, box, half, loop, time })
+  if (venue) {
+    // Nothing passes in front of the stand, only above it and through the open side.
+    const { hole, decks } = s.people
+    if (hole) { g.save(); g.beginPath(); g.rect(0, 0, w, wall - 17 * decks - 1); if (decks > 1) g.rect(hole[0], 0, hole[1] - hole[0], wall - 18); g.clip() }
+    moves[venue]({ s, g, w, wall, box, half, loop, time })
+    if (hole) g.restore()
+    return
+  }
   if (level < 3) for (const [k, y, v] of [[0, 0.12, 3], [130, 0.2, 2]]) { puff(half, loop(v, w + 60, k) - 25, wall * y + s.top + 6, 1, level === 2 ? '#fff0c8' : '#ffffff', level === 2 ? '#f2c98c' : '#cfe4f4') }
   if (level === 1) { const x = w - loop(9, w + 40), y = wall * 0.36 + Math.sin(time * 2) * 3, f = Math.floor(time * 5) % 2; box('#fff', x, y, 4, 2); box('#fff', x - 4, y - (f ? 3 : -1), 4, 2); box('#fff', x + 4, y - (f ? 3 : -1), 4, 2) }
   if (level === 3) { const x = loop(20, w + 260) - 100; for (let i = 0; i < 3; i++) {
@@ -1553,7 +1605,8 @@ function alive(s, level, time, venue) {
       if (i === 1) { half('#1b1426', q + 12, y - 3, 0.5, 3); half('#1b1426', q + 9, y - 3, 6.5, 0.5) }
     }
     half('#fff6cf', x + 74.5, wall - 36, 1, 1.5) }
-  if (level > 3) for (let i = 0; i < 3; i++) { const p = s.people[Math.floor(Math.abs(Math.sin(Math.floor(time * 5 + i * 0.37) * 12.9898 + i) * 43758.5) % (s.people.length || 1))]; if (p && (time * 5 + i * 0.37) % 1 < 0.3) { half('#ffffff80', p[0] + 1, p[1] - 0.5, 6, 6); half('#ffffff', p[0] + 0.5, p[1] + 2, 7, 1); half('#ffffff', p[0] + 3.5, p[1] - 1, 1, 7); half('#ffffff', p[0] + 2.5, p[1] + 1, 3, 3) } }
+  // Cameras go off when a point is won, and stay dark while the ball is in play.
+  if (level > 3 && s.crowd > 0) for (let i = 0; i < 3; i++) { const p = s.people[Math.floor(Math.abs(Math.sin(Math.floor(time * 5 + i * 0.37) * 12.9898 + i) * 43758.5) % (s.people.length || 1))]; if (p && (time * 5 + i * 0.37) % 1 < 0.3) { half('#dbe6ff60', p[0] + 2, p[1] + 0.5, 4, 4); half('#eef3ff', p[0] + 3, p[1] + 1.5, 2, 2) } }
   if (level === 6) {
     const x = loop(5, w + 90) - 45, y = s.top + (s.tall ? 14 : 12)
     for (let v = -8; v <= 8; v += 0.5) { const u = 26 * Math.sqrt(1 - (v / 8.5) ** 2); half(v < -4 ? '#ffffff' : v < 3 ? '#dfe5f0' : v < 6 ? '#b3bdd0' : '#8a96b0', x - u, y + v, u * 2, 0.5); if (v > -2 && v < 2) half(v < 0.5 ? '#d8402f' : '#a82a26', x - u, y + v, u * 2, 0.5) }
@@ -1825,7 +1878,7 @@ function strike({ base, x, y }, S, m) {
 const bent = (p, f, w) => ({ ...p, hx: p.hx + f.du * w, hy: p.hy + f.hy * w, hop: f.hop < 0 ? Math.min(p.hop, f.top) : p.hop + f.hop * w, ra: p.ra + f.da * w })
 const struck = (p, f, w) => { const q = bent(p, f, w), { grip } = held(shaped(q), looks[style.look]); return { ...q, at: [grip[0] + f.gx * w, grip[1] + f.gy * w] } }
 
-function pose(id, p, { near, S, m, trail, time }) {
+function pose(id, p, { near, S, m, trail, time, sway = 0, puff = 0 }) {
   const L = looks[style.look], { kit, wear, heads, turned } = skins[id], behind = near && !p.face, head = (behind || !turned[style.look] ? heads : turned)[style.look](p.mood || 0), Z = 2 * S, U = Z * Math.sqrt(L.wide), G = L.leg
   if (p.aim) p = struck(p, p.fix, p.aim.w)
   p = shaped(p)
@@ -1893,7 +1946,16 @@ function pose(id, p, { near, S, m, trail, time }) {
   const hx = chest[0] + p.hd + p.ln * 0.25, hy = chest[1] - (behind ? 1.5 : 2.7) + p.hv, over = behind && hand[1] < chest[1] - 6, N = T(hx, hy)
   open(); limb(T(chest[0], chest[1] - 0.5), T(hx, hy - 1), r(1.75, 1.6), [[1, [wear.skin.near[2], wear.skin.near[0], wear.skin.near[2]]]]); done(false)
   // His eyes stay on the ball when the rest of him goes over.
-  const top = () => crown(head, ...N, L.art ? 1 : S, behind || turned[style.look] ? false : p.tw * m < -0.3, L.art ? 0 : R * 0.42 + p.nod * D * m + p.ln * 0.02 * m)
+  const top = () => (crown(head, ...N, L.art ? 1 : S, behind || turned[style.look] ? false : p.tw * m < -0.3, L.art ? 0 : R * 0.42 + p.nod * D * m + p.ln * 0.02 * m), behind && id === 'you' && !L.art && tails())
+  // The ends of his headband, knotted at the back.
+  const tails = () => {
+    const knot = [N[0], N[1] - 8.6 * Z * L.near], c = wear.band.near
+    for (const s of [-1, 1]) {
+      const w = Math.sin(time * 7 + s) * 0.5, a = [knot[0] + (s * 1.6 - sway * 4.4 + w * 0.6) * Z, knot[1] + (3.6 - puff * 3 - Math.abs(sway) * 1.6) * Z], b = [a[0] + (s * 0.7 - sway * 4 + w) * Z, a[1] + (3.4 - puff * 4 - Math.abs(sway) * 2 + s * 0.6) * Z]
+      open(); limb(knot, a, r(0.6, 0.65), [[1, c]]); limb(a, b, r(0.65, 0.8), [[1, [c[2], c[0], c[2]]]], true); done()
+    }
+    open(); limb(knot, [knot[0], knot[1] + 0.3], r(1.1, 1.1), [[1, c]]); done()
+  }
   const arms = () => { if (!tuckO) arm(-1, off, false); if (!tuckR) arm(1, grip, false) }
   if (behind ? !first && !over : p.by) { top(); arms() } else { arms(); top() }
   if (p.bk && behind) bat()
@@ -2281,6 +2343,10 @@ const hands = {
     after: [[0.045, -1.6, 4, -3, -0.8, -0.7, -3.6, 5.6, -206, 0.55, -6.4, -1.4, 0.8, 0, 0, 0.8, { ox: -7, oy: 3 }], [0.08, -1.3, 3.6, -2.6, -0.8, -0.35, 2.2, 6.4, -262, 0.6, -6.4, -1.4, 1.2, 0, 0, 0.72, { ox: -8.6, oy: 2.4 }], [0.12, -1, 3, -2, -0.7, 0, 8.4, 4, -318, 0.7, -6.2, -1.2, 1.4, 0, 0, 0.9, { ox: -9.6, oy: 1.6 }], [0.17, -0.8, 2.4, -1.4, -0.5, 0.1, 10.2, 1, -336, 0.7, -6, -0.8, 1.2, 0, 0, 1, { ox: -9.8, oy: 1.4 }], [0.24, -0.8, 2, -1, -0.3, 0.1, 10.2, 0.4, -340, 0.7, -5.6, 0.6, 0.6, 0, 0, 1, { ox: -9, oy: 2.6 }]],
   }, [-10.6, 5.6, -162, 0.6], 0),
 }
+// A lob: the same hit, but the racket goes up under the ball and stays up, and he stands up with it.
+const high = { fh: null, fhn: null }
+for (const k in high) { const h = film[k].hit, up = (o) => ({ ...h, two: 0, front: 1, ...o }); high[k] = smooth([[0, h], [0.02, h], [0.06, up({ hy: h.hy - 0.6, rx: h.rx - 0.4, ry: -3.4, ra: -40, rf: 0.9, ox: -5, oy: 3 })], [0.1, up({ hy: -0.4, hop: 0.8, rx: 8, ry: -8.4, ra: -70, rf: 0.95, ln: 0, ox: -7, oy: 1, nod: -5 })], [0.16, up({ hy: -0.6, hop: 1.4, rx: 6.4, ry: -10.6, ra: -88, ln: -0.6, ox: -8, oy: 0, nod: -8 })], [0.3, up({ hy: 0.4, rx: 6, ry: -10.2, ra: -96, ln: -0.6, ox: -7.4, oy: 2, nod: -9 })]]) }
+for (const k in hands) { const h = hands[k].hit, one = !h.two, up = (o) => ({ ...h, ...o }); hands[k].high = smooth([[0, h], [0.02, h], [0.06, up({ hy: h.hy - 0.8, rx: -7.6, ry: -2.6, ra: -146, rf: 0.9 })], [0.1, up({ hy: 0.2, hop: 0.6, rx: -5.8, ry: -7.6, ra: -114, ln: 0, tw: -0.2, nod: 4, ...(one && { ox: -8, oy: 4 }) })], [0.16, up({ hy: -0.4, hop: 1.2, rx: -4.4, ry: -9.2, ra: -98, ln: 0.4, tw: -0.1, nod: 7, ...(one && { ox: -8.6, oy: 4 }) })], [0.3, up({ hy: 0.6, rx: -4, ry: -8.8, ra: -92, ln: 0.4, tw: 0, nod: 8, ...(one && { ox: -7.6, oy: 5 }) })]]) }
 // Out wide on the slide, the hand on the ball is the same for both kinds.
 const stretch2 = { ...film.slide.hit, ra: -182, two: 1, rx: -5.4, ry: 2, tw: -0.4 }, stretch1 = { ...film.slide.hit, ra: -182, two: 0, ox: -6.6, oy: 4.4 }
 
@@ -2380,6 +2446,63 @@ cheers.alcaraz = play([
   [0, {}], [0.11, { two: 0, fist: 1, hy: 5.6, rx: 7, ry: 6, ra: 46, rl: 1, ox: -7.6, oy: 7.6, nod: 6, mood: 2, fl: -6, fr: 6 }], [0.24, { hy: 0, hop: 5.4, ox: -7.4, oy: -8.4, ll: 5.4, lr: 2, fl: -4.6, fr: 5, nod: -9, tw: 0.25 }], [0.33, { hop: 7, ll: 6, lr: 4.4 }], [0.43, { hop: 3.4, ll: 1.6, lr: 1, oy: -5 }],
   [0.51, { hop: 0, hy: 5.6, ll: 0, lr: 0, fl: -8, fr: 8, ox: -7, oy: 4.4, tw: 0, nod: 5 }], [0.68, { by: 1, fist: 0, hy: 2, ox: -7.2, oy: -7.2, ln: -0.9, fl: -6.6, fr: 6.6, nod: -9 }], [0.86, { ox: -7.6, oy: -7.8, hy: 2.6, nod: -11 }], [1.04, { ox: -7.2, oy: -7.2, hy: 1.8, nod: -8 }], [1.22, { ox: -7.6, oy: -7.8, hy: 2.4, nod: -11 }],
 ])
+// One tight fist by the chest, a nod, and he is thinking about the next one.
+cheers.sinner = play([
+  [0, {}], [0.16, { two: 0, fist: 1, hy: 1.8, rx: 6.4, ry: 7.4, ra: 62, rl: 1, ox: -6, oy: 4, nod: 3, mood: 2, fl: -5, fr: 5 }], [0.28, { hy: 2.6, ox: -5.2, oy: -0.6, nod: 8 }], [0.4, { hy: 1.6, oy: 0.8, nod: 1 }], [0.52, { hy: 2.4, oy: -0.8, nod: 7 }], [0.72, { hy: 0.8, ox: -5.6, oy: 6.6, nod: 0 }], [0.95, { hy: 0.6, ox: -5.4, oy: 8 }],
+])
+// Not even a smile at first: arms out, what did you expect, then the racket spins in his hand.
+cheers.kyrgios = play([
+  [0, {}], [0.2, { two: 0, fist: 0, hy: 0.4, rx: 8.6, ry: 3, ra: 14, rl: 0.9, ox: -9.8, oy: 2.4, nod: 8, mood: 2, fl: -4.4, fr: 5 }], [0.36, { ry: 1.6, oy: 1, nod: 11, hv: 0.5 }], [0.6, { ry: 2, oy: 1.4, nod: -9 }], [0.8, { rx: 6.6, ry: 6.6, ra: 40, rf: 0.85, ox: -5.8, oy: 7, nod: -4, hv: 0 }],
+  [0.9, { rf: 0.2 }], [1, { rf: 0.85 }], [1.1, { rf: 0.2 }], [1.2, { rf: 0.85 }], [1.3, { rf: 0.2 }], [1.4, { rf: 0.85 }],
+])
+// A short word to himself, then the racket goes up to thank them.
+cheers.federer = play([
+  [0, {}], [0.13, { two: 0, fist: 1, hy: 3, rx: 6.6, ry: 6.4, ra: 46, rl: 1, ox: -6.6, oy: 6, nod: 5, mood: 2, fl: -5.4, fr: 5.4 }], [0.25, { hy: 1.4, ox: -5.4, oy: -1.4, nod: -5 }], [0.36, { hy: 2.4, oy: 1, nod: 2 }], [0.56, { hy: 0.2, ox: -5.6, oy: 7.6, rx: 7.4, ry: -8.6, ra: -74, nod: -4, tw: 0.2 }], [0.78, { ry: -8.2, ra: -66, nod: 3 }], [1, { ry: -8.6, ra: -76, nod: -4 }], [1.3, { hy: 0.8, rx: 6.4, ry: 4, ra: 10, tw: 0, nod: 0 }],
+])
+// Raises a hand, as if it had clipped the net.
+cheers.mannarino = play([
+  [0, {}], [0.22, { two: 0, hy: 0.8, rx: 6, ry: 8, ra: 72, rl: 1, ox: -9.4, oy: -2.4, nod: 5, mood: 2, fl: -4.4, fr: 4.4 }], [0.5, { ox: -9.8, oy: -3, nod: 8 }], [0.8, { ox: -5.6, oy: 7, nod: 2 }], [1, { oy: 8.2, nod: 4 }],
+])
+// And how each of them loses one.
+const slumps = {
+  // Arms out to his box: what do you want me to do?
+  kyrgios: play([[0, {}], [0.18, { two: 0, hy: 0.4, rx: 8.4, ry: 2, ra: 10, rl: 0.95, ox: -9.8, oy: 1.4, nod: -9, mood: 3 }], [0.36, { ry: 5, oy: 4.6, nod: 4 }], [0.52, { ry: 1.6, oy: 1, nod: -10 }], [0.72, { ry: 5, oy: 4.6, nod: 3 }], [1, { rx: 6.2, ry: 8, ra: 80, ox: -5.6, oy: 8.6, nod: 9 }]]),
+  // Turns the strings over, looks at them, fixes one.
+  federer: play([[0, {}], [0.24, { two: 0, hy: 1, rx: 5, ry: 6.4, ra: -170, rl: 0.9, rf: 0.9, ox: -6.4, oy: 4.4, nod: -9, mood: 3 }], [0.42, { ox: -7.8, oy: 3.2 }], [0.56, { ox: -6.2, oy: 4.6 }], [0.72, { ox: -7.6, oy: 3 }], [1, { hy: 1.6, nod: -11 }]]),
+  // A glare across at his corner, one hand asking.
+  djokovic: play([[0, {}], [0.16, { two: 0, hy: 1, rx: 6.4, ry: 8, ra: 76, rl: 1, ox: -7.6, oy: 5, nod: -8, mood: 3 }], [0.34, { ox: -9.8, oy: 0.4, nod: -11 }], [0.5, { ox: -9, oy: 3 }], [0.66, { ox: -9.8, oy: 0, nod: -9 }], [0.96, { hy: 2.4, ox: -5.6, oy: 8, nod: 8 }]]),
+  // Slaps his leg, and it is forgotten.
+  alcaraz: play([[0, {}], [0.16, { two: 0, hy: 0.4, rx: 6.6, ry: 7.4, ra: 66, rl: 1, ox: -8.6, oy: -1, nod: -9, mood: 3 }], [0.28, { hy: 3.8, ln: -0.8, ox: -5.4, oy: 10, nod: 9 }], [0.44, { hy: 3, oy: 9.4 }], [0.8, { hy: 1.8, ln: 0, ox: -5.4, oy: 8, nod: 5 }], [1, { hy: 1.4, nod: 2 }]]),
+}
+// The same serve at contact, but each of them gets there his own way. Rows: seconds, then what is different from the filmed one.
+const serves = {
+  // The back foot slides up to the front one, deep in the knees.
+  nadal: [[0, {}], [0.2, { fr: -1.6, hy: 0.6 }], [0.34, { fr: -5.4, fl: 1.2, hy: 1.6, lr: 0 }], [0.5, { fr: -5.4, fl: 1.2, hy: 2.2 }], [0.58, { fr: -4.6, fl: 1, hy: 0 }], [0.66, {}]],
+  // Hardly a routine: tall, feet close, the racket still down by his knee when the ball is already up. Then it all goes at once.
+  kyrgios: [[0, {}], [0.16, { fl: 1.8, fr: -1.8, hy: -0.8 }], [0.3, { fl: 1.8, fr: -1.8, hy: -2, ry: 8.6, ra: 152, rx: -2 }], [0.42, { fl: 1.8, fr: -1.8, hy: -2.4, ry: 5, ra: 90 }], [0.52, { fl: 1.8, fr: -1.8, hy: 1.4 }], [0.6, { fl: 1, fr: -1 }], [0.66, {}]],
+  // Side on, long and smooth, the tossing arm left up there for ever.
+  federer: [[0, {}], [0.2, { tw: 0.2, fl: -1, fr: 0.8, ln: -0.6 }], [0.38, { tw: 0.25, fl: -1.4, fr: 1.4, ln: -1.4, hx: 0.9, nod: -5 }], [0.52, { tw: 0.2, fl: -1.4, fr: 1.4, ln: -1.4, hx: 0.9, oy: -1.6, nod: -5 }], [0.6, { fl: -0.6, fr: 0.6, oy: -5 }], [0.66, {}]],
+  // No swing at all on the way up: the racket is behind his head before the ball is.
+  mannarino: [[0, {}], [0.12, { rx: 2, ry: -4, ra: -150, hy: -0.6 }], [0.2, { rx: -0.5, ry: -0.5, ra: -98, hy: -1.4, fl: 1, fr: -1 }], [0.34, { hy: -3, fl: 1, fr: -1 }], [0.5, { hy: -2.4, fl: 1, fr: -1 }], [0.6, { hop: -0.6 }], [0.66, {}]],
+}
+function served(who, p, t) {
+  const f = serves[who.bh]
+  if (!f) return p
+  let i = 1
+  while (i < f.length - 1 && f[i][0] < t) i++
+  const [a, x] = f[i - 1], [b, y] = f[i], k = glide(Math.max(0, Math.min(1, (t - a) / (b - a)))), o = { ...p }
+  for (const c of new Set([...Object.keys(x), ...Object.keys(y)])) o[c] += lerp(x[c] || 0, y[c] || 0, k)
+  return o
+}
+// After a long rally whoever loses it is bent double, hands on his knees, blowing.
+const spent = play([[0, {}], [0.2, { two: 0, hy: 1.4, rx: 6.4, ry: 7, ra: 70, rl: 1, ox: -6, oy: 7, nod: -7, mood: 3 }], [0.48, { hy: 4.6, rx: 5.6, ry: 7.6, ra: 96, rl: 0.8, ox: -5.4, oy: 7.6, hv: 2.2, nod: 4, fl: -6.2, fr: 6.2, fist: 1 }], [0.62, { hy: 4.2 }]])
+// Alcaraz hits his forehand off both feet and comes down on the other one. Same arm, his own legs.
+const launch = smooth([[0, { ...film.fh.hit, two: 0 }], ...[[0.05, 2.4, -5.6, 6.8, 1.2, 2.6, 1], [0.1, 5.6, -3.6, 6.2, 3.6, 5, 0], [0.16, 6, -2.4, 6, 2.6, 6.4, 0], [0.23, 1.8, -5, 6.4, 0.2, 3.8, 1.4], [0.28, 0, -7.6, 6.8, 0, 0.6, 5], [0.36, 0, -8.6, 7.6, 0, 0, 3.6]].map(([t, hop, fl, fr, ll, lr, hy]) => [t, { ...film.fh.hit, hop, fl, fr, ll, lr, hy }])])
+launch.free = true
+// Mannarino's forehand: a short push out toward the net, and the racket stops in front of him.
+const push = smooth([[0, film.fh.hit], [0.02, film.fh.hit], ...[[0.07, 10.6, 0.2, -30, -6, 2], [0.12, 8.6, -2, -58, -6.4, 3], [0.18, 5.8, -2.4, -84, -5.6, 4], [0.3, 4.8, 0.4, -72, -4.6, 5]].map(([t, rx, ry, ra, ox, oy]) => [t, { ...film.fh.hit, hy: 3.4, ln: 1.6, tw: -0.1, rx, ry, ra, ox, oy, mood: 0 }])])
+// He missed. That is worth a fist, not a jump.
+const fist = play([[0, {}], [0.16, { two: 0, fist: 1, hy: 2.4, rx: 6.6, ry: 7.4, ra: 58, rl: 1, ox: -8.4, oy: 5.6, nod: 3, mood: 2, fl: -5.4, fr: 5.4 }], [0.28, { hy: 1, ox: -7.8, oy: -4.6, nod: -5 }], [0.4, { hy: 2.4, ox: -8.4, oy: 1.6, nod: 3 }], [0.5, { hy: 1.2, ox: -7.8, oy: -4.2, nod: -4 }], [0.64, { hy: 1.6, oy: -2.6, nod: 0 }], [0.9, { hy: 1, ox: -5.8, oy: 7.4 }]])
 const cheering = (who, t) => {
   const own = cheers[who.bh]
   if (!own) return flow(moves.cheer, t < 2.9 ? t : 0.5 + ((t - 0.5) % 2.4))
@@ -2433,21 +2556,26 @@ function poseAt(who, act, t, side = 1, time = 0) {
     case 'leap': return mixPose(flow(film.serve.load, 0.5 + t * 1.2), { ...film.serve.after.keys[0][1], ...kicked }, glide(Math.min(1, t / 0.12)))
     // Back to the net, straddling the bounce.
     case 'duck': return mixPose({ ...ready, two: 0, ox: -7, oy: 2 }, moves.tween.keys[0][1], glide(Math.min(1, t / 0.12)))
-    case 'swing': return back(ready, shot.after, t, 0.3, 0.46)
+    case 'swing': if (fh && who.bh === 'mannarino') return { ...back(ready, push, t, 0.26, 0.44), mood: t < 0.05 ? 1 : 0 }
+      if (fh && who.bh === 'alcaraz') { const p = { ...flow(shot.after, t) }, l = flow(launch, t); for (const c of kick) if (c !== 'hx') p[c] = l[c]; return back2(ready, p, t, 0.34, 0.46) } return back(ready, shot.after, t, 0.3, 0.46)
+    case 'lob': return back(ready, fh ? high[who.lasso ? 'fhn' : 'fh'] : own.high, t, 0.32, 0.48)
     case 'slice': return mir(back(ready, cut.after, t, 0.24, 0.48), !fh)
     case 'slide': return back2(ready, fh ? wide(flow(shot.after, t * 0.9), mir(flow(film.slide.after, t)), q.fhSlide, t) : wide(flow(shot.after, t * 0.9), flow(film.slide.after, t), who.onehand ? stretch1 : stretch2, t), t, 0.4, 0.58)
     case 'chop': return back2(ready, mir(wide(flow(cut.after, t * 0.9), flow(film.slide.after, t), mir(q.chop), t), !fh), t, 0.38, 0.58)
     case 'whiff': return flow(fh ? moves.reach : moves.reachBack, t)
     case 'bounce': return bouncing(who, t)
     // The last of it is the throw: up from behind his back to the ball.
-    case 'toss': case 'pitch': return t < 0.57 ? from(act === 'pitch' ? bouncing(who, who.lasso ? 1.5 : 0.3) : ready, film.serve.load, t, act === 'pitch' ? 0.1 : 0.05) : mixPose(flow(film.serve.load, 0.57 + (t - 0.57) * 0.4), film.serve.after.keys[0][1], Math.min(1, (t - 0.57) / 0.09) ** 1.6)
+    case 'pitch': return served(who, t < 0.1 ? from(bouncing(who, who.lasso ? 1.5 : 0.3), film.serve.load, t, 0.1) : poseAt(who, 'toss', t, side, time), t)
+    case 'toss': return t < 0.57 ? from(ready, film.serve.load, t, 0.05) : mixPose(flow(film.serve.load, 0.57 + (t - 0.57) * 0.4), film.serve.after.keys[0][1], Math.min(1, (t - 0.57) / 0.09) ** 1.6)
     case 'serve': return back(ready, film.serve.after, t, 0.36, 0.5)
     // His arm is the serve. His legs scissor under him, and he lands on the other one.
     case 'smash': { const p = { ...flow(film.serve.after, t * 0.94) }, l = flow(moves.scissor, t); for (const c of kick) p[c] = l[c]; return back2(ready, p, t, 0.4, 0.6) }
     case 'dive': return fh ? flow(moves.dive, t) : flow(moves.diveBack, t)
     case 'tween': return flow(moves.tween, t)
     case 'cheer': return cheering(who, t)
-    case 'slump': { const p = { ...flow(moves.slump, t) }, k = Math.min(1, Math.max(0, t - 0.9)); p.nod += Math.sin(t * 2.6) * 5 * k; p.hy += Math.sin(t * 3.4) * 0.45 * k; p.ra += Math.sin(t * 2.1) * 5 * k; p.ry += Math.sin(t * 3.4) * 0.3 * k; return p }
+    case 'slump': { const p = { ...flow(slumps[who.bh] || moves.slump, t) }, k = Math.min(1, Math.max(0, t - 0.9)); p.nod += Math.sin(t * 2.6) * 5 * k; p.hy += Math.sin(t * 3.4) * 0.45 * k; p.ra += Math.sin(t * 2.1) * 5 * k; p.ry += Math.sin(t * 3.4) * 0.3 * k; return p }
+    case 'spent': { const p = { ...flow(spent, t) }, k = Math.min(1, t / 0.5), puff = Math.sin(t * 9); p.hy += puff * 0.7 * k; p.hv += puff * 0.5 * k; p.ry -= puff * 0.7 * k; p.oy -= puff * 0.7 * k; return p }
+    case 'fist': return flow(fist, t)
     case 'fall': return flow(moves.fall, t)
   }
   return ready
@@ -2572,7 +2700,7 @@ function reachable(chest, shoulder, hand, S) { const a = [chest[0] + shoulder, c
 // How much of the correction is in: all of it on the ball, none 60 ms either side.
 const onBall = (e) => 1 - glide(Math.min(1, Math.max(0, e > 0 ? e : -e - 0.018) / 0.06))
 function sweep(who, act, t, side, S, m, near, cut, fix) {
-  if (!['swing', 'slice', 'slide', 'chop', 'serve', 'smash', 'dive', 'whiff'].includes(act) || t > 0.2 || t < 0.03) return null
+  if (!['swing', 'lob', 'slice', 'slide', 'chop', 'serve', 'smash', 'dive', 'whiff'].includes(act) || t > 0.2 || t < 0.03) return null
   const pts = []
   for (let k = 9; k > 0; k -= 0.18) {
     const v = t - k * 0.0085, fat = k > 6.5 ? 0 : k > 4 ? 1 : k > 2 ? 2 : 3; if (v < 0) continue
@@ -2588,8 +2716,11 @@ function sweep(who, act, t, side, S, m, near, cut, fix) {
 const seen = {}, settle = 0.16
 function carry(key, act, t, p, time, x) {
   const c = (seen[key] ||= {}), dt = time - c.time, live = dt >= 0 && dt < 0.12 && Math.abs(x - c.x) < 30
-  if (act !== c.act) { c.from = live && ['cheer', 'slump', 'fall'].includes(act) && c.p; c.act = act }
+  if (act !== c.act) { c.from = live && ['cheer', 'slump', 'fall', 'spent', 'fist'].includes(act) && c.p; c.act = act }
   if (c.from && t < settle) { const k = glide(t / settle), a = { ...c.from, ra: c.from.ra + 360 * Math.round((p.ra - c.from.ra) / 360) }; p = step(mixPose(a, p, k), a, p, k) } else c.from = null
+  // Loose cloth trails after him: which way he is going, and whether he is going up or down.
+  const vx = live && dt ? (x - c.x) / dt : 0, vy = live && dt && c.p ? (p.hop - p.hy - c.p.hop + c.p.hy) / dt : 0, ease = Math.min(1, dt * 9)
+  c.sway = live ? c.sway + (Math.max(-1, Math.min(1, vx / 42)) - c.sway) * ease : 0; c.puff = live ? c.puff + (Math.max(-1, Math.min(1, vy / 45)) - c.puff) * ease : 0
   c.p = p; c.time = time; c.x = x
   return p
 }
@@ -2603,12 +2734,18 @@ function sweetSpot(id, act, side, near) {
 }
 // g, who, act, seconds, feet. near: seen from behind and bigger.
 // aim: { act, side, x, y, e } the hit he is about to make or has just made, where the ball is from his feet, and in how many seconds.
-function person(g, id, act, t, x, y, { near = false, side = 1, time = 0, scale = 1, flash = 0, solid = 0.62, look = 0, beat = null, way = 1, easy = false, face = false, mirror = 0, size = 0, aim = null } = {}) {
+function person(g, id, act, t, x, y, { near = false, side = 1, time = 0, scale = 1, flash = 0, solid = 0.62, look = 0, beat = null, off = null, hop = null, way = 1, easy = false, face = false, mirror = 0, size = 0, aim = null } = {}) {
   const who = known(id), S = size || (near ? 1.28 : 1), m = facing(who, near, mirror)
   let p = poseAt(who, act, t, side * m, time)
+  if (hop !== null) {
+    const up = Math.sin(Math.min(1, hop / 0.18) * 3.1416), k = hop < 0.18 ? hop / 0.18 : 1, down = hop < 0.12 ? 0 : Math.sin(((hop - 0.12) / 0.22) * 3.1416), stay = hop < 0.18 ? 1 : 1 - (hop - 0.18) / 0.16, wide = lerp(-1.6, 2.4, glide(k)) * stay * Math.min(1, hop / 0.04)
+    p = { ...p, fl: p.fl - wide, fr: p.fr + wide, hy: p.hy - up * 0.8 + down * 2.2, ry: p.ry - up * 0.8, ll: p.ll * (1 - stay), lr: p.lr * (1 - stay), hop: p.hop * (1 - stay) }
+  }
   if (act === 'ready' || act.endsWith('load')) { const v = pace(id + near + size, beat !== null, x, y, time, S * scale, +easy); if (v.k > 0.04) { const e = v.across > 0.5 ? v.easy : 0, run = e < 0.98 && running(p, v.beat, way * m, v.k, v.across, v.long), push = e > 0.02 && shuffle(p, v.beat, way * m, v.k); p = run && push ? mixPose(run, push, e) : run || push } }
   // He is already on his way down when he slides into it.
   if (aim && aim.e > 0 && (aim.act === 'slide' || aim.act === 'chop')) { const f = poseAt(who, aim.act, 0, aim.side * m), k = glide(Math.max(0, 1 - aim.e / 0.2)); p = { ...p }; for (const c of ['hx', 'hy', 'ln', 'fl', 'fr', 'hop']) p[c] = lerp(p[c], f[c], k); p.lr = lerp(p.lr, f.lr, k); p.ll = lerp(p.ll, f.ll, k) }
+  // Taking off for a dive: a low push from the outside leg, then the body tips over and the arm goes out for it.
+  if (off) { const d = poseAt(who, 'dive', 0, off.side * m), k = glide(Math.max(0, off.u * 1.25 - 0.25)), low = Math.sin(Math.min(1, off.u / 0.55) * 3.1416) * 3; p = mixPose(p, { ...d, ra: d.ra + 360 * Math.round((p.ra - d.ra) / 360) }, k); p.hy += low * (1 - k); p.mood = 1 }
   p = carry(id + near + size, act, t, p, time, x)
   // Turned to face you: on the big screens, and between his legs until he comes round again.
   const turned = near && id === 'you' && (face || (size && (act === 'cheer' || act === 'slump'))) && !(act === 'tween' && t > 0.36)
@@ -2617,7 +2754,8 @@ function person(g, id, act, t, x, y, { near = false, side = 1, time = 0, scale =
     const on = aim ? onBall(aim.e) : 0
     if (aim && (on > 0 || (aim.e < 0 && t < 0.3) || act === 'leap' || act === 'duck')) { p.aim = { w: on }; p.fix = strike({ base: poseAt(who, aim.act, 0, aim.side * m), x: (aim.x / scale) * 2, y: (aim.y / scale) * 2 }, S, m) }
     Object.assign(seen[id + near + size], { hop: p.fix ? p.fix.hop * on : 0, m })
-    const c = pose(id, p, { near, S, m, time, trail: sweep(who, act, t, side * m, S, m, near, true, p.fix) }), k = scale / 2
+    const { sway, puff } = seen[id + near + size]
+    const c = pose(id, p, { near, S, m, time, sway, puff, trail: sweep(who, act, t, side * m, S, m, near, true, p.fix) }), k = scale / 2
     if (flash) frame.tint(flash, solid)
     g.imageSmoothingEnabled = false
     const [x0, y0, x1, y1] = frame.box, w = x1 - x0 + 1, h = y1 - y0 + 1
@@ -2975,7 +3113,10 @@ function acting(m, p, near) {
   const lasts = { serve: 0.5, smash: 0.6, dive: 0.72, tween: 0.52, swing: 0.46, slice: 0.48, whiff: 0.7 }[p.act]
   // A long run ends in a slide.
   if (p.slid && (p.act === 'swing' || p.act === 'slice') && t < 0.58) return [p.act === 'swing' ? 'slide' : 'chop', t]
+  if (p.act === 'swing' && t < lasts) { if (b?.by === (near ? 'me' : 'foe')) p.up = b.kind === 'lob' || b.kind === 'moon'; if (p.up) return ['lob', t] }
   if (lasts && t < lasts) return [p.act, t]
+  if (p.act === 'slump' && m.phase === 'point' && m.result?.shots >= 9) return ['spent', t]
+  if (near && p.act === 'cheer' && m.phase === 'point' && m.result?.why === 'unforced' && m.you < m.rule.target) return ['fist', t]
   if (['cheer', 'slump', 'fall'].includes(p.act)) return [p.act, t]
   if (m.phase !== 'live') return ['ready', 0]
   if (near) {
@@ -3000,19 +3141,19 @@ function acting(m, p, near) {
 // The hit he is about to make, or has just made: which one, where on the court, and in how many seconds.
 // The people are drawn bigger than the court, so a serve is met this much higher, in feet, and is back on its real path a tenth of a second later.
 const LIFT = 5
-const lifted = (b) => b.kind === 'serve' && !b.bounced ? LIFT * Math.max(0, 1 - b.t / 0.12) : 0
+const lifted = (b) => b.rise ? (9 + LIFT - b.h) * Math.max(0, 1 - Math.max(0, b.meet.t - b.t) / 0.45) ** 2 : (b.kind === 'serve' || (b.by === 'foe' && b.move === 'smash')) && !b.bounced ? LIFT * Math.max(0, 1 - b.t / 0.12) : 0
 function meeting(m, p, near) {
   const b = m.ball, me = near ? 'me' : 'foe', since = m.time - p.at, served = near ? { x: m.me.x + 0.6, z: 0, h: 9 + LIFT } : { x: m.foe.x, z: 78, h: m.serveKind === 'under' ? 3 : 9 + LIFT }
   if (m.phase === 'toss' && m.serving === near) return { act: !near && m.serveKind === 'under' ? 'slice' : 'serve', c: served, e: (near ? 0.72 : 0.8) - m.age }
   if (['serve', 'swing', 'slice', 'smash', 'dive', 'tween'].includes(p.act) && since < 0.5 && since >= 0) {
-    if (b?.by === me) p.hit = { at: p.at, c: b.kind === 'serve' ? { ...b.from, h: b.from.h + LIFT } : b.from }
+    if (b?.by === me) p.hit = { at: p.at, c: b.kind === 'serve' || (!near && p.act === 'smash') ? { ...b.from, h: b.from.h + LIFT } : b.from }
     return p.hit?.at === p.at ? { act: p.slid && p.act === 'swing' ? 'slide' : p.slid && p.act === 'slice' ? 'chop' : p.act, c: p.hit.c, e: -since } : null
   }
   if (m.phase !== 'live' || !b || b.by === me || b.fault || b.gone) return null
   const c = near ? m.spot : b.meet?.ok && { ...b.meet, h: Math.max(1.2, Math.min(9, b.meet.h)) }, e = near ? m.eta : b.meet?.ok ? b.meet.t - b.t : 9
   if (!c || e > 0.4 || e < -0.14) return null
   const cut = near ? m.arm?.kind === 'slice' : ['slice', 'drop', 'rush'].includes(m.show), high = near ? b.kind === 'sitter' && !cut && m.arm?.kind !== 'lob' : m.show === 'smash'
-  if (!near && (high || m.shots > 26)) c.h = 9
+  if (!near && (high || m.shots > 26)) { c.h = high ? 9 + LIFT : 9; b.rise = high }
   const x = p.x + Math.max(-14 * e, Math.min(14 * e, p.goal.x - p.x)), long = Math.abs(x - (p.began ?? x)) > 5
   // Too far away to hit standing up.
   if (Math.abs(c.x - x) > 5.4) return null
@@ -3097,13 +3238,14 @@ class Screen {
     this.dim = !this.ed.venue && level > 3 ? (level > 4 ? 0.36 : 0.3) : 0.24
     let seed = 40 + level
     const r = () => ((seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296)
-    this.people = paint(g, { w, h, wall, level, r, text, tall: this.tall, coats: L.coats, venue: this.ed.venue })
+    this.people = paint(g, { w, h, wall, level, r, text, over: this.over, tall: this.tall, coats: L.coats, venue: this.ed.venue })
     g.fillStyle = '#0c1a4a1e'; g.fillRect(0, 0, w, wall)
     if (L.bare) { this.people = []; g.fillStyle = L.wall; g.fillRect(0, 0, w, wall) }
     if (L.space) { g.fillStyle = '#05060f'; g.fillRect(0, 0, w, wall); g.fillStyle = '#fff'; for (let i = 0; i < w / 4; i++) g.fillRect(Math.floor(r() * w), Math.floor(r() * wall), 1, 1); for (let y = -11; y <= 11; y++) { const u = Math.round(Math.sqrt(128 - y * y)); g.fillStyle = '#3f8fe0'; g.fillRect(Math.round(w * 0.8) - u, Math.round(wall * 0.72) + y, 2 * u, 1); g.fillStyle = '#69c06a'; if (y > -5 && y < 6) g.fillRect(Math.round(w * 0.8) - u + 4, Math.round(wall * 0.72) + y, Math.max(0, u - 3), 1) } }
     if (L.fence) { g.fillStyle = '#a7d8f0'; g.fillRect(0, 0, w, wall); g.fillStyle = '#3f7a46'; for (let x = -6; x < w; x += 17) { const t = 20 + Math.floor(r() * 22); for (let y = 0; y < t; y++) { const u = Math.round(4 + 9 * Math.sin((y / t) * 3.1)); g.fillRect(x + 8 - u, wall - t + y, 2 * u, 1) } } g.fillStyle = '#d5dedb'; for (let y = wall - 46; y < wall; y++) for (let x = y % 6; x < w; x += 6) { g.fillRect(x, y, 1, 1); g.fillRect(w - x, y, 1, 1) } g.fillRect(0, wall - 47, w, 2) }
     g.fillStyle = L.wall || '#0d3f9c'
     g.fillRect(0, wall, w, 14)
+    if (this.ed.venue === 'roof') { g.fillStyle = '#23405a52'; g.fillRect(0, wall, w, 14) }
     g.fillStyle = '#ffffff38'
     g.fillRect(0, wall, w, 0.5)
     g.fillStyle = '#ffffff14'
@@ -3327,8 +3469,8 @@ class Screen {
     // He keeps travelling for a moment after he has hit it, then pushes back.
     const glide = act === 'slide' || act === 'chop' ? p.slid * 2.8 * (since < 0.26 ? 1 - (1 - since / 0.26) ** 2 : 1 - ((since - 0.26) / 0.32) ** 2) : 0
     // A ball he can only reach full stretch: he throws himself at it over the last eighth of a second.
-    let leap = 0
-    if (near && m.phase === 'live' && m.arm && m.spot && m.eta > 0 && m.eta < 0.13 && !m.manual && act !== 'dive') { const far = m.spot.x - p.x, u = 1 - m.eta / 0.13; if (Math.abs(far) > 5.4 && Math.abs(far) < 9) leap = (far - Math.sign(far) * 3) * u * u }
+    let leap = 0, off = null
+    if (near && m.phase === 'live' && m.arm && m.spot && m.eta > 0 && m.eta < 0.13 && !m.manual && act !== 'dive') { const far = m.spot.x - p.x, u = 1 - m.eta / 0.13; if (Math.abs(far) > 5.4 && Math.abs(far) < 9) { leap = (far - Math.sign(far) * 3) * u * u; off = { u, side: Math.sign(far) } } }
     const s = this.pt(p.x + glide + leap, p.z), id = near ? m.meId || 'you' : m.foeInfo.id, hit = meeting(m, p, near)
     // He sets his feet where his own swing finds the ball, on the way there, and drifts back after it.
     let aim = null
@@ -3338,12 +3480,12 @@ class Screen {
     }
     if (this.ed.look?.blocks) { this.g.fillStyle = '#fff'; return this.g.fillRect(Math.round(s.x) - 11, Math.round(s.y) - 6, 22, 5) }
     const free = act === 'ready' || act.endsWith('load'), b = m.ball
-    // Both of them bounce on their toes as the other one strikes.
-    const split = m.phase === 'live' && free && !p.moving && b && b.t < 0.18 && (b.by === 'foe') === near ? Math.sin((b.t / 0.18) * 3.14) * 4 : 0
+    // Both of them hop as the other one strikes, and come down wide and low, ready to go either way.
+    const hop = m.phase === 'live' && free && b && (b.by === 'foe') === near && b.t < 0.34 ? b.t : null, split = hop !== null && hop < 0.18 ? Math.sin((hop / 0.18) * 3.14) * 5 : 0
     // The shadow stays on the court when he leaves it: smaller and paler the higher he is, longer when he is flat out.
     const { up, flat, x: along } = above(id, near), lift = Math.min(1, up + split / 12)
     this.oval(s.x + along * (near ? 1.28 : 1), s.y, Math.round((near ? 13 : 10) * (1 - lift * 0.45) + flat * 6), lift > 0.5 ? 2 : 3, '#081440' + Math.round(184 - lift * 84).toString(16))
-    const at = person(this.g, id, act, since, s.x, s.y - split, { near, side: p.side, time: m.time, look: b ? Math.sign(Math.round((this.pt(b.x, b.z).x - s.x) / 24)) : 0, beat: free && p.moving ? m.time * 2.7 : null, way: Math.sign(p.vx) || 1, easy: act === 'ready' && b?.by === (near ? 'me' : 'foe'), face: near && (act === 'tween' || act === 'duck' || (act === 'ready' && b?.over && b.by === 'foe' && b.t > 0.5 && !b.gone)), aim })
+    const at = person(this.g, id, act, since, s.x, s.y - split, { near, side: p.side, time: m.time, off, hop, look: b ? Math.sign(Math.round((this.pt(b.x, b.z).x - s.x) / 24)) : 0, beat: free && p.moving ? m.time * 2.7 : null, way: Math.sign(p.vx) || 1, easy: act === 'ready' && b?.by === (near ? 'me' : 'foe'), face: near && (act === 'tween' || act === 'duck' || (act === 'ready' && b?.over && b.by === 'foe' && b.t > 0.5 && !b.gone)), aim })
     if (near) this.mine = at; else this.his = at
     if (!near && m.phase === 'live') {
       const v = Math.round(s.y - 50)

@@ -82,22 +82,22 @@ M.foes={ROUNDS,foes}}
 {// The grind: a run of balls you have to keep sending back, played the way he plays one.
 // Order and direction from charted matches (docs/grind.md), pace from docs/player-timing.md.
 // x: where it lands, minus is your backhand. z: feet in from your baseline. t: times his own rally pace.
-// at: where he hits it from, minus is his left as you see it. back: feet behind his baseline, minus is inside.
+// at: where he hits it from, plus is your right, which is a right-hander's backhand. back: feet behind his baseline, minus is inside.
 const grinds = {
-  // Backhand, backhand, backhand, line. Early, and a little earlier each time.
-  sinner: [{ x: -8, z: 9, t: 0.9, at: -5, back: 1 }, { x: -9.5, z: 8, t: 0.85, at: -7, back: 0 }, { x: 9.5, z: 9, t: 0.78, at: -5, back: -2 }],
-  // Pokes it down the middle, half asleep. Then he hits one.
-  kyrgios: [{ x: -1.5, z: 14, t: 1.12, at: 1, back: 2, slow: 1 }, { x: 1.5, z: 12, t: 1.1, at: -2, back: 2, slow: 1 }, { x: 9, z: 9, t: 0.72, at: 3, back: 0 }],
-  // Two to one side, two to the other, and then he takes all the pace off.
-  alcaraz: [{ x: -8, z: 8, t: 1, at: -6, back: 4, high: 1 }, { x: -9, z: 9, t: 0.95, at: -6, back: 3 }, { x: 9, z: 9, t: 0.86, at: 4, back: 1 }, { x: -6, z: 25, t: 1.3, at: 2, back: -2, drop: 1 }],
+  // Three in a row he really played at the 2024 Australian Open: backhand, backhand on the line, then the fast forehand to the open side.
+  sinner: [{ x: -4, z: 7, t: 0.95, at: 9, back: 6 }, { x: -7, z: 4, t: 1.12, at: 8, back: 4 }, { x: 10, z: 15, t: 0.7, at: 1, back: 3 }],
+  // Easy backhands that sit up in the middle, half asleep. Then one goes down the line, onto the baseline.
+  kyrgios: [{ x: -8, z: 15, t: 1.1, at: 7, back: 3, slow: 1 }, { x: -5, z: 12, t: 1.12, at: 5, back: 3, slow: 1 }, { x: 11, z: 4, t: 0.92, at: 7, back: 1 }],
+  // No two the same speed: a short low one, a fast one to the other corner, one floated from way back, and then he takes all the pace off.
+  alcaraz: [{ x: -5, z: 20, t: 1.1, at: 13, back: 3, low: 1 }, { x: 10, z: 12, t: 0.84, at: 8, back: 3 }, { x: -8, z: 6, t: 1.2, at: -8, back: 9, high: 1 }, { x: 8, z: 25, t: 1.3, at: 2, back: -2, drop: 1 }],
   // The same forehand to the same backhand, higher and higher.
-  nadal: [{ x: -7, z: 9, t: 1.06, at: 8, back: 8, high: 1 }, { x: -8, z: 7, t: 1.06, at: 8, back: 8, high: 1 }, { x: -9, z: 6, t: 1.04, at: 7, back: 7, high: 1 }, { x: -9.5, z: 5, t: 1.02, at: 7, back: 6, high: 1 }, { x: 10.5, z: 10, t: 0.88, at: 6, back: 4 }],
-  // Low slice, low slice, and he is on top of you.
-  federer: [{ x: -7, z: 12, t: 1.12, at: -6, back: 1, low: 1 }, { x: -9, z: 13, t: 1.1, at: -6, back: 0, low: 1 }, { x: 8, z: 9, t: 0.82, at: 4, back: -3 }, { x: 9.5, z: 11, t: 0.78, at: 4, back: -5 }],
-  // Corner to corner until your legs go. He does not miss.
-  djokovic: [{ x: -8, z: 7, t: 1, at: -6, back: 3 }, { x: 8.5, z: 7, t: 0.97, at: 5, back: 3 }, { x: -9.5, z: 7, t: 0.95, at: -5, back: 2 }, { x: 9.5, z: 7, t: 0.93, at: 5, back: 2 }, { x: -10.5, z: 8, t: 0.9, at: -4, back: 1 }, { x: 10.5, z: 8, t: 0.88, at: 4, back: 0 }],
+  nadal: [{ x: -7, z: 9, t: 1.06, at: 8, back: 6, high: 1 }, { x: -8, z: 8, t: 1.06, at: 8, back: 6, high: 1 }, { x: -9, z: 6, t: 1.04, at: 7, back: 6, high: 1 }, { x: -9.5, z: 5, t: 1.02, at: 7, back: 5, high: 1 }, { x: 10.5, z: 10, t: 0.88, at: 6, back: 3 }],
+  // Low slices that land deep. He never leaves the baseline, and then he is on top of you.
+  federer: [{ x: -7, z: 6, t: 1.12, at: 8, back: 2, low: 1 }, { x: -5, z: 5, t: 1.1, at: 8, back: 1, low: 1 }, { x: -8, z: 8, t: 0.84, at: -4, back: -1 }, { x: 12, z: 14, t: 0.8, at: 7, back: -4 }],
+  // Corner to corner until your legs go, every one of them deep. He does not miss.
+  djokovic: [{ x: -10, z: 6, t: 1, at: 8, back: 6 }, { x: 8.5, z: 8, t: 0.97, at: -5, back: 6 }, { x: -9.5, z: 7, t: 0.95, at: 8, back: 5 }, { x: 9.5, z: 6, t: 0.93, at: -5, back: 5 }, { x: -10, z: 7, t: 0.9, at: 9, back: 4 }, { x: 10.5, z: 5, t: 0.88, at: 8, back: 3 }],
   // Flat, dead, same spot. The clock is the weapon: no two arrive on the same beat.
-  mannarino: [{ x: 7, z: 12, t: 1, at: 4, back: 1, flat: 1 }, { x: 7.5, z: 10, t: 1.28, at: 4, back: 1, flat: 1 }, { x: 7, z: 13, t: 0.84, at: 3, back: 0, flat: 1 }, { x: 8, z: 11, t: 1.3, at: 4, back: 1, flat: 1 }, { x: -8, z: 12, t: 0.86, at: 2, back: -1, flat: 1 }, { x: 7, z: 10, t: 1.2, at: 3, back: 0, flat: 1 }],
+  mannarino: [{ x: -7, z: 12, t: 1, at: 4, back: 1, flat: 1 }, { x: -7.5, z: 10, t: 1.28, at: 4, back: 1, flat: 1 }, { x: -7, z: 13, t: 0.84, at: 3, back: 0, flat: 1 }, { x: -8, z: 11, t: 1.3, at: 4, back: 1, flat: 1 }, { x: 8, z: 12, t: 0.86, at: 2, back: -1, flat: 1 }, { x: -7, z: 10, t: 1.2, at: 3, back: 0, flat: 1 }],
 }
 // His ordinary rally ball, in mph. A ball only counts as hard when it beats this by 15%.
 const rallyMph = { sinner: 78, kyrgios: 72, alcaraz: 72, nadal: 66, federer: 73, djokovic: 70, mannarino: 60 }
@@ -324,10 +324,18 @@ class Match {
     this.ball.kind = 'serve'
     this.ball.q = q
     this.ball.fault = out ? 'net' : null
+    if (!out) this.clip()
     this.stat(q)
     this.phase = 'live'
     this.emit('hit', { who: 'me', q, kind: 'serve' })
     if (!out) this.plan()
+  }
+  // One serve in thirty touches the tape and still drops in. That is a let: nobody plays it, and it is served again.
+  clip() { const b = this.ball; if (this.rnd() < 0.034) { b.let = true; b.cord = when(b, (NET - b.from.z) / (b.to.z - b.from.z)) } }
+  again(fault) {
+    this.phase = 'ready'; this.age = 0; if (fault) this.second = true; this.ball = this.toss = this.arm = null; this.shots = 0
+    for (const p of [this.me, this.foe]) { p.act = 'ready'; p.at = this.time }
+    this.emit(fault ? 'fault' : 'again')
   }
   hisServe() {
     const s = this.court, k = this.serveKind, info = this.foeInfo
@@ -339,6 +347,7 @@ class Match {
     else this.send('foe', { x: this.foe.x, z: FAR, h: 9 }, { x: s * (wide ? 10.5 : 2.5), z: BOX - 1.5 }, info.serve, 0.66, 0.66, 0.2)
     this.ball.kind = k === 'under' ? 'drop' : 'serve'
     this.ball.move = this.move
+    if (k !== 'under') this.clip()
     this.phase = 'live'
     this.emit('hit', { who: 'foe', move: this.move, kind: this.ball.kind })
     this.foe.home = k === 'under' ? { x: s * 3, z: 60 } : info.follows && this.points % 2 ? { x: 0, z: 56 } : this.home('rally')
@@ -420,6 +429,12 @@ class Match {
     const b = this.ball, before = b.t
     b.t += dt
     Object.assign(b, at(b, b.t))
+    if (b.let && b.t >= b.cord && !b.fault) {
+      const way = b.by === 'me' ? 1 : -1
+      this.ball = Object.assign(launch({ x: b.x, z: NET + way * 0.4, h: 3.8 }, { x: b.x + (b.to.x - b.x) * 0.45, z: NET + way * 11 }, 0.7, 0.5, 0.3, 0), { by: b.by, kind: 'serve', q: b.q, fault: 'let', dropped: true, t: 0 })
+      this.arm = null
+      return this.emit('let', { who: b.by })
+    }
     if (b.cord && b.t >= b.cord && !b.fault && b.kind !== 'serve' && b.kind !== 'lob' && b.kind !== 'sitter' && b.kind !== 'moon') {
       const way = b.by === 'me' ? 1 : -1
       this.ball = Object.assign(launch({ x: b.x, z: NET + way * 0.4, h: 3.6 }, { x: b.x + (b.to.x - b.x) * 0.2, z: NET + way * 7 }, 0.62, 0.5, 0.3, 0), { by: b.by, kind: 'drop', q: b.q, move: b.by === 'foe' ? 'cord' : null, dropped: true, t: 0 })
@@ -434,7 +449,8 @@ class Match {
     }
     this.runMe(dt, dx, dz)
     this.runFoe(dt)
-    if (b.by === 'foe') {
+    if (b.fault === 'let') { if (b.bounced && b.t > b.T + 0.5) this.again(false) }
+    else if (b.by === 'foe') {
       const tc = this.crossing(b, this.me.z)
       // A thumb that has landed but not yet moved gets a moment to become a swipe.
       if (this.arm && !b.gone && b.t >= tc && !(this.pending && b.t < tc + 0.08)) {
@@ -450,9 +466,7 @@ class Match {
         if (!b.bounced) return
         if (b.kind !== 'serve' || this.second) return this.finish(false, b.kind === 'serve' ? 'double' : 'error')
         if (b.t < b.T + 0.35) return
-        this.phase = 'ready'; this.age = 0; this.second = true; this.ball = this.toss = null; this.shots = 0
-        this.me.act = 'ready'; this.me.at = this.time
-        return this.emit('fault')
+        return this.again(true)
       }
       if (!b.reached && b.meet && b.t >= b.meet.t) {
         b.reached = true
@@ -698,7 +712,7 @@ class Match {
       else if (g.high) { spring = 0.74; kind = 'spin' }
       else if (g.low) { spring = 0.38; kind = 'slice' }
       else if (g.flat) { spring = 0.42; skid = 0.75; kind = 'flat' }
-      else if (g.t < 0.8) { kind = 'blast'; spring = 0.52; skid = 0.8 }
+      else if (g.t < 0.8) { from.h = Math.max(from.h, 5.6); kind = 'blast'; spring = 0.52; skid = 0.8 }
     } else if (move === 'wide') { to = { x: away * 11.4, z: 13 }; T = info.big * 1.18 * near; spring = 0.6; skid = 0.5; kind = 'blast' }
     else if (move === 'pass') { to = { x: away * 10.5, z: 14 }; T = info.big * near; kind = 'blast' }
     else if (move === 'moon') { to = { x: side * (2 + this.rnd() * 4), z: 6 }; T = 1.62; spring = 0.74; skid = 0.6; kind = 'moon' }
@@ -1410,11 +1424,20 @@ function paint(g, { w, h, wall, level, r, text, over = 0, tall, coats: worn = co
   }
   if (venue) {
     // The stand is open on one side, so you can always see which city you are in.
-    const hole = [at(0.66), at(0.97)]
-    venues[venue]({ over, at, hole, high: tall ? 25 : wall - 19, g, w, h, wall, level, r, box, fine, tree, sit, bank, tower, city, stars })
-    if (venue === 'roof' || venue === 'la') return people
+    const hole = [at(0.66), at(0.97)], high = tall ? 25 : wall - 19
+    venues[venue]({ over, at, hole, high, g, w, h, wall, level, r, box, fine, tree, sit, bank, tower, city, stars })
+    // The week goes from noon to night here too: gold, then dusk, then lights in the windows.
+    const open = venue === 'roof' || venue === 'la', hour = ['', '', '', '#ffb0763c', '#c890a8', '#55609e', '#434e8c'][level]
+    if (hour) { g.save(); if (level > 3) g.globalCompositeOperation = 'multiply'; g.fillStyle = hour; g.fillRect(0, 0, w, wall); g.restore() }
+    if (level > 3) {
+      const base = wall - (open ? 20 : 17), few = level > 4 ? 1 : 0.4, spot = (c, x, y) => fine(c, x, y, 0.5, 0.5)
+      if (level > 4) for (let i = 0; i < w / 7; i++) spot('#c8d4ff', r() * w, r() * (wall - high - 20))
+      if (venue !== 'la' && venue !== 'desert') for (let i = 0; i < w * 0.6 * few; i++) spot(i % 3 ? '#e8b46a' : '#f3d9a0', r() * w, base - 1 - r() * r() * high * 0.4)
+      if (venue === 'paris') { const c = Math.round((hole[0] + hole[1]) / 2); for (let y = 1; y < high; y += 0.5) { const u = 0.5 + (y / high) ** 2.1 * high * 0.27; for (const q of [-1, 0, 1]) if (r() < 0.8 * few && (q || y < high * 0.68)) spot(r() < 0.5 ? '#f0b85a' : '#d89a48', c + q * u, base - high + y) } }
+    }
+    if (open) return people
     // The deeper you go, the more people come.
-    const deep = level < 2 ? 1 : level < 4 ? 2 : 3, [c1, c2] = { paris: ['#24483a', '#2f5a48'], london: ['#23462f', '#2f5a3b'], ny: ['#1c3a66', '#254b80'], desert: ['#33574a', '#3f6b5a'], monaco: ['#8c5a44', '#a36b50'] }[venue]
+    const deep = level < 2 ? 1 : level < 4 ? 2 : 3, [c1, c2] = { paris: ['#24483a', '#2f5a48'], london: ['#23462f', '#2f5a3b'], ny: ['#1c3a66', '#254b80'], desert: ['#33574a', '#3f6b5a'], monaco: ['#8c5a44', '#a36b50'] }[venue].map((c) => (level > 3 ? tint(c, level > 4 ? -0.4 : -0.2) : c))
     people.hole = hole; people.decks = deep
     for (let i = deep - 1; i >= 0; i--) { const y = wall - (i + 1) * 17; bank(y, y + 16, level ? 0.1 / (level + 1) : 0.4, i % 2 ? c1 : c2, i ? hole : null); const c = venue === 'london' ? '#5b3a86' : '#f4f6fb'; if (i) { box(c, 0, y + 15, hole[0], 1); box(c, hole[1], y + 15, w, 1) } else box(c, 0, y + 15, w, 1) }
     return people
@@ -1591,7 +1614,9 @@ function alive(s, level, time, venue) {
     // Nothing passes in front of the stand, only above it and through the open side.
     const { hole, decks } = s.people
     if (hole) { g.save(); g.beginPath(); g.rect(0, 0, w, wall - 17 * decks - 1); if (decks > 1) g.rect(hole[0], 0, hole[1] - hole[0], wall - 18); g.clip() }
+    g.globalAlpha = level > 4 ? 0.3 : level > 3 ? 0.6 : 1
     moves[venue]({ s, g, w, wall, box, half, loop, time })
+    g.globalAlpha = 1
     if (hole) g.restore()
     return
   }
@@ -2902,22 +2927,23 @@ function kid(g, x, y, pose, face, beat = 0, v = 0, kit = ['#1e2c4f', '#f4f6fb', 
 }
 
 // ---------- line judges ----------
-// Leaning in, hands on knees. `call`: up straight with one arm out flat.
+// Leaning in, hands on knees. `call`: up straight with one arm out flat, or 'rest', up straight with arms down.
 function judge(g, x, y, v, call, face, [coat, legs, cap] = ['#1b2c5a', '#efe6d2', '#efe6d2']) {
   shade(g, x, y - 0.5, 10)
   stamp(g, sprite(['j', v, call, face, coat, legs, cap].join(), KW + 8, KH, (q) => {
-    const skin = ['#e2ab82', '#a06a45', '#f0c6a0'][v % 3], hair = ['#5a3823', '#1f1d27', '#a9a7a8'][v % 3], c = 30, s = call ? 0 : 1
+    const skin = ['#e2ab82', '#a06a45', '#f0c6a0'][v % 3], hair = ['#5a3823', '#1f1d27', '#a9a7a8'][v % 3], c = 30, rest = call === 'rest', s = call ? 0 : 1
     const shoe = '#2a2433', hand = (a, b) => q.limb(skin, a, b, a, b, 2)
     for (const u of [-1, 1]) { const kx = c + u * (s ? 7.5 : 4), ky = s ? 48 : 50, fx = c + u * (s ? 7 : 5); q.limb(legs, c + u * 3.4, s ? 44 : 40, kx, ky, 3.6, 2.8); q.limb(legs, kx, ky, fx, F - 3, 2.8, 2.2); q.limb(shoe, fx, F - 1, fx + u * 2, F, 2, 1.8) }
     const sy = s ? 34 : 29
     q.limb(coat, c, s ? 43 : 39, c, sy + 1, 5.2, 6.4); q.limb(coat, c - 4.5, sy, c + 4.5, sy, 3.4)
     q.map(c - 3, sy - 3, ['WWWWWW', '.WWWW.', '.WTTW.', '..TT..', '..TT..', '..tt..'], { W: [246, 248, 252], T: [200, 51, 43], t: [140, 32, 40] })
     if (s) for (const u of [-1, 1]) { q.limb(coat, c + u * 7, sy + 0.5, c + u * 11, sy + 8, 2.8, 2.4); q.limb(coat, c + u * 11, sy + 8, c + u * 8.5, 46.5, 2.4, 2); hand(c + u * 8, 48) }
+    else if (rest) for (const u of [-1, 1]) { q.limb(coat, c + u * 6.6, sy + 0.5, c + u * 8.6, sy + 9, 2.8, 2.4); q.limb(coat, c + u * 8.6, sy + 9, c + u * 7, sy + 15, 2.3, 1.9); hand(c + u * 6.6, sy + 17) }
     else { q.limb(coat, c - 7, sy + 0.5, c - 8.5, sy + 9, 2.8, 2.3); q.limb(coat, c - 8.5, sy + 9, c - 8, sy + 15, 2.2, 1.9); hand(c - 8, sy + 18); q.limb(coat, c + 6, sy, c + 19, sy - 1, 2.9, 2.1); q.limb('#f4f6fb', c + 20, sy - 1, c + 20.5, sy - 1, 1.8); q.limb(skin, c + 22, sy - 1, c + 25, sy - 1.5, 1.8, 1.4) }
     const hy = sy - 17, at = inks(skin, hair, cap)
     if (v % 3 === 1) { q.limb(hair, c - 6, hy + 8, c - 6.5, hy + 15, 2.4, 1.8); q.limb(hair, c + 6, hy + 8, c + 6.5, hy + 15, 2.4, 1.8) }
     q.map(c - 7, hy, [...(v % 3 === 2 ? hairF : capF), ...faceF], at)
-    if (call) q.box('#5a1a28', flipless(face, c), hy + 13, 3, 2)
+    if (call && !rest) q.box('#5a1a28', flipless(face, c), hy + 13, 3, 2)
   }, face < 0), x, y, KW / 2 + 4, F + 2)
 }
 const flipless = (face, c) => (face < 0 ? c - 1 : c - 2)
@@ -3235,11 +3261,12 @@ class Screen {
     this.seen = ''
     this.skids = []
     // Everything behind the wall sits back a shade, so the ball and the two players stay the brightest things there are.
-    this.dim = !this.ed.venue && level > 3 ? (level > 4 ? 0.36 : 0.3) : 0.24
+    this.dim = level > 3 ? [0.3, 0.36, 0.54][level - 4] : 0.24
     let seed = 40 + level
     const r = () => ((seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296)
     this.people = paint(g, { w, h, wall, level, r, text, over: this.over, tall: this.tall, coats: L.coats, venue: this.ed.venue })
-    g.fillStyle = '#0c1a4a1e'; g.fillRect(0, 0, w, wall)
+    // For the final the house lights go down.
+    g.fillStyle = level > 5 ? (this.ed.venue ? '#04072838' : '#04072880') : '#0c1a4a1e'; g.fillRect(0, 0, w, wall)
     if (L.bare) { this.people = []; g.fillStyle = L.wall; g.fillRect(0, 0, w, wall) }
     if (L.space) { g.fillStyle = '#05060f'; g.fillRect(0, 0, w, wall); g.fillStyle = '#fff'; for (let i = 0; i < w / 4; i++) g.fillRect(Math.floor(r() * w), Math.floor(r() * wall), 1, 1); for (let y = -11; y <= 11; y++) { const u = Math.round(Math.sqrt(128 - y * y)); g.fillStyle = '#3f8fe0'; g.fillRect(Math.round(w * 0.8) - u, Math.round(wall * 0.72) + y, 2 * u, 1); g.fillStyle = '#69c06a'; if (y > -5 && y < 6) g.fillRect(Math.round(w * 0.8) - u + 4, Math.round(wall * 0.72) + y, Math.max(0, u - 3), 1) } }
     if (L.fence) { g.fillStyle = '#a7d8f0'; g.fillRect(0, 0, w, wall); g.fillStyle = '#3f7a46'; for (let x = -6; x < w; x += 17) { const t = 20 + Math.floor(r() * 22); for (let y = 0; y < t; y++) { const u = Math.round(4 + 9 * Math.sin((y / t) * 3.1)); g.fillRect(x + 8 - u, wall - t + y, 2 * u, 1) } } g.fillStyle = '#d5dedb'; for (let y = wall - 46; y < wall; y++) for (let x = y % 6; x < w; x += 6) { g.fillRect(x, y, 1, 1); g.fillRect(w - x, y, 1, 1) } g.fillRect(0, wall - 47, w, 2) }
@@ -3301,16 +3328,33 @@ class Screen {
     const { w, h, wall } = this, y0 = wall + 14
     for (let i = 0; i < (w * (h - y0)) / 26; i++) { g.fillStyle = i % 2 ? '#ffffff0d' : '#00000012'; const y = y0 + Math.floor(r() ** 0.8 * (h - y0)); g.fillRect(Math.floor(r() * w), y, 1 + Math.floor(r() * 3), 1) }
     for (const [z, n, u] of [[-1.5, 60, 9], [FAR + 1.5, 34, 8]]) for (let i = 0; i < n; i++) { const p = this.pt((r() + r() - 1) * u, z + (r() - 0.5) * 3); g.fillStyle = i % 3 ? '#0a1a4c1c' : '#ffffff1a'; g.fillRect(Math.round(p.x), Math.round(p.y), 2 + Math.floor(r() * 4), 1) }
+    // Grass wears away where they stand, more with every round. By the final it is dust.
+    if (this.ed.venue === 'london') for (const [z, u, far] of [[-0.6, 11, 1], [FAR + 0.8, 11, 1], [NET - BOX + 1, 2, 0.1], [NET + BOX - 1, 2, 0.1]]) for (let i = 0; i < (40 + level * 75) * far; i++) { const p = this.pt((r() + r() + r() - 1.5) * u * 0.8, z + (r() + r() - 1) * (1.6 + level * 0.35)); g.fillStyle = ['#b59a5a70', '#c2a96a70', '#8a7a4260'][i % 3]; g.fillRect(Math.round(p.x) - 1, Math.round(p.y * 2) / 2, 2 + Math.floor(r() * 5), 1) }
+    // Clay keeps the lines of the drag mat.
+    if (L.clay) for (let z = -14; z < FAR + 14; z += 1.6) { const a = this.pt(0, z), wob = r() * 6; g.fillStyle = '#ffd9b012'; for (let x = 0; x < w; x += 7) if (r() < 0.8) g.fillRect(x, Math.round(a.y + Math.sin(x * 0.05 + wob)), 7, 0.5) }
     // The shade under the wall.
     g.fillStyle = '#0a1a4c38'; g.fillRect(0, y0, w, 2); g.fillStyle = '#0a1a4c1c'; g.fillRect(0, y0 + 2, w, 2)
-    // Late sun: the stand throws its shadow over the court, one step longer each round.
-    if (!this.ed.venue && (level === 2 || level === 3)) { const deep = level === 2 ? 0.3 : 0.52; g.fillStyle = '#0a1a4c2e'; for (let x = 0; x < w; x += 4) g.fillRect(x, y0, 4, Math.round((h - y0) * deep * (1 - (x / w) * 0.72)) + (Math.floor(x / 12) % 2) * 3) }
-    // Night: pools of light.
-    if (!this.ed.venue && level > 3) for (let k = 0; k < 3; k++) { g.fillStyle = '#ffffff09'; const c = this.pt(0, 34), u = w * (0.62 - k * 0.14), v = Math.round((h - y0) * (0.46 - k * 0.1)); for (let j = -v; j <= v; j++) { const y = Math.round(c.y) + j; if (y < y0) continue; const n = Math.round(u * Math.sqrt(1 - (j / (v + 0.5)) ** 2)); g.fillRect(Math.round(w / 2) - n, y, n * 2, 1) } }
+    // Late sun: gold in round three, pink in round four.
+    if (this.evening(level)) { g.fillStyle = level === 2 || this.ed.venue ? '#ffae3a12' : '#ff6a5a24'; g.fillRect(0, y0, w, h) }
+    // Night: the lights are on the court, and the ground outside it falls away into the dark a step at a time.
+    if (level > 3) for (let k = 0; k < 5; k++) {
+      g.fillStyle = ['#1c0f4a18', '#060a3020', '#04072c32'][level - 4]
+      const c = this.pt(0, 32), u = this.half * (1.02 + k * 0.17), v = Math.round((this.yN - this.yF) * (0.62 + k * 0.09))
+      for (let y = y0; y < h; y++) { const j = (y - c.y) / v, n = j * j < 1 ? Math.round(u * (1 - j ** 4) ** 0.5) + (y % 2) * 2 : 0; g.fillRect(0, y, w / 2 - n, 1); g.fillRect(w / 2 + n, y, w / 2 - n + 1, 1) }
+    }
+  }
+  evening(level) { return this.ed.venue ? level === 3 : !this.ed.night && !this.ed.look && (level === 2 || level === 3) }
+  // The stand throws its shadow over the court. It is longer in round four, and it creeps on with every point.
+  shadow(level) {
+    const { g, w, h } = this, y0 = this.wall + 14, goal = (level === 2 ? 0.16 : 0.34) + Math.min(9, this.played || 0) * 0.034
+    this.sun = Math.abs(goal - (this.sun ?? goal)) > 0.2 ? goal : this.sun + (goal - this.sun) * 0.02 || goal
+    g.fillStyle = '#0a1a4c38'
+    // A flat roof, a rail, and a lighting mast.
+    for (let x = 0; x < w; x += 2) g.fillRect(x, y0, 2, Math.round(((h - y0) * this.sun * (1 - (x / w) * 0.72) + (x % 44 < 2 ? 2 : 0)) * 2) / 2)
   }
   // Balls leave a mark. The last dozen stay on the court.
   skid(who, x, z, time) { (this.skids ||= []).push({ who, x, z, to: x, time }); if (this.skids.length > 8) this.skids.shift() }
-  scuff(x, z) { (this.marks ||= []).push([x, z]); if (this.marks.length > 12) this.marks.shift() }
+  scuff(x, z) { (this.marks ||= []).push([x, z]); if (this.marks.length > (this.ed.look?.clay ? 60 : 12)) this.marks.shift() }
   // What the officials wear and sit on.
   trim(level) {
     const day = !this.ed.night && (this.ed.venue || level < 4)
@@ -3319,7 +3363,7 @@ class Screen {
   // Up the chair behind the post. The head goes with the ball.
   chair(level, time) {
     const p = this.pt(21.5, NET), eye = this.eye || 0
-    umpire(this.g, Math.round(Math.min(this.w - this.over - 12, p.x + 2)), Math.round(p.y) - (this.tall ? 9 : 5), eye, { ...this.trim(level), lean: this.crowd > 0.5 && Math.floor(time * 2) % 2 ? 1 : 0 })
+    umpire(this.g, Math.round(Math.min(this.w - this.over - 12, p.x + 2)), Math.round(p.y) - (this.tall ? 9 : 5), eye, { ...this.trim(level), ...(level > 4 && { brolly: '' }), lean: this.crowd > 0.5 && Math.floor(time * 2) % 2 ? 1 : 0 })
   }
   // Ball kids in the back corners, and from the third round people on the lines.
   staff(m) {
@@ -3328,7 +3372,7 @@ class Screen {
     if (this.ed.look?.bare || this.ed.look?.blocks) return
     const g = this.g, w = this.w, kit = this.ed.kids, u = Math.min(w / 2 - 9, w * 0.44), y = this.wall + 35
     const out = m.phase === 'point' && b && m.age > 0.12 && m.age < 1.2 && (b.to ? Math.abs(b.to.x) > SIDE + 0.2 || b.to.z > FAR + 0.3 || b.to.z < -0.3 : 0) && Math.sign(b.to.x || 1)
-    if ((this.ed.venue ? !['roof', 'la'].includes(this.ed.venue) : m.level > 1)) for (const q of [-1, 1]) judge(g, w / 2 + q * (this.tall ? u - 17 : this.pt(20, FAR).x - w / 2 + 6), y - 3, q > 0 ? 1 : (m.level || 0) % 2 ? 0 : 2, out === q, q, this.lines())
+    if ((this.ed.venue ? !['roof', 'la'].includes(this.ed.venue) : m.level > 1)) for (const q of [-1, 1]) judge(g, w / 2 + q * (this.tall ? u - 17 : this.pt(20, FAR).x - w / 2 + 6), y - 1, q > 0 ? 1 : (m.level || 0) % 2 ? 0 : 2, out === q || (m.phase === 'point' ? m.age > 0.3 + q * 0.1 && 'rest' : m.phase === 'ready' && m.age < 0.45 + q * 0.08 && 'rest'), q, this.lines())
     // A ball that gets past him hits the back wall, drops and rolls out a little.
     if (m.phase === 'point' && b) {
       const end = this.d / ((this.wall + 18 - this.H0) / (this.yN - this.H0)) - this.d
@@ -3390,6 +3434,7 @@ class Screen {
     g.save(); g.translate(-M, 0); this.w += 2 * M; look += M
     this.paintCourt(level, quiet)
     g.drawImage(this.back, 0, 0, this.w, this.h)
+    if (this.evening(level) && !quiet) this.shadow(level)
     if (!this.ed.look?.bare) alive(this, this.ed.night ? 6 : level, time, this.ed.venue)
     this.fans(time, look)
     if (!this.ed.look?.blocks && !this.ed.look?.space) this.chair(level, time)
@@ -3398,21 +3443,25 @@ class Screen {
   // The crowd is drawn once and kept until heads turn or arms go up.
   fans(time, look) {
     if (!this.people?.length) return
-    const { g, den, w, wall } = this, up = this.crowd > 0, side = look ? Math.round((look / w) * 6) : 3, key = [side, up ? Math.floor(time * 9) : Math.floor(time * 1.6), this.people.length, this.level, this.fansOf === 'sinner'].join()
+    const { g, den, w, wall } = this, up = this.crowd > 0, side = look ? Math.round((look / w) * 10) : 5, still = this.still, rise = up || this.tense ? 1 : 0, key = [side, still, rise, this.played, up ? Math.floor(time * 9) : still ? 0 : Math.floor(time * 1.6), this.people.length, this.level, this.fansOf === 'sinner'].join()
     if (key !== this.seen) {
       this.seen = key
       if (this.stand.height !== wall * den || this.stand.width !== w * den) { this.stand.width = w * den; this.stand.height = wall * den }
-      const c = this.stand.getContext('2d'), gaze = (side / 6) * w, carrots = this.fansOf === 'sinner', tick = Math.floor(time * 1.6)
+      const c = this.stand.getContext('2d'), gaze = (side / 10) * w, carrots = this.fansOf === 'sinner', tick = still ? 0 : Math.floor(time * 1.6)
       c.setTransform(den, 0, 0, den, 0, 0); c.clearRect(0, 0, w, wall); c.imageSmoothingEnabled = false
+      // People are still finding their seats when it starts. A few more sit down after each point. The night matches are full from the first ball.
       let row = this.people[0][1], deck = 0, roof = 0
+      const missing = this.dim > 0.25 ? 0 : Math.max(0, 6 - (this.played ?? 9)), few = this.people.length < 20
       this.people.forEach(([x, y, coat, v, p, end], i) => {
         // Every row in front puts the ones behind it a little further into the shade.
         if (end !== deck) { deck = end; roof = y - 5 } else if (y > row + 4) { c.globalCompositeOperation = 'source-atop'; c.fillStyle = '#0a104018'; c.fillRect(0, roof, w, wall - roof); c.globalCompositeOperation = 'source-over' }
         if (Math.abs(y - row) > 4) row = y
+        if (!few && (i * 13) % 17 < missing) return
         // The roar goes round the ground from left to right. Some would rather clap, each in their own time.
-        const claps = v % 5 === 0 || v % 7 === 2, arms = up && !claps && Math.sin(time * 9 - x * 0.045 + p * 0.25) > -0.1, busy = (tick + i * 5) % 29 < 6 && i % 3 === 0
+        const claps = v % 5 === 0 || v % 7 === 2, arms = up && !claps && Math.sin(time * 9 - x * 0.045 + p * 0.25) > -0.1, busy = !still && (tick + i * 5) % 29 < 6 && i % 3 === 0
         const f = arms ? 3 + (Math.floor(time * 9 + p) % 2) : up && claps ? 5 + (Math.floor(time * 9 + p * 2) % 2) : !up && busy ? 7 : !look || Math.abs(gaze - x) < 16 ? 1 : gaze > x ? 2 : 0
-        const lift = arms ? Math.max(0, Math.sin(time * 14 + p)) * 2.5 : (i * 7 + tick) % 23 === 0 ? 0.5 : 0, dy = Math.round((y - 4 - lift) * 2) / 2, tall = Math.min(seat.H, (end - dy) * 2)
+        // Phones, flags and drinks wait for the end of the point. For match point half the ground is on its feet.
+        const lift = (rise && v % 2 ? 2 : 0) + (arms ? Math.max(0, Math.sin(time * 14 + p)) * 2.5 : !still && (i * 7 + tick) % 23 === 0 ? 0.5 : 0), dy = Math.round((y - 4 - lift) * 2) / 2, tall = Math.min(seat.H, (end - dy) * 2)
         if (tall > 0) c.drawImage(fan(coat, carrots && i % 19 === 4 ? 99 : v % 48, this.dim, f), f * seat.W, 0, seat.W, tall, x - 1.5, dy, seat.W / 2, tall / 2)
       })
       this.people.front?.(c)
@@ -3598,9 +3647,10 @@ class Screen {
     const b = m.ball, pan = this.off = this.follow(m, time), g = this.g
     g.save(); g.translate(-pan, 0)
     this.fansOf = m.foeInfo.id
+    this.played = m.points; this.still = m.phase === 'live' || m.phase === 'toss'; this.tense = (m.you === 3 || m.him === 3) && m.phase !== 'over'
     this.backdrop(m.level, time, b ? this.pt(b.x, b.z).x : 0)
     this.at = null
-    for (const [x, z] of this.marks || []) { const p = this.pt(x, z); this.g.fillStyle = '#0a1a4c50'; this.g.fillRect(Math.round(p.x) - 1, Math.round(p.y), 3, 1) }
+    for (const [x, z] of this.marks || []) { const p = this.pt(x, z), a = Math.round(p.x), y = Math.round(p.y); if (this.ed.look?.clay) { this.g.fillStyle = '#7d351a90'; this.g.fillRect(a - 2, y + 0.5, 4.5, 1); this.g.fillStyle = '#efb088b0'; this.g.fillRect(a - 1.5, y, 3.5, 0.5) } else { this.g.fillStyle = '#0a1a4c50'; this.g.fillRect(a - 1, y, 3, 1) } }
     // Two streaks where he slid. On clay they stay.
     for (const k of this.skids || []) { const age = m.time - k.time; if (age < 0) continue; const a = this.pt(k.x, k.z), e = this.pt(k.to, k.z), f = this.ed.look?.clay ? 0.6 : Math.max(0, 0.42 - age * 0.14); this.g.globalAlpha = f; this.g.fillStyle = this.ed.look?.clay ? '#8f3f1f' : '#0a1a4c'; const l = Math.min(a.x, e.x), n = Math.abs(e.x - a.x) + 7; this.g.fillRect(l - 9, a.y - 1, n, 1); this.g.fillRect(l + 5, a.y + 1, n, 1); this.g.globalAlpha = 1 }
     this.staff(m)
@@ -3890,6 +3940,7 @@ function heard(name, d) {
     s.scuff(d.x, d.z)
   } else if (name === 'toss') sound('toss')
   else if (name === 'cord') { const q = s.pt(m.ball.x, NET, 6), p = over(d.who === 'me' ? m.me : m.foe, d.who === 'me' ? 0 : 13); sound('net'); s.crowd = Math.max(s.crowd, 0.5); fx.burst(q.x, q.y, 6, ['#ffffff'], 40); fx.say('SORRY', p.x, p.y + (d.who === 'me' ? 6 : 0), '#fff', 1) }
+  else if (name === 'let') { const q = s.pt(0, NET, 5); sound('net'); fx.say('LET', q.x, q.y, '#fff', 0.9, 2) }
   else if (name === 'fault') { const q = s.pt(0, NET, 5); sound('net'); fx.say('FAULT', q.x, q.y, ink.red, 0.9, 2) }
   else if (name === 'point') {
     sound(d.won ? 'win' : 'lose', Math.min(1, (d.trick ? 0.45 : 0.1) + d.shots * 0.045 + save.round * 0.05))

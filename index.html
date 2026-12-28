@@ -355,7 +355,8 @@ class Match {
     let pick = run(first)
     for (let t = first; t < last && pick.need > t; t += 0.02) pick = run(t)
     // Over your head: turn, run, and hit it with your back to him.
-    if (b.move === 'moon') { b.over = up; pick.x = at(b, last).x * 0.96; pick.z = -7 }
+    // It has dropped to his knees by the time he catches up with it.
+    if (b.move === 'moon') { b.over = up; if (up) { const u = this.crossing(b, -7) - b.T; if (u > 0) b.vb = 1.6 / u + 16 * u } pick.x = at(b, last).x * 0.96; pick.z = -7 }
     pick.z = Math.max(-10, pick.z)
     go(pick)
   }
@@ -633,8 +634,10 @@ class Match {
     else if (move === 'moon') { to = { x: side * (2 + this.rnd() * 4), z: 6 }; T = 1.62; spring = 0.74; skid = 0.6; kind = 'moon' }
     else if (move === 'attack') {
       this.pressure++
-      to = { x: away * (10 + Math.min(2.4, this.pressure * 0.8)), z: 12 - Math.min(3, this.pressure) }
-      T = Math.max(late ? 0.28 : 0.42, info.big - this.pressure * 0.09) * near
+      to = { x: away * (9.4 + Math.min(1.8, this.pressure * 0.6)), z: 7 - Math.min(3, this.pressure) }
+      // He steps in and takes it at the shoulder, so it goes down and not up.
+      from.h = Math.max(from.h, f.z < 70 ? 5.8 : 4)
+      T = Math.max(late ? 0.28 : 0.42, info.big - this.pressure * 0.06) * Math.max(0.86, near)
       spring = 0.52; skid = 0.85; kind = 'blast'
     } else if (move === 'smash') { from.h = 9; to = { x: away * 11.6, z: 17 }; T = 0.46; spring = 0.95; skid = 0.8; kind = 'blast' }
     else if (move === 'power') { to = { x: side * (5 + this.rnd() * 4), z: 11 }; T = info.big * near; kind = 'blast'; skid = 0.72 }
@@ -2786,9 +2789,11 @@ class Screen {
     const tall = this.tall
     const yN = Math.round(h * (tall ? 0.79 : 0.875)), yF = Math.round(tall ? Math.max(h * 0.3, this.top + 108) : h * 0.355)
     const kf = tall ? 0.66 : 0.6
-    const half = Math.min(w * (tall ? 0.385 : 0.31), (yN - yF) * (tall ? 0.6 : 1.12)) * (this.ed.view || 1)
+    const half = Math.min(w * (tall ? 0.35 : 0.31), (yN - yF) * (tall ? 0.6 : 1.12)) * (this.ed.view || 1)
     const H0 = (yF - yN * kf) / (1 - kf), d = (78 * kf) / (1 - kf)
     Object.assign(this, { yN, yF, H0, d, half, unit: half / SIDE })
+    this.over = this.ed.map || this.ed.post ? 0 : Math.ceil(Math.max(0, SIDE * 1.5 * this.unit + 10 - w / 2))
+    this.back.width = (w + 2 * this.over) * den; this.pan = 0
     this.wall = yF - 36
     this.level = -1
   }
@@ -2936,12 +2941,15 @@ class Screen {
     this.g.setTransform(this.den, 0, 0, this.den, 0, s * this.den)
   }
   backdrop(level, time, look = 0, quiet = false) {
-    const { g } = this
+    // The court is painted wider than the screen, for the camera to move into.
+    const { g } = this, M = this.over
+    g.save(); g.translate(-M, 0); this.w += 2 * M; look += M
     this.paintCourt(level, quiet)
     g.drawImage(this.back, 0, 0, this.w, this.h)
     if (!this.ed.look?.bare) alive(this, this.ed.night ? 6 : level, time, this.ed.venue)
     this.fans(time, look)
     if (!this.ed.look?.blocks && !this.ed.look?.space) this.chair(level, time)
+    this.w -= 2 * M; g.restore()
   }
   // The crowd is drawn once and kept until heads turn or arms go up.
   fans(time, look) {
@@ -3129,8 +3137,17 @@ class Screen {
     this.oval(p.x, p.y, 5 + u * 12, 1 + Math.round(u * 3), '#e6f24a90')
     this.g.globalAlpha = 1
   }
+  // Pulled out wide on a narrow screen, the camera goes with you.
+  follow(m, time) {
+    const wide = m.phase === 'live' || m.phase === 'point' ? m.me.x : 0, room = this.over
+    const goal = Math.sign(wide) * Math.min(1, Math.max(0, Math.abs(wide) - 7) / 7) * room, dt = Math.min(0.05, Math.max(0, time - (this.panned ?? time)))
+    this.panned = time
+    this.pan = (this.pan || 0) + (goal - (this.pan || 0)) * (1 - Math.exp(-dt * 9))
+    return Math.round(this.pan * this.den) / this.den
+  }
   play(m, fx, time) {
-    const b = m.ball
+    const b = m.ball, pan = this.off = this.follow(m, time), g = this.g
+    g.save(); g.translate(-pan, 0)
     this.backdrop(m.level, time, b ? this.pt(b.x, b.z).x : 0)
     this.at = null
     for (const [x, z] of this.marks || []) { const p = this.pt(x, z); this.g.fillStyle = '#0a1a4c50'; this.g.fillRect(Math.round(p.x) - 1, Math.round(p.y), 3, 1) }
@@ -3153,6 +3170,7 @@ class Screen {
     this.weather(m, time)
     this.ring(m)
     fx.draw(this)
+    g.restore()
     // Who is playing who stays in front of everything.
     this.scoreboard(m)
   }
@@ -3187,8 +3205,8 @@ class Fx {
   ring(x, y, c, big = 34) { this.rings.push({ x, y, c, big, t: 0 }) }
   burst(x, y, n, colors, speed = 70) {
     for (let i = 0; i < n; i++) {
-      const a = (i / n) * 6.28 + Math.random() * 0.4, v = speed * (0.6 + Math.random() * 0.6)
-      this.bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: 0.22 + Math.random() * 0.16, c: colors[i % colors.length] })
+      const a = (i / n) * 6.28 + Math.random() * 0.4, v = speed * (0.6 + Math.random() * 0.6), o = n > 9 ? 12 : 3
+      this.bits.push({ x: x + Math.cos(a) * o, y: y + Math.sin(a) * o, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: 0.22 + Math.random() * 0.16, c: colors[i % colors.length] })
     }
   }
   say(s, x, y, c = '#fff', life = 0.7, scale = 1) {
@@ -3206,7 +3224,7 @@ class Fx {
   draw(s) {
     // A clean hit throws out one ring with four sparks on it.
     for (const r of this.rings) {
-      const u = 1 - (1 - r.t / 0.3) ** 3, R = 6 + r.big * u, n = Math.ceil(R * 6.3)
+      const u = 1 - (1 - r.t / 0.3) ** 3, R = 15 + (r.big - 9) * u, n = Math.ceil(R * 6.3)
       for (let i = 0; i < n; i++) { const a = (i / n) * 6.283; if (u > 0.6 && i % 3 === 0) continue; s.g.fillStyle = r.c; s.g.fillRect(Math.round(r.x + Math.cos(a) * R), Math.round(r.y + Math.sin(a) * R), u < 0.5 ? 2 : 1, u < 0.5 ? 2 : 1) }
       for (let k = 0; k < 4; k++) for (let z = -4; z < 5; z++) { const a = 0.785 + k * 1.571 + 0.12, q = R + z * 1.4; s.g.fillStyle = Math.abs(z) < 2 ? '#ffffff' : r.c; s.g.fillRect(Math.round(r.x + Math.cos(a) * q), Math.round(r.y + Math.sin(a) * q), Math.abs(z) < 2 ? 2 : 1, Math.abs(z) < 2 ? 2 : 1) }
     }

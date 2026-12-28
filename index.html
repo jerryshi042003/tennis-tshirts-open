@@ -4497,7 +4497,8 @@ const views = {
     for (const x of [0, 5]) { s.g.fillStyle = ink.dark; s.g.fillRect(s.w - 16 + x, s.top + 8, 4, 10); s.g.fillStyle = '#fff'; s.g.fillRect(s.w - 15 + x, s.top + 9, 2, 8) }
     if (finger?.trail?.length > 2) finger.trail.forEach(([x, y], i) => { s.g.fillStyle = i > 9 ? '#fff' : ink.ball; s.g.fillRect(Math.round(x) - 1, Math.round(y) - 1, i > 6 ? 3 : 2, i > 6 ? 3 : 2) })
     if (note && !(m.result?.close && m.phase === 'point' && m.age > 0.3 && m.age < 1.5)) {
-      const y = Math.round(s.pt(0, 30).y)
+      // After a close call the score comes in under the close-up, not on top of it.
+      const y = Math.max(Math.round(s.pt(0, 30).y), m.result?.close && m.phase === 'point' ? Math.round(s.pt(0, NET).y) + 33 : 0)
       const call = wide(note.call, 2) > s.w - 8 ? note.call.split(' ') : [note.call], y2 = y + 6 + call.length * 18
       call.forEach((l, i) => text(s.g, l, s.w / 2, y + i * 18, note.won ? ink.ball : '#fff', { scale: 2, align: 0.5, edge: ink.dark }))
       if (note.line) wrap(note.line, s.w - 16).forEach((l, i) => text(s.g, l, s.w / 2, y2 + i * 11, '#fff', { align: 0.5, edge: ink.dark }))

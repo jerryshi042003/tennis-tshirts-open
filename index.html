@@ -864,8 +864,10 @@ const ready = () => voices && audio.on && audio.ctx && audio.ctx.state === 'runn
 // Every variant once, in a new order, before any comes back.
 function draw(key) {
   const bag = (bags[key] ||= { left: [], last: -1 }), n = table[key].length
-  if (!bag.left.length) for (let i = 0; i < n; i++) if (n === 1 || i !== bag.last) bag.left.push(i)
-  bag.last = bag.left.splice(Math.floor(Math.random() * bag.left.length), 1)[0]
+  if (!bag.left.length) bag.left = [...Array(n).keys()]
+  const open = bag.left.filter((i) => n === 1 || i !== bag.last)
+  bag.last = open[Math.floor(Math.random() * open.length)]
+  bag.left = bag.left.filter((i) => i !== bag.last)
   return table[key][bag.last]
 }
 function hush() {
@@ -1630,19 +1632,20 @@ function strings(q, S, m) {
 // aim: { base, x, y } with x and y from his feet in canvas dots.
 function strike({ base, x, y }, S, m) {
   const L = looks[style.look], p = shaped(base), Z = 2 * S, R = p.rot * D * m, c = Math.cos(R), n = Math.sin(R), py = -12.4 * Z, a = x - p.ux * Z * m, b = y - py + p.hop * Z, tu = (a * c + b * n) / (Z * m), ty = (b * c - a * n + py) / Z
-  const { from, grip } = held(p, L), l = middle * L.racket * p.rl, flat = Math.abs(p.rot) > 20, up = flat ? 0 : -Math.max(0.5, p.hy + 0.5) - 4, down = flat ? 0 : p.hop + Math.max(0, 7.5 - p.hy)
+  const { from, grip } = held(p, L), l = middle * L.racket * p.rl, flat = Math.abs(p.rot) > 20, up = flat ? 0 : -Math.max(0.5, p.hy + 0.5) - 4, high = p.ry < -10, down = flat ? 0 : p.hop + (high ? 1.2 : Math.max(0, 7.5 - p.hy))
   let best = null
   for (let i = 0; i <= 10; i++) for (let j = -2; j <= 2; j++) for (let k = -18; k <= 18; k++) {
-    const dv = up + ((down - up) * i) / 10, du = j * 1.5, da = k * 5, r = (p.ra + da) * D, gx = tu - Math.cos(r) * l, gy = ty - Math.sin(r) * l, d = Math.hypot(gx - from[0] - du, gy - from[1] - dv), far = Math.max(0, d - 10.4) + Math.max(0, 2.6 - d)
-    const cost = (((gx - grip[0] - du) ** 2 + (gy - grip[1] - dv) ** 2) / 20) + (da / 32) ** 2 + (dv / 5) ** 2 + (du / 3) ** 2 + far * far * 60
+    const dv = up + ((down - up) * i) / 10, du = j * (high ? 3 : 1.5), da = k * 5, r = (p.ra + da) * D, gx = tu - Math.cos(r) * l, gy = ty - Math.sin(r) * l, d = Math.hypot(gx - from[0] - du, gy - from[1] - dv), far = Math.max(0, d - 10.4) + Math.max(0, 2.6 - d)
+    const cost = (((gx - grip[0] - du) ** 2 + (gy - grip[1] - dv) ** 2) / 20) + (da / 32) ** 2 + (dv / 5) ** 2 + (du / (high ? 5 : 3)) ** 2 + far * far * 60
     if (!best || cost < best.cost) best = { cost, du, dv, da, gx: gx - grip[0] - du, gy: gy - grip[1] - dv }
   }
   // Up: he stands taller, then leaves the ground. Down: he is lower in the air, then in the knees.
   const { dv } = best, tall = -Math.max(0, p.hy + 0.5), hop = dv < 0 ? Math.max(0, tall - dv) : -Math.min(p.hop, dv)
-  return { ...best, hy: dv + hop, hop }
+  return { ...best, hy: dv + hop, hop, top: p.hop + hop }
 }
-const bent = (p, f, w) => ({ ...p, hx: p.hx + f.du * w, hy: p.hy + f.hy * w, hop: Math.max(Math.min(0, p.hop), p.hop + f.hop * w), ra: p.ra + f.da * w })
-const struck = (p, f, w) => { const q = bent(p, f, w), L = looks[style.look], { grip } = held(shaped(q), L); return { ...q, at: [grip[0] + f.gx * w, grip[1] + f.gy * w] } }
+// He jumps as high as this ball needs and no higher, all the way up and down.
+const bent = (p, f, w) => ({ ...p, hx: p.hx + f.du * w, hy: p.hy + f.hy * w, hop: f.hop < 0 ? Math.min(p.hop, f.top) : p.hop + f.hop * w, ra: p.ra + f.da * w })
+const struck = (p, f, w) => { const q = bent(p, f, w), { grip } = held(shaped(q), looks[style.look]); return { ...q, at: [grip[0] + f.gx * w, grip[1] + f.gy * w] } }
 
 function pose(id, p, { near, S, m, trail, time }) {
   const L = looks[style.look], { kit, wear, heads, turned } = skins[id], behind = near && !p.face, head = (behind || !turned[style.look] ? heads : turned)[style.look](p.mood || 0), Z = 2 * S, U = Z * Math.sqrt(L.wide), G = L.leg
@@ -1747,7 +1750,7 @@ function felt(r, turn, white) {
   return (balls[key] = c)
 }
 
-M.skin={looks,style,dress,moods,mug,skinned,rackets,shaped,reach,strings,strike,struck,L,pose,frame,felt}}
+M.skin={looks,style,dress,moods,mug,skinned,rackets,shaped,reach,strings,strike,struck,pose,frame,felt}}
 {// Every player, drawn joint by joint on the game's own pixel grid.
 // A pose is a handful of numbers, so nothing is a frozen frame: the racket goes
 // back as the ball comes, meets it, and wraps round.
@@ -2041,7 +2044,7 @@ const hands = {
     load: [[0.07, -0.2, 2.6, -0.6, 0.3, -0.35, -1.6, 6, -128, 0.8, -5.4, 5], [0.14, -1.2, 3, -1.4, 0.5, -0.7, -5.2, 6.8, -158, 0.75, -8, 4.6], [0.22, -2.8, 3.6, -1.8, 0.7, -0.95, -7.2, 6.8, -164, 0.8, -8, 4, 0, 0.9], [0.31, -3.2, 3.9, -1.8, 0.7, -1, -7.4, 5.6, -150, 0.7, -8, 4, 0, 1], [0.39, -3.2, 3.8, -1.6, 0.6, -1, -7, 4.8, -134, 0.6, -8, 4, 0, 1]],
     drop: [[0.022, -3, 3.7, -1.5, 0.4, -0.9, -6.8, 7, -196, 0.55, -8, 4, 0, 0.8], [0.046, -2.6, 2.9, -1.2, 0, -0.65, -5.6, 8.8, -258, 0.6, -8, 4, 0, 0.9, 0, 0.9]],
     hit: [-2, 1.8, -0.8, -0.4, -0.3, -8, 4, 0, 1.4],
-    after: [[0.04, -1.7, 1.1, -0.2, -0.4, 0.1, 1.6, 0.8, -118, 0.8, -8, 4, 0, 2, 0.4, 0.62], [0.065, -1.4, 0.6, 0.4, -0.3, 0.4, 7, -1.4, -48, 0.8, -8, 4.2, 0, 2.6, 0.9, 0.9], [0.095, -1.2, 0.3, 0.7, -0.2, 0.6, 7.8, -3.8, -58, 0.75, -8, 4.2, 0.2, 3, 1.1], [0.13, -1, 0.3, 0.8, 0, 0.72, 6.4, -5.6, -112, 0.7, -8, 4.4, 0, 3, 0.7, 0.9], [0.17, -0.9, 0.8, 0.8, 0, 0.8, 4.6, -5.4, -186, 0.75, -8, 4.8, 0, 2, 0.2, 0.92, { bk: 1 }], [0.22, -0.8, 1.6, 0.6, 0, 0.8, 3.8, -4.4, -214, 0.8, -7.4, 5, 0, 0.6, 0, 0.95, { bk: 1 }], [0.3, -0.6, 2, 0.4, 0, 0.7, 3.8, -3.6, -200, 0.8, -6.6, 5.2, 0, 0, 0, 0.95, { bk: 1 }]],
+    after: [[0.04, -1.7, 1.1, -0.2, -0.4, 0.1, 1.6, 0.8, -118, 0.8, -8, 4, 0, 2, 0.4, 0.62, { by: 1 }], [0.065, -1.4, 0.6, 0.4, -0.3, 0.4, 7, -1.4, -48, 0.8, -8, 4.2, 0, 2.6, 0.9, 0.9], [0.095, -1.2, 0.3, 0.7, -0.2, 0.6, 7.8, -3.8, -58, 0.75, -8, 4.2, 0.2, 3, 1.1], [0.13, -1, 0.3, 0.8, 0, 0.72, 6.4, -5.6, -112, 0.7, -8, 4.4, 0, 3, 0.7, 0.9], [0.17, -0.9, 0.8, 0.8, 0, 0.8, 4.6, -5.4, -186, 0.75, -8, 4.8, 0, 2, 0.2, 0.92, { bk: 1 }], [0.22, -0.8, 1.6, 0.6, 0, 0.8, 3.8, -4.4, -214, 0.8, -7.4, 5, 0, 0.6, 0, 0.95, { bk: 1 }], [0.3, -0.6, 2, 0.4, 0, 0.7, 3.8, -3.6, -200, 0.8, -6.6, 5.2, 0, 0, 0, 0.95, { bk: 1 }]],
   }),
   // Short and low. He sits on the outside leg, stays there, and sends both arms down the line of the ball.
   djokovic: hand({
@@ -2055,21 +2058,21 @@ const hands = {
     load: [[0.07, -0.4, 2.6, -0.4, 0.2, -0.45, -2, 5.4, -118, 0.8, -5.6, 5.6], [0.15, -2, 4, -0.8, 0.5, -0.9, -5.8, 4, -104, 0.65, -8.4, 5], [0.24, -3, 5.2, -1.2, 0.7, -1, -6.6, 2.6, -92, 0.5, -8.4, 4.4, 0, 0.8], [0.39, -3.2, 5.8, -1.2, 0.7, -1, -6.4, 3.4, -104, 0.5, -8.4, 4.4, 0, 1]],
     drop: [[0.022, -3, 5, -1.1, 0.4, -0.92, -6.8, 6, -188, 0.55, -8.4, 4.4, 0, 0.8], [0.046, -2.4, 2.8, -0.8, 0, -0.65, -5.6, 8.4, -252, 0.6, -8.2, 4.6, 0, 1.4, 0.4, 0.9]],
     hit: [-1.8, 0.6, -0.4, -0.4, -0.25, -7, 5, 0.8, 2.6, 2.6],
-    after: [[0.04, -1.5, 0, 0, -0.4, 0.2, 2.4, 0, -112, 0.8, -6.4, 5.4, 1.4, 3.8, 4.4, 0.65], [0.065, -1.2, -0.3, 0.6, -0.3, 0.5, 7.2, -2.6, -44, 0.8, -6, 5.6, 2.2, 5, 5.6, 0.92], [0.1, -0.8, -0.3, 0.9, -0.1, 0.75, 6.6, -5.4, -84, 0.7, -5.6, 5.6, 2.4, 5.4, 5.4], [0.14, -0.6, 0, 1, 0, 0.9, 4.6, -5.8, -168, 0.7, -5.8, 5.4, 1.4, 4.2, 3.6, 0.92, { bk: 1 }], [0.19, -0.5, 2.6, 0.9, 0, 0.95, 3.6, -4.8, -218, 0.8, -6.6, 5.4, 0, 1.6, 0.4, 0.95, { bk: 1 }], [0.235, -0.6, 4.4, 0.7, 0, 0.85, 3.6, -4, -222, 0.8, -7, 5.6, 0, 0, 0, 0.95, { bk: 1 }], [0.3, -0.4, 2.8, 0.5, 0, 0.7, 3.8, -3.4, -204, 0.8, -6.6, 5.6, 0, 0, 0, 0.95, { bk: 1 }]],
+    after: [[0.04, -1.5, 0, 0, -0.4, 0.2, 2.4, 0, -112, 0.8, -6.4, 5.4, 1.4, 3.8, 4.4, 0.65, { by: 1 }], [0.065, -1.2, -0.3, 0.6, -0.3, 0.5, 7.2, -2.6, -44, 0.8, -6, 5.6, 2.2, 5, 5.6, 0.92], [0.1, -0.8, -0.3, 0.9, -0.1, 0.75, 6.6, -5.4, -84, 0.7, -5.6, 5.6, 2.4, 5.4, 5.4], [0.14, -0.6, 0, 1, 0, 0.9, 4.6, -5.8, -168, 0.7, -5.8, 5.4, 1.4, 4.2, 3.6, 0.92, { bk: 1 }], [0.19, -0.5, 2.6, 0.9, 0, 0.95, 3.6, -4.8, -218, 0.8, -6.6, 5.4, 0, 1.6, 0.4, 0.95, { bk: 1 }], [0.235, -0.6, 4.4, 0.7, 0, 0.85, 3.6, -4, -222, 0.8, -7, 5.6, 0, 0, 0, 0.95, { bk: 1 }], [0.3, -0.4, 2.8, 0.5, 0, 0.7, 3.8, -3.4, -204, 0.8, -6.6, 5.6, 0, 0, 0, 0.95, { bk: 1 }]],
   }),
   // A short hook with the bottom hand doing the work: under it, up the back of it, hands high.
   nadal: hand({
     load: [[0.09, -0.8, 3, -0.6, 0.2, -0.45, -2.6, 5, -112, 0.8, -6.4, 5.4], [0.2, -2.4, 4.4, -1, 0.4, -0.85, -5, 3.8, -100, 0.65, -8.4, 5.4], [0.39, -2.8, 4.9, -1, 0.4, -0.9, -5.4, 4.4, -110, 0.6, -8.4, 5.4]],
     drop: [[0.024, -2.6, 4.7, -0.9, 0.2, -0.8, -5.6, 7.4, -206, 0.6, -8.4, 5.4], [0.047, -2.4, 4, -0.8, 0, -0.6, -5, 9, -262, 0.7, -8.4, 5.4, 0, 0.4]],
     hit: [-2.2, 2.8, -0.6, -0.3, -0.3, -8.4, 5.4, 0, 0.8],
-    after: [[0.04, -1.9, 1.8, -0.4, -0.3, 0, -0.6, -1.4, -122, 0.8, -8.4, 5.4, 0, 1.2, 0.6, 0.7], [0.068, -1.6, 0.9, 0, -0.3, 0.25, 4.6, -5.2, -82, 0.8, -8.4, 5.4, 0, 1.8, 1.4, 0.85], [0.1, -1.4, 0.5, 0.2, -0.3, 0.4, 6.6, -7.4, -92, 0.75, -8.2, 5.4, 0.2, 2, 1.6], [0.145, -1.2, 0.6, 0.2, -0.2, 0.5, 6.4, -8, -134, 0.7, -8, 5.4, 0, 1.4, 0.8, 0.95], [0.2, -1, 1.4, 0.1, 0, 0.5, 6.2, -7.4, -158, 0.7, -7.6, 5.4, 0, 0.4, 0, 0.95], [0.3, -0.8, 2, 0, 0, 0.4, 6.6, -5, -128, 0.75, -7, 5.4]],
+    after: [[0.04, -1.9, 1.8, -0.4, -0.3, 0, -0.6, -1.4, -122, 0.8, -8.4, 5.4, 0, 1.2, 0.6, 0.7, { by: 1 }], [0.068, -1.6, 0.9, 0, -0.3, 0.25, 4.6, -5.2, -82, 0.8, -8.4, 5.4, 0, 1.8, 1.4, 0.85], [0.1, -1.4, 0.5, 0.2, -0.3, 0.4, 6.6, -7.4, -92, 0.75, -8.2, 5.4, 0.2, 2, 1.6], [0.145, -1.2, 0.6, 0.2, -0.2, 0.5, 6.4, -8, -134, 0.7, -8, 5.4, 0, 1.4, 0.8, 0.95], [0.2, -1, 1.4, 0.1, 0, 0.5, 6.2, -7.4, -158, 0.7, -7.6, 5.4, 0, 0.4, 0, 0.95], [0.3, -0.8, 2, 0, 0, 0.4, 6.6, -5, -128, 0.75, -7, 5.4]],
   }),
   // Stands up straight, takes nothing back, slaps it.
   kyrgios: hand({
     load: [[0.1, -0.5, 1.6, 0, 0.2, -0.3, -2, 5.6, -120, 0.85, -5.4, 5], [0.24, -1.4, 1.8, -0.2, 0.3, -0.5, -4, 5.6, -136, 0.8, -6.6, 4.6], [0.39, -1.6, 2, -0.2, 0.3, -0.55, -4.4, 5.8, -146, 0.8, -6.6, 4.6]],
     drop: [[0.04, -1.6, 1.8, -0.1, 0.1, -0.5, -4.8, 6, -188, 0.75, -6.6, 4.6]],
     hit: [-1.3, 1.2, 0.2, 0, -0.2, -6.4, 4.4, 0.6, 0],
-    after: [[0.038, -0.9, 1, 0.3, 0, 0.15, 0.8, 2.2, -118, 0.8, -6, 4.4, 1.6, 0, 0, 0.62], [0.06, -0.5, 0.8, 0.5, 0, 0.4, 7, 0.6, -28, 0.9, -5.6, 4.4, 2.8, 0, 0, 0.95], [0.09, -0.2, 0.6, 0.6, 0, 0.5, 8, -1.8, -40, 0.85, -5, 4.4, 4, 0], [0.14, 0.2, 0.5, 0.6, 0, 0.6, 7, -4.6, -86, 0.75, -4.4, 4.2, 4.6, 0], [0.2, 0.4, 0.5, 0.5, 0, 0.6, 6.6, -5, -112, 0.7, -4, 4.2, 4, 0], [0.3, 0.2, 1, 0.3, 0, 0.5, 6.4, -3.4, -98, 0.75, -4.4, 4.6, 1, 0]],
+    after: [[0.038, -0.9, 1, 0.3, 0, 0.15, 0.8, 2.2, -118, 0.8, -6, 4.4, 1.6, 0, 0, 0.62, { by: 1 }], [0.06, -0.5, 0.8, 0.5, 0, 0.4, 7, 0.6, -28, 0.9, -5.6, 4.4, 2.8, 0, 0, 0.95], [0.09, -0.2, 0.6, 0.6, 0, 0.5, 8, -1.8, -40, 0.85, -5, 4.4, 4, 0], [0.14, 0.2, 0.5, 0.6, 0, 0.6, 7, -4.6, -86, 0.75, -4.4, 4.2, 4.6, 0], [0.2, 0.4, 0.5, 0.5, 0, 0.6, 6.6, -5, -112, 0.7, -4, 4.2, 4, 0], [0.3, 0.2, 1, 0.3, 0, 0.5, 6.4, -3.4, -98, 0.75, -4.4, 4.6, 1, 0]],
   }),
   // Hardly a swing. Low, square, and he pushes it back where it came from.
   mannarino: hand({
@@ -2083,14 +2086,14 @@ const hands = {
     load: [[0.08, -0.4, 2.6, -0.5, 0.2, -0.4, -2.2, 5.8, -124, 0.8, -6, 5.4], [0.16, -1.8, 3.4, -1, 0.4, -0.8, -5.6, 5.4, -136, 0.75, -8.2, 5], [0.26, -2.8, 4, -1.2, 0.5, -0.95, -6.6, 4.8, -130, 0.65, -8.2, 4.8, 0, 0.6], [0.39, -3, 4.3, -1.2, 0.5, -0.95, -6.6, 5, -132, 0.6, -8.2, 4.8, 0, 0.8]],
     drop: [[0.024, -2.8, 4, -1.1, 0.3, -0.85, -6.4, 7, -198, 0.6, -8.2, 4.8, 0, 0.7], [0.047, -2.4, 3.2, -0.9, 0, -0.62, -5.4, 8.2, -246, 0.65, -8.2, 4.8, 0, 0.8, 0, 0.92]],
     hit: [-2, 2.2, -0.5, -0.3, -0.3, -8.2, 4.8, 0, 1],
-    after: [[0.042, -1.7, 1.6, 0, -0.3, 0.05, 0.8, 0.4, -122, 0.8, -8.2, 4.8, 0, 1.4, 0.2, 0.65], [0.07, -1.4, 1.2, 0.5, -0.2, 0.35, 6.4, -1.6, -54, 0.8, -8.2, 4.8, 0, 2, 0.4, 0.88], [0.1, -1.2, 1, 0.7, -0.1, 0.5, 7.2, -4, -64, 0.75, -8.2, 5, 0, 2.2, 0.4], [0.14, -1, 1, 0.7, 0, 0.65, 5.8, -5.4, -122, 0.7, -8.2, 5, 0, 1.8, 0.2, 0.92], [0.18, -0.9, 1.4, 0.6, 0, 0.72, 4.4, -5, -188, 0.8, -8, 5, 0, 1, 0, 0.92, { bk: 1 }], [0.23, -0.8, 1.9, 0.5, 0, 0.7, 4, -4.2, -208, 0.8, -7.4, 5.2, 0, 0.2, 0, 0.95, { bk: 1 }], [0.3, -0.6, 2, 0.4, 0, 0.6, 4, -3.4, -200, 0.8, -6.6, 5.2, 0, 0, 0, 0.95, { bk: 1 }]],
+    after: [[0.042, -1.7, 1.6, 0, -0.3, 0.05, 0.8, 0.4, -122, 0.8, -8.2, 4.8, 0, 1.4, 0.2, 0.65, { by: 1 }], [0.07, -1.4, 1.2, 0.5, -0.2, 0.35, 6.4, -1.6, -54, 0.8, -8.2, 4.8, 0, 2, 0.4, 0.88], [0.1, -1.2, 1, 0.7, -0.1, 0.5, 7.2, -4, -64, 0.75, -8.2, 5, 0, 2.2, 0.4], [0.14, -1, 1, 0.7, 0, 0.65, 5.8, -5.4, -122, 0.7, -8.2, 5, 0, 1.8, 0.2, 0.92], [0.18, -0.9, 1.4, 0.6, 0, 0.72, 4.4, -5, -188, 0.8, -8, 5, 0, 1, 0, 0.92, { bk: 1 }], [0.23, -0.8, 1.9, 0.5, 0, 0.7, 4, -4.2, -208, 0.8, -7.4, 5.2, 0, 0.2, 0, 0.95, { bk: 1 }], [0.3, -0.6, 2, 0.4, 0, 0.6, 4, -3.4, -200, 0.8, -6.6, 5.2, 0, 0, 0, 0.95, { bk: 1 }]],
   }),
   // One hand. The other one carries the racket back by the throat, lets go, and flies out behind him.
   federer: hand({
     load: [[0.08, -0.6, 2, -0.8, 0.2, -0.5, -2.4, 5, -112, 0.8, -5.6, 5, 0, 0, 0, 1, { two: 1, gp: 4.6 }], [0.16, -1.6, 2.6, -1.4, 0.3, -0.9, -5.6, 3.6, -100, 0.6, -6.6, 2.4, 0, 0, 0, 1, { two: 1, gp: 4.6 }], [0.27, -2.4, 3.2, -1.8, 0.4, -1, -6.6, 2, -86, 0.45, -6.6, 1.6, 0, 0, 0, 1, { two: 1, gp: 4.8 }], [0.39, -2.8, 3.6, -1.8, 0.4, -1, -6.6, 2.8, -104, 0.5, -6.6, 1.6, 0, 0, 0, 1, { two: 1, gp: 4.8 }]],
     drop: [[0.022, -2.8, 3.4, -1.6, 0.2, -0.95, -7.2, 6.6, -190, 0.5, -6.6, 1.6, 0, 0, 0, 1, { ox: -6.6, oy: 4 }], [0.046, -2.6, 2.4, -1.4, -0.4, -0.85, -6, 9.4, -256, 0.55, -6.6, 1.6, 0.4, 0, 0, 0.92, { ox: -7.4, oy: 4.6 }]],
     hit: [-2.4, 1, -1.2, -0.9, -0.55, -6.6, 1.6, 1, 0, 0, { ox: -7.8, oy: 4.4 }],
-    after: [[0.04, -2.1, 0.6, -1, -1, -0.2, 0.4, 0.4, -112, 0.8, -6.6, 1.6, 1.4, 0, 0.3, 0.65, { ox: -8.2, oy: 4 }], [0.065, -1.8, 0.2, -0.8, -1, 0.1, 8, -3.6, -56, 0.85, -6.6, 1.8, 1.8, 0, 0.6, 0.92, { ox: -8.8, oy: 3.4 }], [0.095, -1.6, 0, -0.7, -0.9, 0.2, 9.6, -7, -48, 0.8, -6.4, 2, 2, 0, 0.7, 1, { ox: -9.4, oy: 2.6 }], [0.14, -1.4, -0.2, -0.7, -0.7, 0.25, 9.8, -8.6, -56, 0.75, -6.4, 2.2, 2, 0, 0.5, 1, { ox: -9.8, oy: 1.6 }], [0.22, -1.4, 0, -0.6, -0.5, 0.25, 10, -8.2, -68, 0.7, -6.2, 2.4, 1.4, 0, 0, 1, { ox: -9.8, oy: 1.6 }], [0.31, -1.2, 0.8, -0.4, -0.2, 0.2, 10, -4.6, -62, 0.75, -6, 3.4, 0.4, 0, 0, 1, { ox: -8.4, oy: 3.6 }]],
+    after: [[0.04, -2.1, 0.6, -1, -1, -0.2, 0.4, 0.4, -112, 0.8, -6.6, 1.6, 1.4, 0, 0.3, 0.65, { by: 1, ox: -8.2, oy: 4 }], [0.065, -1.8, 0.2, -0.8, -1, 0.1, 8, -3.6, -56, 0.85, -6.6, 1.8, 1.8, 0, 0.6, 0.92, { ox: -8.8, oy: 3.4 }], [0.095, -1.6, 0, -0.7, -0.9, 0.2, 9.6, -7, -48, 0.8, -6.4, 2, 2, 0, 0.7, 1, { ox: -9.4, oy: 2.6 }], [0.14, -1.4, -0.2, -0.7, -0.7, 0.25, 9.8, -8.6, -56, 0.75, -6.4, 2.2, 2, 0, 0.5, 1, { ox: -9.8, oy: 1.6 }], [0.22, -1.4, 0, -0.6, -0.5, 0.25, 10, -8.2, -68, 0.7, -6.2, 2.4, 1.4, 0, 0, 1, { ox: -9.8, oy: 1.6 }], [0.31, -1.2, 0.8, -0.4, -0.2, 0.2, 10, -4.6, -62, 0.75, -6, 3.4, 0.4, 0, 0, 1, { ox: -8.4, oy: 3.6 }]],
   }, [-8.9, 2, -172], 0),
   // The slice, one-handed for everybody: held high by the throat, carved down and through, chest kept shut by the back arm.
   cut: hand({
@@ -2111,8 +2114,8 @@ const dive = [
   [0, { two: 0, rot: 66, hy: 0, rx: 9, ry: -11, ra: -62, rf: 0.8, rl: 1, ox: -7, oy: 3.4, fl: -4.4, fr: 2.4, ll: 0, lr: 4, hop: 3, go: 0.5, mood: 1 }], [0.02, {}],
   [0.1, { rot: 77, hop: 2.6, ux: 2.4, ox: -7.4, oy: 4.6, fl: -4, fr: 0.6, ll: 2, lr: 4.6, ry: -10.6 }],
   [0.19, { rot: 92, hop: -3.4, ux: 5, ox: 1.6, oy: -8, fl: -4.4, fr: -0.6, ll: 5, lr: 5.4, nod: -10 }],
-  [0.27, { rot: 98, hop: -8.2, ux: 7.6, ox: 3, oy: -8.6, ll: 6.4, lr: 5.4, ra: -84, nod: -22 }],
-  [0.35, { rot: 92, hop: -8.9, ux: 9.8, ll: 3.6, lr: 3.4, ra: -90 }],
+  [0.27, { rot: 98, hop: -8.2, ux: 7.6, ox: 2.6, oy: -8.6, rx: 5.4, ry: -9.6, ll: 6.4, lr: 5.4, ra: -88, nod: -22 }],
+  [0.35, { rot: 92, hop: -8.7, ux: 9.8, rx: 4.4, ll: 3.6, lr: 3.4, ra: -91 }],
   [0.43, { rot: 88, hop: -9, ux: 10.6, ll: 1.4, lr: 2.6, fl: -3.4, fr: 1.4, ox: 5, oy: -3, nod: -26 }],
   [0.53, { rot: 58, hop: -5.6, ux: 9, ox: 5.4, oy: 6.4, rx: 8.4, ry: 3.4, ra: -62, fl: -3, fr: 3.6, ll: 4.4, lr: 5.6, go: 0.8, nod: -12, mood: 0 }],
   [0.63, { rot: 20, hop: -1.6, ux: 4.4, hy: 4.6, ox: -5.4, oy: 5, rx: 5.6, ry: 5.8, ra: -44, fl: -6.4, fr: 5.4, ll: 0.4, lr: 2, go: 0.3, nod: 0 }],
@@ -2200,7 +2203,8 @@ function poseAt(who, act, t, side = 1, time = 0) {
     case 'slide': return back2(ready, fh ? wide(flow(shot.after, t * 0.9), mir(flow(film.slide.after, t)), q.fhSlide, t) : wide(flow(shot.after, t * 0.9), flow(film.slide.after, t), who.onehand ? stretch1 : stretch2, t), t, 0.4, 0.58)
     case 'chop': return back2(ready, mir(wide(flow(cut.after, t * 0.9), flow(film.slide.after, t), mir(q.chop), t), !fh), t, 0.38, 0.58)
     case 'whiff': return flow(fh ? moves.reach : moves.reachBack, t)
-    case 'toss': return from(ready, film.serve.load, t, 0.05)
+    // The last of it is the throw: up from behind his back to the ball.
+    case 'toss': return t < 0.57 ? from(ready, film.serve.load, t, 0.05) : mixPose(flow(film.serve.load, 0.57 + (t - 0.57) * 0.4), film.serve.after.keys[0][1], Math.min(1, (t - 0.57) / 0.09) ** 1.6)
     case 'serve': return back(ready, film.serve.after, t, 0.36, 0.5)
     // His arm is the serve. His legs scissor under him, and he lands on the other one.
     case 'smash': { const p = { ...flow(film.serve.after, t * 0.94) }, l = flow(moves.scissor, t); for (const c of kick) p[c] = l[c]; return back2(ready, p, t, 0.4, 0.6) }
@@ -2339,12 +2343,14 @@ function person(g, id, act, t, x, y, { near = false, side = 1, time = 0, scale =
   const who = known(id), S = size || (near ? 1.28 : 1), m = facing(who, near, mirror)
   let p = poseAt(who, act, t, side * m, time)
   if (act === 'ready' || act.endsWith('load')) { const v = pace(id + near + size, beat !== null, x, y, time); if (v.k > 0.04) { if (beat !== null) v.beat = beat; p = running(p, beat ?? time * 2.7, way * m, v.k, v.across) } }
+  // He is already on his way down when he slides into it.
+  if (aim && aim.e > 0 && (aim.act === 'slide' || aim.act === 'chop')) { const f = poseAt(who, aim.act, 0, aim.side * m), k = glide(Math.max(0, 1 - aim.e / 0.2)); p = { ...p }; for (const c of ['hx', 'hy', 'ln', 'fl', 'fr', 'hop']) p[c] = lerp(p[c], f[c], k); p.lr = lerp(p.lr, f.lr, k); p.ll = lerp(p.ll, f.ll, k) }
   // Turned to face you: on the big screens, and between his legs until he comes round again.
   const turned = near && id === 'you' && (face || (size && (act === 'cheer' || act === 'slump'))) && !(act === 'tween' && t > 0.36)
   if (turned) p = { ...p, face: true }
   if (skinned(id) && g.canvas.den === 2 && near === (id === 'you')) {
     const on = aim ? onBall(aim.e) : 0
-    if (aim && (on > 0 || (aim.e < 0 && t < 0.2))) { p.aim = { w: on }; p.fix = strike({ base: poseAt(who, aim.act, 0, aim.side * m), x: (aim.x / scale) * 2, y: (aim.y / scale) * 2 }, S, m) }
+    if (aim && (on > 0 || (aim.e < 0 && t < 0.3) || act === 'leap' || act === 'duck')) { p.aim = { w: on }; p.fix = strike({ base: poseAt(who, aim.act, 0, aim.side * m), x: (aim.x / scale) * 2, y: (aim.y / scale) * 2 }, S, m) }
     const c = pose(id, p, { near, S, m, time, trail: sweep(who, act, t, side * m, S, m, near, true, p.fix) }), k = scale / 2
     if (flash) frame.tint(flash, solid)
     g.imageSmoothingEnabled = false
@@ -3416,7 +3422,7 @@ function forward() {
   versus(true)
 }
 function champ() {
-  return [...(framed ? [] : [['SHOP THE SHIRTS', shop]]), ['PLAY AGAIN', restart]]
+  return [...(framed ? [] : [['SHOP THE SHIRTS', shop]]), ['SHARE', () => feel.share(el, 'TENNIS T-SHIRTS OPEN', here())], ['PLAY AGAIN', restart]]
 }
 function restart() {
   Object.assign(save, { round: 0, won: 0, lost: 0 })
@@ -3442,16 +3448,18 @@ function title() {
 }
 // The look can be changed while paused.
 function restyle() { const k = Object.keys(looks); save.face = style.look = k[(k.indexOf(style.look) + 1) % k.length]; keep() }
+let swinging = false
 function pause() {
   if (mode !== 'play') return
   paused = true
   booth.stop()
   release()
   const list = () => [
-    ['RESUME', () => { mode = 'play'; menu = null; paused = null; last = performance.now() }],
+    ['RESUME', () => { mode = 'play'; tellApp(); menu = null; paused = null; last = performance.now() }],
     [save.sound ? 'SOUND ON' : 'SOUND OFF', () => { audio.on = save.sound = !save.sound; keep(); redo() }],
     [save.manual ? 'YOU RUN' : 'AUTO RUN', () => { save.manual = m.manual = !save.manual; keep(); redo() }],
     ...(s.den === 2 && skinned(m.foeInfo.id) ? [[looks[style.look].name, () => { restyle(); redo() }]] : []),
+    ...(feel.canSwing ? [[swinging ? 'SWING ON' : 'SWING OFF', async () => { if (swinging) swinging = feel.stopMotion() || false; else swinging = await feel.askMotion(); redo() }]] : []),
     ['QUIT TENNIS', () => { paused = null; title() }],
   ]
   const redo = () => { const p = pick; menu = list(); pick = p }
@@ -3545,6 +3553,7 @@ el.addEventListener('pointermove', (e) => {
   m.pending = false
 })
 function lift(e) {
+  wake()
   if (e.pointerId === stick.id) { stick.id = null; stick.dx = stick.dy = 0; return }
   if (!finger || e.pointerId !== finger.id) return
   const f = finger
@@ -3899,13 +3908,14 @@ function frame(t) {
 let hand0 = false, seen = true
 if (host) {
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (!seen) pause() }).observe(el)
-  globalThis.tennisOpen = { start() { wake(); el.focus(); if (mode === 'title') choose(0) }, stop: () => pause() }
+  globalThis.tennisOpen = { start() { booth.load(globalThis.TENNIS_VOICE); wake(); el.focus(); if (mode === 'title') choose(0) }, stop: () => (mode === 'versus' ? title() : pause()) }
 }
 // Swinging the phone, or an app around the game, plays through the same three verbs.
 const swing = (kind = 'drive', aim = 0) => {
   if (mode === 'versus') return skip()
   if (mode === 'play') return m.phase === 'point' ? m.age > 0.45 && m.advance() : m.press(kind, aim)
 }
+feel.touch(el)
 feel.onSwing(swing)
 globalThis.tennisInput = { press: swing, start() { wake(); if (mode === 'title') choose(0); else if (mode === 'pause') choose(0) }, pause }
 const assets = globalThis.ASSETS || { ball: 'art/pack/ball.webp', mark: 'art/pack/mark.webp', nadalFront: 'art/skin/nadal-front.png', sinnerFront: 'art/skin/sinner-front.png', heads: 'art/skin/heads.png', rackets: 'art/skin/rackets.png', youBack: 'art/skin/you-back.png' }
@@ -3914,7 +3924,7 @@ load(assets).then(() => {
   title()
   document.documentElement.dataset.ready = '1'
   performance.mark('ready')
-  booth.load()
+  if (!host) booth.load(globalThis.TENNIS_VOICE)
   addEventListener('load', faces)
   requestAnimationFrame((t) => { last = t; frame(t) })
 }, (e) => { document.getElementById('fail').hidden = false; console.error(e) })

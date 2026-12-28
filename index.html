@@ -320,6 +320,8 @@ class Match {
     // Fast runs and wide balls are already as far away as you can reach.
     if (r.wind && !this.flurry) to = { ...to, x: clamp(to.x + this.gust * r.wind, -12.6, 12.6) }
     this.ball = Object.assign(launch(from, to, T, spring, skid, spin), { by })
+    // Now and then a flat one catches the tape and drops over.
+    if (this.shots > 1 && spin > -0.1 && !this.flurry && this.rnd() < 0.018) this.ball.cord = when(this.ball, (NET - from.z) / (to.z - from.z))
     this.arm = null
     this.shots++
     this.stats.longest = Math.max(this.stats.longest, this.shots)
@@ -384,6 +386,12 @@ class Match {
     const b = this.ball, before = b.t
     b.t += dt
     Object.assign(b, at(b, b.t))
+    if (b.cord && b.t >= b.cord && !b.fault && b.kind !== 'serve' && b.kind !== 'lob' && b.kind !== 'sitter' && b.kind !== 'moon') {
+      const way = b.by === 'me' ? 1 : -1
+      this.ball = Object.assign(launch({ x: b.x, z: NET + way * 0.4, h: 3.6 }, { x: b.x + (b.to.x - b.x) * 0.2, z: NET + way * 7 }, 0.62, 0.5, 0.3, 0), { by: b.by, kind: 'drop', q: b.q, move: b.by === 'foe' ? 'cord' : null, dropped: true, t: 0 })
+      this.emit('cord', { who: b.by })
+      return b.by === 'me' ? this.plan() : this.receive()
+    }
     if (!b.bounced && b.t >= b.T) {
       b.bounced = true
       // Cracks in the court send it somewhere else, for both of you.
@@ -3443,6 +3451,7 @@ function heard(name, d) {
     fx.burst(p.x, p.y, 4, ['#bfe0ff'], 26)
     s.scuff(d.x, d.z)
   } else if (name === 'toss') sound('toss')
+  else if (name === 'cord') { const q = s.pt(m.ball.x, NET, 6), p = over(d.who === 'me' ? m.me : m.foe, d.who === 'me' ? 0 : 13); sound('net'); s.crowd = Math.max(s.crowd, 0.5); fx.burst(q.x, q.y, 6, ['#ffffff'], 40); fx.say('SORRY', p.x, p.y + (d.who === 'me' ? 6 : 0), '#fff', 1) }
   else if (name === 'fault') { const q = s.pt(0, NET, 5); sound('net'); fx.say('FAULT', q.x, q.y, ink.red, 0.9, 2) }
   else if (name === 'point') {
     sound(d.won ? 'win' : 'lose')

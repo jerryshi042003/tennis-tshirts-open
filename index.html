@@ -48,33 +48,34 @@ const foes = [
   { id: 'sinner', name: 'SINNER', flag: 'ITA', serves: false, lefty: false,
     serve: 0.395, rally: 0.8, big: 0.6, spin: 0.7, stand: 2.6, returns: 6, ritual: 0.7, prep: 0.55, run: 13.5, hold: 0.4, risk: 0.03, lob: 0.25,
     plays: [['rally', 'power'], ['rally', 'flurry'], ['power', 'power']], 
-    lines: ['LOST TO AN AMATEUR', 'FANS DRESS AS CARROTS', 'ATE A CARROT MID MATCH', 'KIDS SKI CHAMPION'], wins: 'HE ALMOST SMILED', lost: 'ANOTHER AMATEUR', tip: 'SLICE BUYS YOU TIME', kit: '#3aa566' },
+    one: true, // one face for everything, so his words are labels under it
+    lines: ['HAPPY', 'SAD', 'ANGRY', 'WON WIMBLEDON'], wins: ['ECSTATIC', 'THRILLED', 'OVERJOYED'], lost: ['DEVASTATED', 'FURIOUS', 'IN TEARS'], tip: 'SLICE BUYS YOU TIME', kit: '#3aa566' },
   { id: 'kyrgios', name: 'KYRGIOS', flag: 'AUS', serves: true, lefty: false,
     serve: 0.37, rally: 0.82, big: 0.58, spin: 0.5, stand: 3.3, returns: 5, ritual: 0.25, prep: 0.4, run: 13.9, hold: 0.35, risk: 0.07, lob: 0.4, under: true,
     sly: true,
     plays: [['power'], ['slice', 'power'], ['drop'], ['rally', 'wide'], ['flurry']], 
-    lines: ['PUB AT 4AM. THEN NADAL', 'FAN PICKS HIS SERVE', 'I DO WHAT I WANT', 'BEER FIRST'], wins: 'NOW THE PUB', lost: 'ASK THE UMPIRE', tip: 'HE HATES RUNNING', kit: '#1c8a86' },
+    lines: ['PUB AT 4AM. THEN NADAL', 'FAN PICKS HIS SERVE', 'I DO WHAT I WANT', 'BEER FIRST'], wins: ['HAT STILL BAD', 'SAME HAT', 'NICE HAT, UMPIRE'], lost: ['THE HAT WON', 'BLAME THE HAT', 'HAT 1 NICK 0'], tip: 'HE HATES RUNNING', kit: '#1c8a86' },
   { id: 'alcaraz', name: 'ALCARAZ', flag: 'ESP', serves: false, lefty: false,
     serve: 0.395, rally: 0.9, big: 0.63, spin: 0.85, stand: 5, returns: 5.5, ritual: 0.6, prep: 0.6, run: 16.1, hold: 0.5, risk: 0.04, lob: 0.75,
     sly: true,
     plays: [['heavy', 'drop'], ['power', 'drop'], ['rally', 'flurry'], ['wide', 'power']], 
-    lines: ['IBIZA. THEN WIMBLEDON', 'HE WANTS A BURRITO', 'CHEERED. NO GOAL', 'BEES STOPPED PLAY'], wins: 'BURRITO TIME', lost: 'CHEERED TOO SOON', tip: 'AFTER THE DROP A LOB', kit: '#ef5a8c' },
+    lines: ['IBIZA. THEN WIMBLEDON', 'HE WANTS A BURRITO', 'CHEERED. NO GOAL', 'BEES STOPPED PLAY'], wins: ['BACK TO IBIZA', 'STAMPED', 'NEXT STOP IBIZA'], lost: ['IBIZA EARLY', 'FLIGHT MOVED UP', 'MORE IBIZA'], tip: 'AFTER THE DROP A LOB', kit: '#ef5a8c' },
   { id: 'nadal', name: 'NADAL', flag: 'ESP', serves: true, lefty: true,
     serve: 0.41, rally: 0.94, big: 0.72, spin: 1, stand: 8, returns: 12, ritual: 1.5, prep: 0.6, run: 16.3, hold: 0.65, risk: 0.015, lob: 0.4,
     plays: [['heavy', 'heavy', 'wide'], ['heavy', 'heavy', 'power'], ['heavy', 'wide', 'drop'], ['heavy', 'flurry']], 
-    lines: ['SCARED OF DOGS', 'ACTUALLY A RIGHTY', 'TWO BOTTLES. ONE ANGLE', '0 RACKETS SMASHED'], wins: 'THAT WAS HIS LEFT', lost: 'RACKET SURVIVED', tip: 'FAR BACK. SLICE IT SHORT', kit: '#f27a1a' },
+    lines: ['SCARED OF DOGS', 'ACTUALLY A RIGHTY', 'TWO BOTTLES. ONE ANGLE', '0 RACKETS SMASHED'], wins: ['PERFECT ANGLE', 'DO NOT TOUCH', 'BOTTLES APPROVE'], lost: ['WHO MOVED IT', 'ONE PIXEL OFF', 'BOTTLE FELL'], tip: 'FAR BACK. SLICE IT SHORT', kit: '#f27a1a' },
   { id: 'federer', name: 'FEDERER', flag: 'SUI', serves: true, lefty: false,
     serve: 0.395, rally: 0.86, big: 0.62, spin: 0.55, stand: 1.5, returns: 3, ritual: 0.3, prep: 0.45, run: 16.7, hold: 0.55, risk: 0.035, lob: 0.3, follows: true,
     plays: [['slice', 'rush'], ['slice', 'power', 'rush'], ['wide', 'rush'], ['rally', 'drop'], ['slice', 'flurry']], 
-    lines: ['PRIZE: ONE COW', '8 TITLES. NO ENTRY', '40-15. TWICE', 'CRIES IF HE WINS'], wins: 'SEND A COW', lost: '40-15. AGAIN', tip: 'HE RUSHES. LOB HIM', kit: '#c8332b' },
+    lines: ['PRIZE: ONE COW', '8 TITLES. NO ENTRY', '40-15. TWICE', 'CRIES IF HE WINS'], wins: ['ANOTHER COW', 'MOO', 'THE COW KNEW'], lost: ['NO COW TODAY', 'COW GOES HOME', 'YOU GET THE COW'], tip: 'HE RUSHES. LOB HIM', kit: '#c8332b' },
   { id: 'djokovic', name: 'DJOKOVIC', flag: 'SRB', serves: false, lefty: false,
     serve: 0.39, rally: 0.9, big: 0.66, spin: 0.5, stand: 4, returns: 4, ritual: 1.2, prep: 0.5, run: 18.5, hold: 0.85, risk: 0.012, lob: 0.6,
     plays: [['rally', 'rally', 'wide'], ['rally', 'lean', 'power'], ['wide', 'drop'], ['rally', 'flurry']], 
-    lines: ['BOUNCED IT 38 TIMES', 'BEST MEAL: GRASS', 'HEARS ROGER AS NOVAK', 'WANTED TO LOSE A GAME'], wins: 'LUNCH IS GRASS', lost: 'NO GRASS TODAY', tip: 'USE BOTH CORNERS', kit: '#3a66b8' },
+    lines: ['BOUNCED IT 38 TIMES', 'BEST MEAL: GRASS', 'HEARS ROGER AS NOVAK', 'WANTED TO LOSE A GAME'], wins: ['WORTH THE WAIT', 'ONLY 38 BOUNCES', 'STILL BOUNCING'], lost: ['TRY 39', '38 FOR NOTHING', 'STILL BOUNCING'], tip: 'USE BOTH CORNERS', kit: '#3a66b8' },
   { id: 'mannarino', name: 'MANNARINO', flag: 'FRA', serves: true, lefty: true, last: true,
     serve: 0.435, rally: 0.87, big: 0.74, spin: 0.1, stand: 2.6, returns: 3, ritual: 0.4, prep: 0.25, run: 17.9, hold: 0.7, risk: 0.02, lob: 0.5,
     plays: [['junk', 'junk', 'wide'], ['junk', 'slice', 'junk'], ['junk', 'flurry'], ['junk', 'drop']], 
-    lines: ['I STARTED TEQUILA', 'TWEETED FOR A RACKET', 'STRINGS: FISHING NET', 'WHO LET HIM IN'], wins: 'TEQUILA WORKS', lost: 'MORE TEQUILA', tip: 'NO PACE. HIT HARD', kit: '#e8ebf2' },
+    lines: ['I STARTED TEQUILA', 'TWEETED FOR A RACKET', 'STRINGS: FISHING NET', 'WHO LET HIM IN'], wins: ['LOOSE WINS', '11 KILOS DID IT', 'BARELY SWUNG'], lost: ['TOO TIGHT', 'STRINGS FELL OFF', 'LOOSER NEXT TIME'], tip: 'NO PACE. HIT HARD', kit: '#e8ebf2' },
 ]
 
 M.foes={ROUNDS,foes}}
@@ -842,7 +843,7 @@ function finish(ed, screen, time) {
 M.editions={editions,tour,pickEdition,finish}}
 {// Four square, triangle and noise voices. Nothing to download.
 let ctx, out, hiss
-const audio = { on: true }
+const audio = { on: true, floor: 'hard' }
 function wake() {
   try {
     if (!ctx) {
@@ -882,32 +883,139 @@ function noise(len, vol, freq, q = 0.8, wait = 0, swell = 0) {
   s.start(t, Math.random() * 0.4)
   s.stop(t + len + 0.01)
 }
+// Two dozen people talking at once, none of them making sense. Made once, then looped.
+let babble, room, asked = 0
+function voices() {
+  const R = 12000, n = R * 5, b = ctx.createBuffer(1, n, R), d = b.getChannelData(0)
+  for (let v = 0; v < 24; v++) {
+    const f = 95 + Math.random() * 150, rate = 3 + Math.random() * 2.5, at = Math.random() * 9, form = 380 + Math.random() * 500
+    let y = 0
+    for (let i = 0; i < n; i++) {
+      const t = i / R, say = Math.max(0, Math.sin(6.283 * Math.round(rate * 5) / 5 * t + at)) ** 2 * (Math.sin(6.283 * 0.4 * t + at * 3) > -0.3 ? 1 : 0)
+      y += (Math.random() * 2 - 1 - y) * 0.3
+      if (say > 0.01) d[i] += say * y * 0.03 + say * Math.sin(6.283 * Math.round(form * 5) / 5 * t) * (0.4 + 0.6 * Math.sin(6.283 * Math.round(f * 5) / 5 * t)) * 0.05
+    }
+  }
+  return b
+}
+// Real hands: hundreds of tiny cracks, thick at first and then in ones and twos.
+let hands
+function clap(big) {
+  if (!hands) {
+    const R = 22050, n = R * 3
+    hands = ctx.createBuffer(1, n, R)
+    const d = hands.getChannelData(0)
+    for (let k = 0; k < 520; k++) {
+      const at = Math.floor(Math.random() ** 1.5 * (n - 900)), loud = 0.25 + Math.random() * 0.75, dull = 0.25 + Math.random() * 0.5
+      let y = 0
+      for (let i = 0; i < 500; i++) { y += ((Math.random() * 2 - 1) - y) * dull; d[at + i] += y * loud * Math.exp(-i / 90) }
+    }
+  }
+  const s = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime, len = 0.7 + big * 2.2
+  s.buffer = hands
+  s.playbackRate.value = 0.94 + Math.random() * 0.12
+  g.gain.setValueAtTime(0.001, t)
+  g.gain.linearRampToValueAtTime(0.1 + big * 0.42, t + 0.12)
+  g.gain.linearRampToValueAtTime(0.0001, t + len)
+  s.connect(g).connect(out)
+  s.start(t); s.stop(t + len)
+}
+// Everybody breathing out at once. Down for a pity, up for a surprise.
+function ooh(big, up = false) {
+  for (const f of [148, 187, 223, 281]) {
+    const o = ctx.createOscillator(), b = ctx.createBiquadFilter(), g = ctx.createGain(), t = ctx.currentTime + Math.random() * 0.05, len = 0.5 + big * 0.7
+    o.type = 'sawtooth'
+    o.frequency.setValueAtTime(f, t)
+    o.frequency.linearRampToValueAtTime(f * (up ? 1.35 : 0.72), t + len)
+    b.type = 'bandpass'; b.Q.value = 2.2
+    b.frequency.setValueAtTime(up ? 420 : 760, t)
+    b.frequency.linearRampToValueAtTime(up ? 820 : 380, t + len)
+    g.gain.setValueAtTime(0.001, t)
+    g.gain.linearRampToValueAtTime(0.03 + big * 0.07, t + len * 0.3)
+    g.gain.exponentialRampToValueAtTime(0.0008, t + len)
+    o.connect(b).connect(g).connect(out)
+    o.start(t); o.stop(t + len)
+  }
+}
+// How loud the stands are, 0 to 1. Called every frame, so it only acts on a change.
+function stands(v) {
+  if (!ctx || ctx.state !== 'running') return
+  if (!audio.on) v = 0
+  if (Math.abs(v - asked) < 0.02 && (v || !asked)) return
+  asked = v
+  if (!room) {
+    const s = ctx.createBufferSource()
+    room = ctx.createGain(); room.gain.value = 0
+    s.buffer = babble ||= voices(); s.loop = true
+    s.connect(room).connect(out); s.start()
+  }
+  room.gain.setTargetAtTime(v * 1.2, ctx.currentTime, 0.18)
+}
 const tune = (notes, step, vol = 0.09, type = 'square') => notes.forEach((n, i) => n && tone(440 * 2 ** (n / 12), 440 * 2 ** (n / 12), step * 1.7, vol, type, i * step))
+const walkOn = {
+  // Not one note out of place.
+  sinner: [0.09, [3, 3, 0, 3, 7, 0, 3, 0, 10, 10, 0, 10, 15, 0, 15], [-21, 0, -9, 0, -21, 0, -9, 0, -14, 0, -2, 0, -9, 0, -9]],
+  // Turns up behind the beat.
+  kyrgios: [0.105, [0, -2, 1, 0, 0, 3, 0, 1, -2, 0, -5, 0, -2, -9], [-21, 0, 0, -21, 0, -18, 0, -16, 0, -15, -14, 0, -21]],
+  // Palms and heels.
+  alcaraz: [0.075, [7, 8, 10, 8, 7, 5, 7, 0, 8, 7, 5, 4, 5, 4, 2, 0, 7, 0, 7, 7], [-17, 0, 0, -17, 0, 0, -16, 0, 0, -16, 0, 0, -19, 0, -19, 0, -17, 0, -17, -17]],
+  // The bull comes in.
+  nadal: [0.12, [-5, 0, -5, -5, -4, 0, -2, -4, -5, 0, 7, 0], [-29, -29, 0, -29, -28, 0, -28, 0, -29, 0, -17, 0]],
+  // A waltz, with his jacket on.
+  federer: [0.115, [3, 7, 10, 15, 0, 14, 12, 0, 10, 7, 0, 10, 15], [-21, 0, 0, -14, 0, 0, -16, 0, 0, -14, 0, 0, -9]],
+  // Seven beats to the bar. You are already behind.
+  djokovic: [0.085, [-2, 1, 2, 5, 0, 6, 5, 2, 0, 1, -2, 0, 1, 2, -2, 0, -2], [-26, 0, 0, -14, 0, -14, 0, -26, 0, 0, -14, 0, -14, 0, -26, 0, -26]],
+  // Somebody left an accordion in the bar.
+  mannarino: [0.14, [6.8, 0, 10.2, 7, 5.8, 0, 3.2, 0, 2.7, 3, 0, -2.2], [-21, -9.2, -9, -26, -9.2, -9, -19, -9, 0, -21], 'triangle'],
+}
 const sounds = {
-  hit: (q) => {
-    tone(q === 'perfect' ? 330 : 240, 90, 0.07, 0.3, 'triangle')
-    noise(0.05, q === 'soft' ? 0.12 : 0.4, q === 'perfect' ? 2600 : 1700)
-    if (q === 'perfect') tone(1320, 1760, 0.09, 0.07, 'square', 0.02)
+  // Your strings: a serve cracks, a slice hisses, a volley punches, a lob is brushed. Mistimed, you hear the frame.
+  hit: ({ q, kind, volley, fault }) => {
+    if (q === 'soft' || fault) { tone(610, 540, 0.09, 0.13, 'triangle'); tone(233, 190, 0.07, 0.2, 'triangle'); return noise(0.03, 0.2, 900, 1.5) }
+    const p = q === 'perfect'
+    if (kind === 'serve') { tone(p ? 520 : 380, 90, 0.09, 0.36, 'triangle'); noise(0.09, p ? 0.6 : 0.4, p ? 2300 : 1700); noise(0.3, 0.1, 1200, 0.5, 0.03) }
+    else if (kind === 'slice') { tone(300, 170, 0.05, 0.16, 'triangle'); noise(0.22, p ? 0.42 : 0.3, 3600, 0.9) }
+    else if (kind === 'lob') { tone(260, 420, 0.1, 0.2, 'triangle'); noise(0.14, 0.22, 1500, 0.7, 0, 0.03) }
+    else if (volley) { tone(430, 200, 0.035, 0.34, 'triangle'); noise(0.03, 0.45, 2000) }
+    else { tone(p ? 330 : 240, 90, 0.07, 0.3, 'triangle'); noise(0.05, 0.4, p ? 2600 : 1700) }
+    if (p) tone(1320, 1760, 0.09, 0.07, 'square', 0.02)
   },
-  his: () => { tone(200, 80, 0.07, 0.22, 'triangle'); noise(0.045, 0.22, 1300) },
-  net: () => { tone(120, 74, 0.13, 0.34, 'triangle'); noise(0.1, 0.1, 420, 0.6) }, // his strings
-  blast: () => { tone(160, 50, 0.16, 0.4, 'triangle'); noise(0.12, 0.4, 900) },
-  bounce: () => { tone(130, 60, 0.05, 0.2, 'triangle') },
+  // Shut your eyes and you know who is over there. Mannarino's strings are the loosest on tour.
+  his: ({ id, hard, cut }) => {
+    const [f, to, len, crack, n] = { sinner: [460, 110, 0.06, 2500, 0.05], kyrgios: [380, 90, 0.05, 1500, 0.04], alcaraz: [310, 80, 0.09, 1900, 0.07], nadal: [240, 130, 0.11, 2900, 0.15], federer: [620, 300, 0.05, 3200, 0.03], djokovic: [400, 200, 0.05, 1200, 0.05], mannarino: [170, 96, 0.17, 420, 0.1] }[id]
+    if (cut) { tone(f * 0.8, to, 0.05, 0.12, 'triangle'); return noise(0.2, 0.22, 3000, 0.8) }
+    tone(f, to, len * (hard ? 1.7 : 1), hard ? 0.42 : 0.27, 'triangle')
+    noise(n * (hard ? 1.8 : 1), hard ? 0.45 : 0.27, crack)
+  },
+  // Hard courts knock, clay takes the edge off it, grass nearly swallows it. High enough for a phone to play.
+  bounce: (v = 1) => ({
+    hard: () => { tone(560, 250, 0.05, 0.2 * v, 'triangle'); noise(0.025, 0.16 * v, 2100) },
+    clay: () => { tone(360, 150, 0.06, 0.17 * v, 'triangle'); noise(0.1, 0.13 * v, 900, 0.5) },
+    grass: () => { tone(290, 140, 0.05, 0.16 * v, 'triangle'); noise(0.05, 0.09 * v, 600, 0.5) },
+  })[audio.floor](),
   tell: () => { tone(880, 880, 0.05, 0.12); tone(1174, 1174, 0.08, 0.12, 'square', 0.06) },
   fake: () => { tone(1174, 1174, 0.05, 0.13); tone(587, 587, 0.1, 0.13, 'square', 0.06) },
   combo: (n) => { tone(330 * 2 ** ((n * 2) / 12), 330 * 2 ** ((n * 2) / 12), 0.09, 0.13); noise(0.05, 0.35, 2200) },
   smash: () => { tone(220, 40, 0.3, 0.5, 'triangle'); noise(0.22, 0.6, 1500); tone(1760, 2640, 0.14, 0.08, 'square', 0.03) },
   dive: () => { noise(0.32, 0.3, 600, 0.6); tone(300, 90, 0.2, 0.2, 'triangle') },
-  squeak: (n = 1) => { tone(1500 * n, 2300 * n, 0.07, 0.035, 'sawtooth'); tone(2100 * n, 1300 * n, 0.13, 0.03, 'sawtooth', 0.06); noise(0.24, 0.12, 2600, 1.4) },
+  squeak: (n = 1) => {
+    if (audio.floor === 'clay') { noise(0.42, 0.3 * n, 1500, 0.4, 0, 0.1); return noise(0.3, 0.2 * n, 520, 0.6) }
+    if (audio.floor === 'grass') return noise(0.3, 0.2 * n, 850, 0.5, 0, 0.06)
+    tone(1500 * n, 2300 * n, 0.07, 0.035, 'sawtooth'); tone(2100 * n, 1300 * n, 0.13, 0.03, 'sawtooth', 0.06); noise(0.24, 0.12, 2600, 1.4)
+  },
   tween: () => tune([10, 15, 19, 22], 0.055, 0.12),
   text: () => { tone(988, 988, 0.05, 0.1, 'triangle'); tone(1318, 1318, 0.09, 0.1, 'triangle', 0.07) },
   fire: () => { tune([-2, 3, 7, 10, 15, 19], 0.045, 0.13); noise(0.7, 0.35, 800, 0.5, 0, 0.12) },
   counter: () => tune([3, 7, 10, 15], 0.05, 0.12),
-  win: () => { tune([3, 7, 10], 0.08); noise(1.3, 0.2, 1100, 0.5, 0, 0.15) },
-  lose: () => { tune([3, 0, -4], 0.12, 0.08); noise(0.8, 0.08, 500, 0.5, 0, 0.2) },
-  game: () => { tune([3, 3, 3, 7, 0, 5, 7, 0, 10, 0, 15], 0.09, 0.12); noise(2.4, 0.26, 1100, 0.5, 0, 0.3) },
+  // big: 0 for a quick point, 1 for one they will talk about on the train.
+  win: (big = 0.3) => { tune([3, 7, 10], 0.08); clap(big); if (big > 0.6) noise(1.5, 0.3 * big, 1100, 0.5, 0, 0.2) },
+  lose: (big = 0) => { tune([3, 0, -4], 0.12, 0.08); ooh(big); if (big > 0.5) clap(big * 0.5) },
+  heart: () => { for (const [w, v] of [[0, 0.42], [0.17, 0.3]]) { tone(240, 88, 0.12, v, 'triangle', w); noise(0.05, v * 0.4, 420, 0.8, w) } },
+  gasp: () => ooh(0.8, true),
+  game: () => { tune([3, 3, 3, 7, 0, 5, 7, 0, 10, 0, 15], 0.09, 0.12); noise(2.4, 0.26, 1100, 0.5, 0, 0.3); clap(1) },
   out: () => tune([3, 2, 1, 0, -3, 0, -9], 0.14, 0.1, 'triangle'),
-  versus: () => { tune([-9, -9, 3, -9, -9, 1, -9, -2, -9, 0, 3, 7], 0.085, 0.11); tune([-21, 0, -21, 0, -21, 0, -26, 0, -24, 0, -21], 0.085, 0.2, 'triangle') },
+  // Two seconds of walk-on music each. A zero is a rest.
+  versus: (id) => { const [step, lead, bass, voice] = walkOn[id]; tune(lead, step, voice ? 0.2 : 0.1, voice); tune(bass, step, 0.22, 'triangle') },
   slide: () => noise(0.25, 0.25, 700, 0.6, 0, 0.12),
   pick: () => { tone(660, 660, 0.04, 0.09); tone(990, 990, 0.07, 0.09, 'square', 0.04) },
   move: () => tone(520, 520, 0.03, 0.07),
@@ -919,7 +1027,7 @@ function play(name, arg) {
   sounds[name]?.(arg)
 }
 
-M.audio={audio,wake,play}}
+M.audio={audio,wake,stands,play}}
 {// The commentary booth. One audio file, one table of where each line sits in it.
 // The words live in art/voice/script.json and art/voice/make.py records them.
 // If the file is missing, or this is a single-file copy, every call does nothing.
@@ -2254,6 +2362,31 @@ const wide = (up, low, hit, t) => {
   return p
 }
 const q = poses
+// How each of them wins a point. The last row is where he stays, still breathing.
+const cheers = {
+  // A hand on his heart, then both arms out to the crowd: this side, that side, everybody.
+  djokovic: play([
+    [0, {}], [0.12, { two: 0, fist: 0, by: 0, hy: 2.4, rx: 6.6, ry: 7, ra: 58, rl: 1, ox: 0.6, oy: 3, nod: 6, mood: 2, fl: -5.4, fr: 5.4 }], [0.26, { hy: 1.6, oy: 2.6, ox: 0.4 }], [0.42, { hy: 0.2, ln: -1, ox: -11, oy: 0.6, rx: 7.6, ry: 5, nod: -7, tw: -0.3 }], [0.54, { ox: -10.6, oy: 1 }],
+    [0.68, { hy: 1.8, ln: 0, tw: 0, ox: 0.4, oy: 2.8, nod: 4 }], [0.84, { hy: 0.2, ln: 1, ox: -8.8, oy: -5, rx: 9.6, ry: -4, ra: -50, nod: 6, tw: 0.2 }], [0.96, { ry: -3.6 }], [1.1, { hy: 1.8, ln: 0, tw: 0, ox: 0.4, oy: 2.8, rx: 7, ry: 5, ra: 30, nod: 0 }], [1.28, { hy: -0.2, ox: -9.4, oy: -5.6, rx: 9.4, ry: -5.4, ra: -58, nod: -6 }],
+  ]),
+}
+// Vamos: down into his knees, then the knee and the fist come up together, and the fist keeps going.
+cheers.nadal = play([
+  [0, {}], [0.12, { two: 0, fist: 1, hy: 5.4, rx: 7, ry: 6.4, ra: 50, rl: 1, ox: -5.6, oy: 8, nod: 7, mood: 2, fl: -6.6, fr: 6.6 }], [0.26, { hy: -0.4, hop: 1.4, ln: -1.2, ox: -4.8, oy: -5.4, ll: 6.4, fl: -3.4, nod: -10, rx: 7.6, ry: 5 }], [0.38, { hop: 0.6, oy: -4.6 }],
+  [0.5, { hy: 4.8, hop: 0, ln: 0.4, ll: 0, fl: -6.8, ox: -6, oy: 5, nod: 6 }], [0.6, { hy: 2.6, ox: -5, oy: -3, nod: -5 }], [0.71, { hy: 4.6, ox: -6, oy: 4.4, nod: 5 }], [0.81, { hy: 2.6, ox: -5, oy: -3.2, nod: -5 }], [0.92, { hy: 4.4, ox: -6, oy: 4, nod: 5 }], [1.04, { hy: 2.4, ox: -5, oy: -3.6, nod: -7 }],
+])
+// Off the ground swinging a fist, lands wide, and a finger goes to his ear for the noise.
+cheers.alcaraz = play([
+  [0, {}], [0.11, { two: 0, fist: 1, hy: 5.6, rx: 7, ry: 6, ra: 46, rl: 1, ox: -7.6, oy: 7.6, nod: 6, mood: 2, fl: -6, fr: 6 }], [0.24, { hy: 0, hop: 5.4, ox: -7.4, oy: -8.4, ll: 5.4, lr: 2, fl: -4.6, fr: 5, nod: -9, tw: 0.25 }], [0.33, { hop: 7, ll: 6, lr: 4.4 }], [0.43, { hop: 3.4, ll: 1.6, lr: 1, oy: -5 }],
+  [0.51, { hop: 0, hy: 5.6, ll: 0, lr: 0, fl: -8, fr: 8, ox: -7, oy: 4.4, tw: 0, nod: 5 }], [0.68, { by: 1, fist: 0, hy: 2, ox: -7.2, oy: -7.2, ln: -0.9, fl: -6.6, fr: 6.6, nod: -9 }], [0.86, { ox: -7.6, oy: -7.8, hy: 2.6, nod: -11 }], [1.04, { ox: -7.2, oy: -7.2, hy: 1.8, nod: -8 }], [1.22, { ox: -7.6, oy: -7.8, hy: 2.4, nod: -11 }],
+])
+const cheering = (who, t) => {
+  const own = cheers[who.bh]
+  if (!own) return flow(moves.cheer, t < 2.9 ? t : 0.5 + ((t - 0.5) % 2.4))
+  const k = Math.max(0, Math.min(1, (t - own.end) / 0.4)), p = { ...flow(own, t > own.end + 1.4 ? (t - own.end - 1.4) % (own.end + 1.4) : t) }
+  p.hy += Math.sin(t * 4) * 0.4 * k
+  return p
+}
 // How each of them waits for your ball.
 const waits = {
   // Low and wide, rocking from one foot to the other.
@@ -2313,7 +2446,7 @@ function poseAt(who, act, t, side = 1, time = 0) {
     case 'smash': { const p = { ...flow(film.serve.after, t * 0.94) }, l = flow(moves.scissor, t); for (const c of kick) p[c] = l[c]; return back2(ready, p, t, 0.4, 0.6) }
     case 'dive': return fh ? flow(moves.dive, t) : flow(moves.diveBack, t)
     case 'tween': return flow(moves.tween, t)
-    case 'cheer': return flow(moves.cheer, t < 2.9 ? t : 0.5 + ((t - 0.5) % 2.4))
+    case 'cheer': return cheering(who, t)
     case 'slump': { const p = { ...flow(moves.slump, t) }, k = Math.min(1, Math.max(0, t - 0.9)); p.nod += Math.sin(t * 2.6) * 5 * k; p.hy += Math.sin(t * 3.4) * 0.45 * k; p.ra += Math.sin(t * 2.1) * 5 * k; p.ry += Math.sin(t * 3.4) * 0.3 * k; return p }
     case 'fall': return flow(moves.fall, t)
   }
@@ -2460,6 +2593,8 @@ function carry(key, act, t, p, time, x) {
   c.p = p; c.time = time; c.x = x
   return p
 }
+// How high off the ground he is and how far along it he lies, for the shadow.
+function above(id, near) { const c = seen[id + near + 0], p = c?.p; return p ? { up: Math.max(0, Math.min(1, (p.rot ? 0 : p.hop + (c.hop || 0)) / 12)), flat: Math.sin(Math.min(90, Math.abs(p.rot)) * D), x: p.ux * (c.m || 1) } : { up: 0, flat: 0, x: 0 } }
 const facing = (who, near, mirror) => mirror || (near ? 1 : -1) * (who.lefty ? -1 : 1)
 // Where the middle of the strings is when he hits it his own way, from his feet. The court uses it to stand him the right distance off.
 function sweetSpot(id, act, side, near) {
@@ -2481,6 +2616,7 @@ function person(g, id, act, t, x, y, { near = false, side = 1, time = 0, scale =
   if (skinned(id) && g.canvas.den === 2 && near === (id === 'you')) {
     const on = aim ? onBall(aim.e) : 0
     if (aim && (on > 0 || (aim.e < 0 && t < 0.3) || act === 'leap' || act === 'duck')) { p.aim = { w: on }; p.fix = strike({ base: poseAt(who, aim.act, 0, aim.side * m), x: (aim.x / scale) * 2, y: (aim.y / scale) * 2 }, S, m) }
+    Object.assign(seen[id + near + size], { hop: p.fix ? p.fix.hop * on : 0, m })
     const c = pose(id, p, { near, S, m, time, trail: sweep(who, act, t, side * m, S, m, near, true, p.fix) }), k = scale / 2
     if (flash) frame.tint(flash, solid)
     g.imageSmoothingEnabled = false
@@ -2510,7 +2646,7 @@ function bust(g, id, x, y, w, h, mood = 0) {
   g.drawImage(cv, CX - (w >> 1), CY - 8, w, h, x, y, w, h)
 }
 
-M.people={people,known,seed,poseAt,running,shuffle,sweetSpot,person,bust}}
+M.people={people,known,seed,poseAt,running,shuffle,above,sweetSpot,person,bust}}
 {// Everybody at the court who is not playing: spectators, ball kids, line judges, the umpire.
 // Two picture pixels to one court pixel, like the players. Light comes from the top left.
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
@@ -2758,7 +2894,7 @@ const { foes }=M.foes;
 const { FAR, NET, SIDE, BOX, GOOD, at }=M.sim;
 const { editions, finish }=M.editions;
 const { bits }=M.type;
-const { person, bust, sweetSpot }=M.people;
+const { person, bust, sweetSpot, above }=M.people;
 const { dress, felt, moods, rackets }=M.skin;
 const { fan, seat, kid, judge, umpire, bench }=M.crowd;
 const { places, paint, alive }=M.places;
@@ -3201,10 +3337,12 @@ class Screen {
       if (w > 0) { s.x += Math.max(-24, Math.min(24, c.x - s.x + (glide ? s.x - this.pt(p.x, p.z).x : 0) - sweetSpot(id, hit.act, side, near).x)) * w * w * (3 - 2 * w); aim = { ...hit, side, x: c.x - s.x, y: c.y - s.y } }
     }
     if (this.ed.look?.blocks) { this.g.fillStyle = '#fff'; return this.g.fillRect(Math.round(s.x) - 11, Math.round(s.y) - 6, 22, 5) }
-    this.oval(s.x, s.y, near ? 13 : 10, 3, '#081440b8')
     const free = act === 'ready' || act.endsWith('load'), b = m.ball
     // Both of them bounce on their toes as the other one strikes.
     const split = m.phase === 'live' && free && !p.moving && b && b.t < 0.18 && (b.by === 'foe') === near ? Math.sin((b.t / 0.18) * 3.14) * 4 : 0
+    // The shadow stays on the court when he leaves it: smaller and paler the higher he is, longer when he is flat out.
+    const { up, flat, x: along } = above(id, near), lift = Math.min(1, up + split / 12)
+    this.oval(s.x + along * (near ? 1.28 : 1), s.y, Math.round((near ? 13 : 10) * (1 - lift * 0.45) + flat * 6), lift > 0.5 ? 2 : 3, '#081440' + Math.round(184 - lift * 84).toString(16))
     const at = person(this.g, id, act, since, s.x, s.y - split, { near, side: p.side, time: m.time, look: b ? Math.sign(Math.round((this.pt(b.x, b.z).x - s.x) / 24)) : 0, beat: free && p.moving ? m.time * 2.7 : null, way: Math.sign(p.vx) || 1, easy: act === 'ready' && b?.by === (near ? 'me' : 'foe'), face: near && (act === 'tween' || act === 'duck' || (act === 'ready' && b?.over && b.by === 'foe' && b.t > 0.5 && !b.gone)), aim })
     if (near) this.mine = at; else this.his = at
     if (!near && m.phase === 'live') {
@@ -3443,7 +3581,7 @@ const { person, bust, people }=M.people;
 const { editions, pickEdition, tour }=M.editions;
 const { booth }=M.announcer;
 const { feel }=M.feel;
-const { audio, wake, play:sound }=M.audio;
+const { audio, wake, stands, play:sound }=M.audio;
 
 const { looks, style, skinned }=M.skin;
 
@@ -3453,6 +3591,8 @@ s.fine = true
 const probe = document.getElementById('safe')
 const coarse = matchMedia('(pointer: coarse)')
 let touch = coarse.matches
+// Somebody whose phone is set to move less gets no shaking, spinning, flashing or falling.
+const calm = matchMedia('(prefers-reduced-motion: reduce)')
 const params = new URLSearchParams(location.search)
 let ed = s.ed = pickEdition(params.get('v'))
 // Inside someone else's frame, downloads and new windows are refused, so those rows go.
@@ -3465,7 +3605,7 @@ const shop = () => open(SHOP, host ? '_top' : '_blank', host ? '' : 'noopener')
 const here = () => (host ? parent.location : location).href.split(/[?#]/)[0]
 
 // ---------- what this browser remembers ----------
-const blank = () => ({ round: 0, won: 0, lost: 0, tips: {}, taught: {}, best: null, titles: 0, sound: true, manual: false })
+const blank = () => ({ round: 0, won: 0, lost: 0, fell: 0, tips: {}, taught: {}, best: null, titles: 0, sound: true, manual: false })
 let save
 function recall() {
   save = blank()
@@ -3506,6 +3646,7 @@ function go(next, items = null) {
   at = now
   menu = items
   pick = 0
+  if (next !== 'play') stands(0)
   if (items) say(items.map((i) => i[0]).join(', '))
   tellApp()
 }
@@ -3522,6 +3663,7 @@ function begin() {
   fx.words = []
   fx.rings = []
   bank = 0
+  audio.floor = ed.look?.clay ? 'clay' : ed.id === 'grass' ? 'grass' : 'hard'
   go('play')
   say(`You against ${m.foeInfo.name}. ${m.serving ? 'You serve.' : 'He serves.'}`)
 }
@@ -3540,7 +3682,7 @@ function heard(name, d) {
     if (d.who === 'me') tale.shot = d.kind === 'serve' ? '' : { smash: 'SMASHED IT', dive: 'DIVING', tween: 'BY A TWEENER' }[d.trick] || shotName(d)
     if (d.kind === 'serve') tale[d.who === 'me' ? 'mine' : 'his'] = mph(m.ball)
     if (d.who === 'me') {
-      sound(d.trick === 'smash' ? 'smash' : d.trick === 'dive' ? 'dive' : 'hit', d.q)
+      sound(d.trick === 'smash' ? 'smash' : d.trick === 'dive' ? 'dive' : 'hit', d)
       if (d.trick === 'tween') sound('tween')
       const p = s.pt(m.ball.x, m.ball.z, m.ball.h + (d.kind === 'serve' ? LIFT : 0)), y = s.pt(m.me.x, m.me.z).y, taught = save.taught
       if (d.trick) {
@@ -3548,6 +3690,7 @@ function heard(name, d) {
         s.crowd = Math.max(s.crowd, 0.7)
         fx.burst(p.x, p.y, 20, ['#ffffff', ink.gold, ink.red], 130); fx.ring(p.x, p.y, ink.gold, 46)
         fx.say({ smash: 'SMASH', dive: 'DIVE', tween: 'TWEENER' }[d.trick], p.x, y - 62, ink.gold, 0.8)
+        if (d.trick !== 'smash') sound('gasp')
         talk(d.trick, { chance: 0.7 })
       } else if (d.q === 'perfect') {
         s.shake = 4
@@ -3569,7 +3712,7 @@ function heard(name, d) {
     } else {
       const id = m.foeInfo.id
       if (m.ball.kind === 'serve') { const q = over(m.foe, 0); fx.say(mph(m.ball) + ' MPH', q.x, q.y + 6, '#fff', 0.8) }
-      sound(id === 'mannarino' ? 'net' : d.hard ? 'blast' : 'his')
+      sound('his', { id, hard: d.kind === 'serve' || d.hard, cut: ['slice', 'drop', 'rush'].includes(d.move) })
       if (d.hard) s.shake = 3
       // The shot he is famous for gets its name called, once a match.
       const known = d.fault ? null : { nadal: { heavy: 'LASSO' }, federer: { rush: 'SNEAK ATTACK' }, alcaraz: { drop: 'DROP SHOT' }, kyrgios: { drop: 'UNDERARM' }, djokovic: { wide: 'THE SPLITS' }, mannarino: { junk: 'BUNT' } }[id]?.[d.move]
@@ -3607,7 +3750,7 @@ function heard(name, d) {
   else if (name === 'cord') { const q = s.pt(m.ball.x, NET, 6), p = over(d.who === 'me' ? m.me : m.foe, d.who === 'me' ? 0 : 13); sound('net'); s.crowd = Math.max(s.crowd, 0.5); fx.burst(q.x, q.y, 6, ['#ffffff'], 40); fx.say('SORRY', p.x, p.y + (d.who === 'me' ? 6 : 0), '#fff', 1) }
   else if (name === 'fault') { const q = s.pt(0, NET, 5); sound('net'); fx.say('FAULT', q.x, q.y, ink.red, 0.9, 2) }
   else if (name === 'point') {
-    sound(d.won ? 'win' : 'lose')
+    sound(d.won ? 'win' : 'lose', Math.min(1, (d.trick ? 0.45 : 0.1) + d.shots * 0.045 + save.round * 0.05))
     if (d.won) { save.won++; s.crowd = 1.4 } else save.lost++
     tale.why = d.why
     tale.hole = Math.max(tale.hole, m.him - m.you)
@@ -3639,12 +3782,14 @@ function finish(won) {
     save.round++
     sound('game')
   } else {
+    save.fell++ // matches lost on the way
     save.tips[m.foeInfo.id] = (+save.tips[m.foeInfo.id] || 0) + 1
     sound('out')
   }
   if (won && save.round === 7) {
     save.titles = (save.titles || 0) + 1
-    const run = [save.won, save.lost]
+    const run = [save.won, save.lost, save.fell]
+    save.shirt = { won: run[0], lost: run[1], fell: run[2] }
     if (!save.best || run[1] < save.best[1]) save.best = run
   }
   keep()
@@ -3653,15 +3798,24 @@ function finish(won) {
 }
 let onFire = -9, fresh = false
 function forward() {
-  if (save.round === 6 && story < 1) { story = 1; sound('spin'); return go('paper', [['TO THE FINAL', () => versus(true)]]) }
+  if (save.round === 6 && story < 1) { story = 1; sound('spin'); return go('paper', [['TO THE FINAL', () => versus()]]) }
   if (save.round >= 7) { sound('game'); booth.call('champion', { force: true }); return go('champ', champ()) }
   versus(true)
 }
 function champ() {
-  return [...(framed ? [] : [['SHOP THE SHIRTS', shop]]), ['SHARE', () => feel.share(el, 'TENNIS T-SHIRTS OPEN', here())], ['PLAY AGAIN', restart]]
+  return [...(framed ? [] : [['SHOP THE SHIRTS', shop]]), ['SHARE', () => feel.share(postcard(), `${boast()}. AND ALL I GOT WAS THIS TENNIS T-SHIRT`, here())], ['PLAY AGAIN', restart]]
+}
+// The last one you won, whatever you are in the middle of now.
+let worn = null
+const mine = () => worn || save
+function wear() {
+  worn = save.shirt
+  sound('slide')
+  go('champ', [...champ().slice(0, -1), ['BACK', title]])
+  at = now - 4.4
 }
 function restart() {
-  Object.assign(save, { round: 0, won: 0, lost: 0 })
+  Object.assign(save, { round: 0, won: 0, lost: 0, fell: 0 })
   story = 0
   keep()
   versus(true)
@@ -3672,15 +3826,33 @@ function versus(reveal = false) {
   fresh = reveal
   const id = foes[save.round].id
   save.seen = { ...save.seen, [id]: (save.seen?.[id] ?? -1) + 1 }
-  sound('versus')
+  sound('versus', ed.all || id)
   go('versus')
   booth.call('intro', { player: id, force: true })
 }
+// PLAY hits the ball on the title straight at you. It fills the glass, then drops away.
+let served = null
+function serve(next) {
+  const shot = Object.assign(document.createElement('canvas'), { width: el.width, height: el.height })
+  shot.getContext('2d').drawImage(el, 0, 0)
+  next()
+  if (!calm.matches) { served = { at: now, shot, w: s.w }; at = now + 0.22 }
+  sound('hit', { q: 'perfect', kind: 'serve' })
+}
+function flying() {
+  const g = s.g, t = now - served.at, b = art.ball, [x, y] = views.spot
+  if (t > 0.5 || served.w !== s.w) return (served = null)
+  g.imageSmoothingEnabled = false
+  if (t < 0.22) g.drawImage(served.shot, 0, 0, s.w, s.h)
+  const u = Math.min(1, t / 0.22), k = 1 + u * u * u * (Math.hypot(s.w, s.h) / b.width + 0.6), fall = Math.max(0, t - 0.24) / 0.26, size = b.width * k
+  g.drawImage(b, Math.round(x + (s.w / 2 - x) * u - size / 2), Math.round(y + (s.h / 2 - y) * u - size / 2 + fall * fall * (s.h / 2 + size / 2)), size, size)
+}
 function title() {
   booth.stop()
+  worn = null
   if (shut()) return go('title', [[`WIN ${tour[tour.indexOf(ed) - 1].name}`, () => turn(-1)], [ed.name, () => turn(1)]])
-  const list = save.round > 0 && save.round < 7 ? [['CONTINUE', () => versus()], ['NEW DRAW', restart]] : [['PLAY', save.round >= 7 ? restart : () => versus(true)]]
-  go('title', [...list, ...(framed ? [] : [['SHOP', shop]]), [ed.name, () => turn(1)]])
+  const list = save.round > 0 && save.round < 7 ? [['CONTINUE', () => serve(versus)], ['NEW DRAW', () => serve(restart)]] : [['PLAY', () => serve(save.round >= 7 ? restart : () => versus(true))]]
+  go('title', [...list, ...(save.shirt ? [['MY SHIRT', wear]] : []), ...(framed ? [] : [['SHOP', shop]]), [ed.name, () => turn(1)]])
 }
 // The look can be changed while paused.
 function restyle() { const k = Object.keys(looks); save.face = style.look = k[(k.indexOf(style.look) + 1) % k.length]; keep() }
@@ -3732,6 +3904,8 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyM') return mute()
   if (d) held.add(d)
   if (menu) {
+    // Any arrow wakes the title up.
+    if (demo && mode === 'title' && d) { at = now - 2; demo = null; return }
     if (mode === 'title' && (d === 'l' || d === 'r')) return turn(d === 'r' ? 1 : -1)
     if (d === 'u' || d === 'l') { pick = (pick + menu.length - 1) % menu.length; sound('move') }
     if (d === 'd' || d === 'r') { pick = (pick + 1) % menu.length; sound('move') }
@@ -3759,7 +3933,7 @@ el.addEventListener('pointerdown', (e) => {
   const [x, y] = spot(e)
   if (menu) {
     const i = rows.findIndex((r) => y >= r.y - 6 && y < r.y + 14)
-    if (i >= 0) { pick = i; finger = { id: e.pointerId, menu: i }; if (mode === 'title' && i === menu.length - 1 && x < s.w * (s.tall ? 0.5 : 0.68)) finger.back = true }
+    if (i >= 0) { pick = i; finger = { id: e.pointerId, menu: i }; if (mode === 'title' && rows.length > 1 && i === menu.length - 1 && x < s.w * (s.tall ? 0.5 : 0.68)) finger.back = true }
     else if (mode === 'paper' || (mode === 'title' && y < rows[0]?.y)) finger = { id: e.pointerId, menu: 0 }
     return
   }
@@ -3850,11 +4024,13 @@ function faces() {
 }
 let shade = null
 // x is the middle of him, y is where his shoulders stop. dark: only the shape.
-function portrait(g, id, mood, x, y, k = 1, dark = null) {
+function portrait(g, id, mood, x, y, k = 1, dark = null, more = 0) {
   if (!faces()) return
   const r = order.indexOf(id), w = FW * k, h = FH * k
   g.imageSmoothingEnabled = false
-  if (!dark) return g.drawImage(sheet, mood * FW, r * FH, FW, FH, Math.round(x - w / 2), Math.round(y - h), w, h)
+  // Off the ground, his shirt goes on down to the floor.
+  const put = (from, u, v) => { g.drawImage(from, u, v, FW, FH, Math.round(x - w / 2), Math.round(y - h), w, h); if (more > 0) g.drawImage(from, u, v + FH - 1, FW, 1, Math.round(x - w / 2), Math.round(y), w, more) }
+  if (!dark) return put(sheet, mood * FW, r * FH)
   shade ||= Object.assign(document.createElement('canvas'), { width: FW, height: FH })
   const c = shade.getContext('2d')
   c.globalCompositeOperation = 'copy'
@@ -3862,43 +4038,223 @@ function portrait(g, id, mood, x, y, k = 1, dark = null) {
   c.globalCompositeOperation = 'source-in'
   c.fillStyle = dark
   c.fillRect(0, 0, FW, FH)
-  g.drawImage(shade, Math.round(x - w / 2), Math.round(y - h), w, h)
+  put(shade, 0, 0)
 }
 const biggest = (t, room, top = 2) => { let k = top; while (k > 1 && wide(t) * k > room) k--; return k }
+// ---------- one gag each ----------
+// Something happens beside his photo and you get it without reading. b is the room there is for it:
+// its middle, its top, its width and height, and where the photo ends. t is seconds since the lights.
+const gags = {}
+let cue = -1
+// Once per moment: a sound, and a shake if it lands hard.
+const at1 = (n, name, arg, shake = 0) => { if (cue < n) { cue = n; sound(name, arg); if (shake) s.shake = shake } }
+const word = (l, x, y, w) => { const k = wide(l) * 2 <= w - 8 ? 2 : s.den === 2 && wide(l) * 1.5 <= w - 6 ? 1.5 : 1; text(s.g, l, x, y, ink.ball, { align: 0.5, scale: k, edge: ink.dark }) }
+const box = (c, x, y, w, h) => { s.g.fillStyle = c; s.g.fillRect(x, y, w, h) }
+// 1. KYRGIOS: what he is looking at out of the corner of his eye is the umpire's hat.
+gags.kyrgios = (t, b) => {
+  const come = (1 - mix(t / 0.45)) * 70, X = Math.round(s.tall ? s.w - 19 + come : s.w * 0.27 + 96), top = Math.round(b.face - (s.tall ? 72 : 62) + (s.tall ? 0 : come * 1.6)), hop = t > 0.95 ? Math.abs(Math.sin((t - 0.95) * 9)) * 7 * Math.max(0, 1 - (t - 0.95) / 0.9) : 0
+  if (t > 0.1) at1(1, 'slide')
+  const low = b.floor - top
+  for (const q of [-9, 7]) { box(ink.dark, X + q - 1, top + 34, 4, low - 34); box('#f4f6fb', X + q, top + 34, 2, low - 34) }
+  for (let y = top + 42; y < b.floor - 2; y += 9) box('#c9d2e0', X - 7, y, 14, 2)
+  box(ink.dark, X - 12, top + 31, 24, 5); box('#f4f6fb', X - 11, top + 32, 22, 3)
+  box(ink.dark, X - 8, top + 15, 16, 17); box('#2b3f7a', X - 7, top + 16, 14, 15); box('#ffffff', X - 1, top + 16, 2, 7); box('#d9a066', X - 7, top + 27, 3, 3); box('#d9a066', X + 4, top + 27, 3, 3)
+  box(ink.dark, X - 6, top + 4, 12, 12); box('#e8b27c', X - 5, top + 5, 10, 10); box(ink.dark, X - 3, top + 8, 2, 2); box(ink.dark, X + 1, top + 8, 2, 2); box('#8a4b32', X - 2, top + 12, 4, 1)
+  const h = top - Math.round(hop * 2) / 2
+  box(ink.dark, X - 16, h + 2, 32, 5); box('#f3e3b0', X - 15, h + 3, 30, 3); box(ink.dark, X - 9, h - 8, 18, 11); box('#f3e3b0', X - 8, h - 7, 16, 10); box('#c8332b', X - 8, h, 16, 3)
+  if (t > 0.95) { at1(2, 'gasp'); word('NICE HAT', b.x, s.tall ? b.y + b.h / 2 - 12 : b.y + 4, b.w) }
+}
+// 2. ALCARAZ: two stamps in the same week.
+gags.alcaraz = (t, b) => {
+  const g = s.g, W = 146, H = 68, x = Math.round(b.x - W / 2), y = Math.round(b.y + (b.h - H) / 2 + (1 - mix(t / 0.25)) * 90)
+  box(ink.dark, x - 1, y - 1, W + 2, H + 2); box('#f6efdc', x, y, W, H); box('#ef5a8c', x, y, W, 7)
+  for (let k = 11; k < H - 3; k += 5) box('#c9bfa6', x + 112, y + k, 1, 3)
+  for (let k = 0; k < 24; k++) if ((k * 7) % 5 < 3) box('#2b2b33', x + 118 + k, y + 12, 1, 16)
+  for (let k = 0; k < 3; k++) box('#d8ceb4', x + 8, y + H - 8 - k * 5, 30 - k * 9, 1)
+  const stamp = (l, c, px, py, k, from, n) => {
+    if (t < from) return
+    const v = Math.min(1, (t - from) / 0.09), big = v < 1 && !calm.matches ? k * (1.3 - v * 0.3) : k, w = wide(l) * big + 10, h = 8 * big + 8, lean = 0.09, X = px - w / 2, Y = py - h / 2
+    if (v >= 1) at1(n, 'smash', null, 7)
+    g.fillStyle = c
+    for (let i = 0; i < w; i++) { const d = Math.round((w / 2 - i) * lean * 2) / 2; g.fillRect(X + i, Y + d, 1, i < 2 || i > w - 3 ? h : 2); g.fillRect(X + i, Y + d + h - 2, 1, 2) }
+    ;[...l].forEach((ch, i) => text(g, ch, X + 5 + i * 8 * big, Y + 4 + (w / 2 - 5 - i * 8 * big) * lean, c, { scale: big }))
+  }
+  stamp('IBIZA', '#e0357a', x + 54, y + 25, 2, 0.45, 1)
+  stamp('WIMBLEDON', '#1f7a45', x + 84, y + 49, 1.5, 1.15, 2)
+}
+// 3. NADAL: the bottles are not right yet.
+gags.nadal = (t, b) => {
+  const spots = [[0, 7], [0.45, -4], [0.8, 2], [1.1, -1], [1.4, 0]], i = spots.findLastIndex(([k]) => t >= k), off = i < 0 ? 7 : spots[i][1], right = off === 0 && t > 1.4, base = b.y + 58
+  if (i > 0) at1(i, 'move')
+  box('#ffffff', b.x - 58, base, 116, 2)
+  for (const [q, d] of [[-24, 0], [24, off]]) {
+    const X = Math.round(b.x + q), Y = base - 48
+    box(right || !d ? ink.ball : ink.red, X - 9, base + 3, 18, 2) // where it belongs
+    const x = X + d
+    box(ink.dark, x - 8, Y + 7, 16, 41); box(ink.dark, x - 5, Y - 1, 10, 10)
+    box('#2f62c0', x - 4, Y, 8, 5); box('#d9f1ff', x - 3, Y + 5, 6, 3); box('#9fd8f7', x - 7, Y + 8, 14, 39); box('#e6f7ff', x - 5, Y + 10, 2, 35); box('#ffffff', x - 7, Y + 19, 14, 14); box('#f27a1a', x - 7, Y + 23, 14, 6); box('#ffffff', x - 1, Y + 23, 2, 6)
+  }
+  if (t > 1.65) { at1(9, 'tell'); word('NOW WE PLAY', b.x, base + 13, b.w) }
+}
+// 4. FEDERER: his prize walks in.
+const COW = [
+  '..H..H........................',
+  '..HHHH........................',
+  '.NNWNNN.......................',
+  'NNNWNNNNN.....................',
+  '.NEWNENNNNNNWWWWNNNNNWWWWNN...',
+  '..NWNN.NNNNNNWWWWNNNNNWWWNNNT.',
+  '..WWWW.NNNNNNWWWWNNNNNNWWNNN.T',
+  '..PPPP.WNNNNWWWWWNNNNNNWWWNN.T',
+  '..PPPP.WWNNWWWWWWWNNNNWWWWNN.T',
+  '.......WWWWWWWWWWWWNNWWWWWNN.T',
+  '.......BBWWWWWWWWWWWWWWWWNNN.T',
+  '.......BBWWWWWWWWWWWWWWWWNNNTT',
+  '........WWWWWWWWWWWWWWWWWNNN..',
+]
+gags.federer = (t, b) => {
+  const k = 2, walk = Math.min(1, t / 1.15), pair = b.w > 150, X = Math.round(b.x - 72 + (1 - walk) * (b.w * 0.5 + 100)), base = b.y + Math.min(b.h - 14, 74), step = walk < 1 ? Math.floor(t * 9) % 2 : 0, Y = base - 40 - (step ? 1 : 0)
+  const g = s.g, tone = { H: '#e9dcb6', N: '#a8582c', W: '#fbf6ea', P: '#f0a9a0', E: '#17171b', T: '#7a3d1d', B: ink.gold }
+  if (walk < 1) at1(Math.floor(t * 4.5), 'bounce', 0.6)
+  g.save(); g.beginPath(); g.rect(s.tall ? 0 : b.x - b.w / 2, 0, s.w, s.h); g.clip()
+  box('#58b84e', b.x - b.w / 2 + 4, base, b.w - 8, 3)
+  for (const [i, a] of [[8, 0], [11, 1], [22, 1], [25, 0]]) { const d = walk < 1 ? (a === step ? -2 : 2) : 0; box('#fbf6ea', X + i * k + d, Y + 26, 5, base - Y - 28); box('#4a2a18', X + i * k + d, base - 3, 5, 3) }
+  COW.forEach((r, j) => [...r].forEach((c, i) => { if (tone[c]) box(tone[c], X + i * k, Y + j * k, k, k) }))
+  // First prize, pinned on.
+  const rx = X + 33, ry = Y + 14
+  box('#1d4fb8', rx - 5, ry + 5, 4, 12); box('#1d4fb8', rx + 1, ry + 5, 4, 12); s.disc(rx, ry, 8, '#1d4fb8'); s.disc(rx, ry, 5, ink.gold); box(ink.dark, rx - 1, ry - 3, 2, 6); box(ink.dark, rx - 2, ry - 2, 1, 1); box(ink.dark, rx - 2, ry + 3, 4, 1)
+  g.restore()
+  if (t > 1.35) { at1(20, 'tween'); text(g, 'FIRST', b.x + 34, base - 40, ink.ball, { align: 0.5, scale: pair ? 1.5 : 1, edge: ink.dark }); text(g, 'PRIZE', b.x + 34, base - 22, ink.ball, { align: 0.5, scale: pair ? 1.5 : 1, edge: ink.dark }) }
+}
+// 5. DJOKOVIC: he is still bouncing it.
+gags.djokovic = (t, b) => {
+  const u = Math.min(1, t / 1.6), n = 1 + Math.floor(37 * u ** 1.7), base = b.y + 66, size = 30, hop = calm.matches ? 0 : Math.abs(Math.sin(t * (9 + 5 * u))) * 32
+  at1(n, 'bounce', 0.7)
+  s.oval(b.x - 40, base, 13 - hop * 0.12, 2, '#00000070')
+  s.g.imageSmoothingEnabled = true; s.g.drawImage(art.ball, b.x - 40 - size / 2, base - size - hop, size, size); s.g.imageSmoothingEnabled = false
+  text(s.g, n, b.x + 30, base - 40, '#fff', { align: 0.5, scale: 4, edge: ink.dark, drop: ink.dark })
+  if (t > 1.75) { at1(40, 'fake'); word('NOT YET', b.x, base + 10, b.w) }
+}
+// 6. MANNARINO: how tight everybody strings, in kilos. Sources in docs/loading-lines.md. Nobody published Federer's.
+const KILOS = [['sinner', 28], ['kyrgios', 25], ['alcaraz', 25], ['nadal', 25], ['djokovic', 27], ['mannarino', 11]]
+gags.mannarino = (t, b) => {
+  const g = s.g, cell = Math.min(32, Math.floor((b.w - 6) / 6)), x0 = Math.round(b.x - cell * 3), base = b.y + Math.min(b.h - 20, 78)
+  KILOS.forEach(([id, kg], i) => {
+    const his = i === 5, u = mix((t - (his ? 1 : 0.1 + i * 0.09)) / 0.4), h = Math.round(kg * 1.3 * u), x = x0 + i * cell, w = cell - 4, sag = his && t > 1.3 && !calm.matches ? Math.round(Math.sin(t * 22) * 2 * Math.max(0, 1 - (t - 1.3) / 0.7)) : 0
+    if (his ? t > 1 : t > 0.1 + i * 0.09) at1(i + 1, his ? 'his' : 'move', { id: 'mannarino' })
+    box(ink.dark, x + 1, base - h - 1, w + 2, h + 1); box(his ? ink.ball : '#ffffff', x + 2, base - h + sag, w, h - sag)
+    if (faces()) { const r = order.indexOf(id), cut = (w + 2) * 4; g.imageSmoothingEnabled = true; g.drawImage(sheet, FW / 2 - cut / 2, r * FH, cut, FH - 24, x + 1, base - h - 32 + sag, w + 2, 31); g.imageSmoothingEnabled = false }
+  })
+  if (t > 1.45) { at1(9, 'tell'); word('HIS STRINGS', b.x, base + 4, b.w) }
+}
+// How each of them comes into a room. Pixels aside and down, at so many seconds.
+const walks = {
+  sinner: (t) => [0, Math.max(0, 5 - Math.floor(t / 0.07)) * 24], // like a lift
+  kyrgios: (t) => { const u = 1 - Math.min(1, t / 0.72); return [u * 190, Math.abs(Math.sin(u * 9.4)) * 9] }, // strolls
+  alcaraz: (t) => [0, t < 0.2 ? (1 - t / 0.2) * 150 : -Math.abs(Math.sin((t - 0.2) * 9)) * 34 * Math.max(0, 1 - (t - 0.2) / 0.7)], // cannot stand still
+  nadal: (t) => (t < 0.12 ? [0, (1 - t / 0.12) * 150] : [Math.sin((t - 0.12) * 19) * 20 * Math.max(0, 1 - t / 0.75), -Math.abs(Math.sin((t - 0.12) * 19)) * 14 * Math.max(0, 1 - t / 0.75)]), // hopping at the net
+  federer: (t) => [-(1 - mix(t / 0.7)) * 180, 0], // glides
+  djokovic: (t) => (t < 0.24 ? [200 - (t / 0.24) * 226, 0] : [-26 * (1 - mix((t - 0.24) / 0.3)), 0]), // slides too far and comes back
+  mannarino: (t) => [0, 150 - 58 * mix(t / 0.25) - 92 * mix((t - 0.7) / 0.25)], // has a look first
+}
 // One layout for the loading screen and the result: him, his name, one line.
 // Upright he stands on a dark plate that holds the words. Sideways the words are beside him.
-function poster({ id, color, mood, head, sub, line, t, dark, enter = true, bob = 0, roomy = false }) {
+function poster({ id, color, mood, head, sub, line, t, dark, enter = true, bob = 0, roomy = false, walk = false, gag = -1 }) {
   const g = s.g, tall = s.tall
   s.backdrop(Math.min(6, save.round), now, 0, true)
   g.fillStyle = color + 'd0'
   g.fillRect(0, 0, s.w, s.h)
   // Light behind his head.
-  const plate = tall ? Math.max(78, Math.round(s.h * 0.27)) + s.foot : 0, floor = s.h - plate, x = Math.round(s.w * (tall ? 0.5 : 0.27)), up = enter ? (1 - mix(t / 0.3)) * 60 : 0
+  const act = gags[id] && gag > -1
+  const plate = tall ? Math.max(act ? 100 : 78, Math.round(s.h * 0.27)) + s.foot : 0, floor = s.h - plate, x = Math.round(s.w * (tall ? 0.5 : 0.27)), up = enter ? (1 - mix(t / 0.3)) * 60 : 0
   const beam = tint(color, dark ? 0.7 : 1.22)
   for (const [r, a] of [[92, '50'], [74, '60'], [56, '70']]) { g.fillStyle = beam + a; for (let j = -r; j <= r; j += 2) { const u = Math.sqrt(r * r - j * j); if (floor - 78 + j < floor) g.fillRect(Math.round(x - u), Math.round(floor - 78 + j), Math.round(2 * u), 2) } }
-  portrait(g, id, mood, x, floor + up + bob, 1, dark)
+  const [ax, ay] = calm.matches ? [0, 0] : walk ? walks[id](t) : [0, up]
+  const shift = act && tall && id === 'kyrgios' ? -15 : 0 // room for what he is looking at
   const q = tall ? s.w / 2 : Math.round(s.w * 0.72), room = (tall ? s.w : s.w * 0.52) - 10
-  if (tall) { g.fillStyle = ink.dark; g.fillRect(0, floor, s.w, plate); g.fillStyle = tint(color, 1.25); g.fillRect(0, floor, s.w, 2) }
   // The biggest letters that fit, a name and a verb on their own rows if they must.
   const heads = biggest(head, room) > 1 || !head.includes(' ') ? [head] : head.split(' '), k = Math.min(...heads.map((h) => biggest(h, room + 6)))
   const high = (sub ? 13 : 0) + heads.length * 20, top = tall ? Math.max(s.top + 8, Math.round((s.top + floor - FH - high) / 2)) : Math.round(s.h * 0.2) - (heads.length - 1) * 8
+  // On a short screen he stands lower, so his name is not written on his forehead.
+  const sink = tall ? Math.max(0, top + high + 2 - (floor - FH)) : 0
+  portrait(g, id, mood, Math.round(x + ax + shift), Math.round(floor + sink + ay + bob), 1, dark, Math.ceil(-ay))
+  if (tall) { g.fillStyle = ink.dark; g.fillRect(0, floor, s.w, plate); g.fillStyle = tint(color, 1.25); g.fillRect(0, floor, s.w, 2) }
   if (sub) text(g, sub, q, top, '#fff', { align: 0.5, edge: ink.dark })
   heads.forEach((h, i) => text(g, h, q, top + (sub ? 13 : 0) + i * 20, '#fff', { align: 0.5, scale: k, edge: ink.dark, drop: ink.dark }))
+  if (act) gags[id](calm.matches ? 99 : gag, tall ? { x: q, y: floor + 2, w: s.w, h: plate - 2 - s.foot, floor, face: floor + sink } : { x: q, y: top + high + 6, w: room, h: s.h - top - high - 12, floor, face: floor })
   let y = tall ? floor + 13 : top + high + 14
   if (line) {
-    const most = tall ? (roomy ? 3 : 2) : 3, big = wrap(line, Math.floor((room + 4) / 2)), two = big.length <= most && big.every((l) => wide(l) * 2 <= room + 6), rowsOf = two ? big : wrap(line, room - (tall ? 6 : 14))
-    rowsOf.forEach((l, i) => text(g, l, q, y + i * (two ? 21 : 12), ink.ball, { align: 0.5, scale: two ? 2 : 1, edge: ink.dark }))
+    const most = tall ? (roomy ? 3 : 2) : 3, big = wrap(line, Math.floor(room / 2)), fits = (k) => big.length <= most && big.every((l) => wide(l) * k <= room + 6), two = fits(2) || (s.den === 2 && fits(1.5)), rowsOf = two ? big : wrap(line, room - (tall ? 6 : 14))
+    rowsOf.forEach((l, i) => text(g, l, q, y + i * (two ? 21 : 12), ink.ball, { align: 0.5, scale: !two ? 1 : fits(2) ? 2 : 1.5, edge: ink.dark }))
     y += rowsOf.length * (two ? 21 : 12)
   }
   return { q, y, floor }
 }
+// Sinner has one face. Four pictures of it, all the same, dealt out on a beat. The last one waits.
+const BEATS = [0.35, 0.8, 1.25, 2.2]
+function sameFace(t, { id, color, head, sub, labels }) {
+  const g = s.g, tall = s.tall, across = tall ? 2 : 4, top = s.top + (tall ? 10 : 8), y0 = top + 42, snug = s.w / across < 90, gap = snug ? 2 : 4
+  s.backdrop(Math.min(6, save.round), now, 0, true)
+  g.fillStyle = color + 'd0'
+  g.fillRect(0, 0, s.w, s.h)
+  text(g, sub, s.w / 2, top, '#fff', { align: 0.5, edge: ink.dark })
+  text(g, head, s.w / 2, top + 14, '#fff', { align: 0.5, scale: 2, edge: ink.dark, drop: ink.dark })
+  // On a narrow screen the pictures run to the edges, so the longest word has air round it.
+  const W = Math.min(112, Math.floor((s.w - (snug ? 0 : 10) - gap * (across - 1)) / across)), down = tall ? 2 : 1, H = Math.min(150, Math.floor((s.h - s.foot - 8 - y0 - gap * (down - 1)) / down)), plate = 26, k = H - plate >= 112 ? 0.75 : 0.5
+  const x0 = Math.round((s.w - W * across - gap * (across - 1)) / 2), y1 = y0 + Math.max(0, Math.round((s.h - s.foot - 8 - y0 - H * down - gap * (down - 1)) / 2))
+  labels.forEach((l, i) => {
+    if (t < BEATS[i]) return
+    const x = x0 + (i % across) * (W + gap), y = y1 + Math.floor(i / across) * (H + gap), floor = y + H - plate
+    if (!sameFace.dealt || sameFace.dealt < i + 1) { sameFace.dealt = i + 1; sound(i === 3 ? 'fake' : 'pick') }
+    g.fillStyle = tint(color, 1.22); g.fillRect(x, y, W, H - plate)
+    g.save(); g.beginPath(); g.rect(x, y, W, H - plate); g.clip()
+    portrait(g, id, 0, x + W / 2, floor, k)
+    g.restore()
+    g.fillStyle = ink.dark; g.fillRect(x, floor, W, plate)
+    const r = wrap(l, W - 2)
+    r.forEach((w, j) => text(g, w, x + W / 2, floor + (r.length > 1 ? 4 : 9) + j * 10, ink.ball, { align: 0.5 }))
+  })
+}
+// Left alone, the title page plays a few points by itself, like the machine in the corner of a bar.
+// Never against a man still to come, so it gives nothing away past round 1.
+const SHOW = 9, RUN = 14
+let demo = null
+function demoing(t) {
+  if (mode !== 'title' || calm.matches || shut() || t % (SHOW + RUN) < SHOW) return (demo = null)
+  if (!demo || demo.m.phase === 'over') {
+    const f = new Fx(), r = Math.min(5, Math.max(0, save.round - 1))
+    demo = { fx: f, at: now, bank: 0, m: new Match(r, { seed: 3 + Math.floor(now), rule: ed.rule, emit(name, d) {
+      if (name === 'hit' && d.who === 'me') { const b = demo.m.ball, p = s.pt(b.x, b.z, b.h); f.burst(p.x, p.y, 14, ['#ffffff', ink.ball, ink.gold], 95); f.ring(p.x, p.y, ink.ball) }
+      if (name === 'bounce') s.scuff(d.x, d.z)
+      if (name === 'point' && d.won) s.crowd = 1.4
+    } }) }
+  }
+  const o = demo.m
+  demo.fx.tick(now - demo.at)
+  for (demo.bank += Math.min(0.1, now - demo.at), demo.at = now; demo.bank >= STEP; demo.bank -= STEP) {
+    if (o.phase === 'ready' && o.serving && o.age > 0.5) o.press('drive', 0)
+    if (o.phase === 'toss' && o.serving && !o.toss.q && o.eta <= 0.03) o.press('drive', 1)
+    if (o.phase === 'live' && o.eta !== null && !o.arm && o.eta <= 0.05) o.press(...o.answer())
+    o.tick(STEP, 0, 0)
+  }
+  return demo
+}
 const views = {
   title(t) {
+    if (demoing(t)) {
+      s.hint = false
+      s.play(demo.m, demo.fx, now)
+      this.spot = [s.w / 2, s.h / 2]
+      const y = s.h - s.foot - 20
+      if (now % 1 < 0.7) text(s.g, menu[0][0], s.w / 2, y, ink.ball, { align: 0.5, scale: 2, edge: ink.dark, drop: ink.dark })
+      return void (rows = [{ y }])
+    }
     s.backdrop(Math.min(6, save.round), now, 0, true)
     // Upright: ball over title. Sideways: ball beside it.
     const g = s.g, b = art.ball, tall = s.tall, size = b.width, drop = Math.min(1, t / 0.5)
-    const bx = Math.round(s.w * (tall ? 0.5 : 0.29)), mid = Math.round(s.w * (tall ? 0.5 : 0.68)), cy = Math.round(s.h * (tall ? 0.36 : 0.52))
-    const hop = t < 0.5 ? -(1 - drop * drop) * cy * 1.4 : -Math.abs(Math.sin((t - 0.5) * 7)) * 26 * Math.max(0, 1 - (t - 0.5) / 1.1)
+    const bx = Math.round(s.w * (tall ? 0.5 : 0.29)), mid = Math.round(s.w * (tall ? 0.5 : 0.68)), cy = tall ? Math.round(Math.min(s.h * 0.36, s.h - s.foot - menu.length * 17 - 72 - size / 2)) : Math.round(s.h * 0.52)
+    const hop = calm.matches ? 0 : t < 0.5 ? -(1 - drop * drop) * cy * 1.4 : -Math.abs(Math.sin((t - 0.5) * 7)) * 26 * Math.max(0, 1 - (t - 0.5) / 1.1)
+    this.spot = [bx, cy]
     if (t < 0.02) sound('slide')
     if (!shut()) s.oval(bx, cy + size / 2 + 6, size * 0.34, 4, '#0a1a4c80')
     g.imageSmoothingEnabled = false
@@ -3918,19 +4274,31 @@ const views = {
     text(g, two, mid, ty + 18, ink.ball, { align: 0.5, scale: 2, edge: ink.dark, drop: ink.navy })
     drawMenu(Math.min(s.h - s.foot - menu.length * 17 - 2, ty + (tall ? 54 : 48)), 17, mid)
     { const v = rows.at(-1).y, half = wide(ed.name) / 2 + 9; for (const q of [-1, 1]) for (let k = 0; k < 4; k++) { g.fillStyle = pick === menu.length - 1 ? ink.ball : '#fff'; g.fillRect(Math.round(mid + q * (half + k)), v + k, 1, 8 - 2 * k) } }
-    if (save.best && s.tall) text(g, `BEST ${save.best[0]}-${save.best[1]}`, s.w / 2, s.top + 8, '#fff', { align: 0.5, edge: ink.dark })
+    if (save.best && s.tall && cy - size / 2 > s.top + 18) text(g, `BEST ${save.best[0]}-${save.best[1]}`, s.w / 2, s.top + 8, '#fff', { align: 0.5, edge: ink.dark })
   },
   // Loading. His face, his name, one line you can read in a second.
   versus(t) {
+    if (t < 0) return
     const f = foes[save.round], info = ed.all ? foes[6] : f, id = ed.all || f.id, lit = !fresh || t > LIGHTS, u = fresh ? t - LIGHTS : t, seen = save.seen?.[f.id] || 0
     const stuck = save.tips[f.id] > 1 && seen % 2
+    if (info.one && !stuck) {
+      if (t < BEATS[0]) sameFace.dealt = 0
+      sameFace(t, { id, color: bandColor(info), head: info.name, sub: ROUNDS[save.round], labels: info.lines })
+      if (t > 3.9) begin()
+      return
+    }
     if (fresh && lit && u < 0.04) sound('pick')
-    poster({ id, color: bandColor(info), mood: seen % 2, head: lit ? info.name : '?????', sub: ROUNDS[save.round], roomy: true, line: lit && u > 0.15 ? (stuck ? info.tip : info.lines[seen % info.lines.length]) : '', t, dark: lit ? null : '#070b24' })
-    if (fresh && lit && u < 0.09) { s.g.fillStyle = '#ffffff'; s.g.globalAlpha = 1 - u / 0.09; s.g.fillRect(0, 0, s.w, s.h); s.g.globalAlpha = 1 }
-    if (u > (seen ? 1.9 : 2.7)) begin()
+    const act = gags[id] && !stuck
+    if (!lit || u < 0.02) cue = -1
+    poster({ id, gag: act && lit ? Math.max(0, u) : -1, color: bandColor(info), mood: info.one || act ? 0 : seen % 2, head: lit ? info.name : '?????', sub: ROUNDS[save.round], roomy: true, walk: true, line: !act && lit && u > 0.15 ? (stuck ? info.tip : info.lines[seen % info.lines.length]) : '', t, dark: lit ? null : '#070b24' })
+    if (fresh && lit && u < 0.09 && !calm.matches) { s.g.fillStyle = '#ffffff'; s.g.globalAlpha = 1 - u / 0.09; s.g.fillRect(0, 0, s.w, s.h); s.g.globalAlpha = 1 }
+    if (u > (act ? (seen ? 2.7 : 3.3) : seen ? 1.9 : 2.7)) begin()
   },
   play() {
     s.play(m, fx, now)
+    // They chat between points, stop when somebody serves, and forget themselves in a long rally.
+    const full = ed.look?.bare ? 0.12 : 0.3 + save.round * 0.11
+    stands(full * (m.phase === 'ready' && m.age < 0.9 ? 0.8 : m.phase === 'point' ? 1 : m.phase === 'live' ? Math.min(0.7, 0.05 + Math.max(0, m.shots - 5) * 0.05) : 0.04))
     coach()
     if (now - onFire < 0.8 && !note) text(s.g, 'ON FIRE', s.w / 2, s.h - s.foot - 26, Math.floor(now * 14) % 2 ? ink.gold : '#ff8f3c', { scale: 2, align: 0.5, edge: ink.dark })
     for (const x of [0, 5]) { s.g.fillStyle = ink.dark; s.g.fillRect(s.w - 16 + x, s.top + 8, 4, 10); s.g.fillStyle = '#fff'; s.g.fillRect(s.w - 15 + x, s.top + 9, 2, 8) }
@@ -3949,7 +4317,7 @@ const views = {
     const g = s.g, high = 34 + menu.length * 17, y = Math.max(s.board + 34, Math.round((s.h - high) * (s.tall ? 0.42 : 0.55)))
     g.fillStyle = '#0b1238b8'
     g.fillRect(0, 0, s.w, s.h)
-    for (let i = 0; i < s.w / 3; i++) { const v = (i * 67 + now * (190 + (i % 5) * 30)) % (s.h + 20), u = (i * 41.3 - v * 0.22 + s.w * 2) % s.w; g.fillStyle = i % 3 ? '#8fd6ff60' : '#c8ecffa0'; for (let k = 0; k < 5; k++) g.fillRect(Math.round(u - k * 0.45), Math.round(v) - 10 + k * 2, 1, 2) }
+    if (!calm.matches) for (let i = 0; i < s.w / 3; i++) { const v = (i * 67 + now * (190 + (i % 5) * 30)) % (s.h + 20), u = (i * 41.3 - v * 0.22 + s.w * 2) % s.w; g.fillStyle = i % 3 ? '#8fd6ff60' : '#c8ecffa0'; for (let k = 0; k < 5; k++) g.fillRect(Math.round(u - k * 0.45), Math.round(v) - 10 + k * 2, 1, 2) }
     const words = s.tall ? ['RAIN', 'DELAY'] : ['RAIN DELAY'], lift = (words.length - 1) * 20
     words.forEach((l, i) => text(g, l, s.w / 2, y - lift + i * 20, '#fff', { align: 0.5, scale: 2, edge: ink.dark, drop: ink.dark }))
     drawMenu(y + 34, 17)
@@ -3957,8 +4325,10 @@ const views = {
   // Whoever it hurt more is on the screen.
   card(t) {
     const f = m.foeInfo, info = ed.all ? foes[6] : f, id = ed.all || f.id
-    const roar = !lastWon && t > 0.3 && t < 1.1 ? Math.round(Math.sin(t * 60)) : 0
-    const { q, y, floor } = poster({ id, color: lastWon ? '#1f7a4d' : bandColor(info), mood: lastWon ? 3 : 2, head: lastWon ? 'YOU WIN' : `${info.name} WINS`, sub: howItWent(), line: lastWon ? info.lost : save.tips[f.id] > 1 ? info.tip : info.wins, t, bob: roar })
+    // Lose once and he has a word for you. Lose again and you get some help. Then he has another.
+    const falls = save.tips[f.id] || 1
+    const roar = !lastWon && !info.one && !calm.matches && t > 0.3 && t < 1.1 ? Math.round(Math.sin(t * 60)) : 0
+    const { q, y, floor } = poster({ id, color: lastWon ? '#1f7a4d' : bandColor(info), mood: info.one ? 0 : lastWon ? 3 : 2, head: lastWon ? 'YOU WIN' : `${info.name} WINS`, sub: howItWent(), line: lastWon ? info.lost[(save.seen?.[f.id] || 0) % 3] : falls % 2 ? info.wins[(falls >> 1) % 3] : info.tip, t, bob: roar })
     drawMenu(s.tall ? Math.min(s.h - s.foot - 18, y + 10) : y + 12, 18, q)
   },
   // The one cutscene: the wrong man is in the final.
@@ -3966,8 +4336,8 @@ const views = {
     const g = s.g
     g.fillStyle = ink.dark
     g.fillRect(0, 0, s.w, s.h)
-    const p = mix(t / 0.8), W = Math.min(s.w - 4, 190), H = Math.min(s.h - s.foot - s.top - 44, 290)
-    if (!this.sheet || !this.sheet.done || this.sheet.width !== W || this.sheet.height !== H) this.sheet = front(W, H)
+    const p = calm.matches ? 1 : mix(t / 0.8), W = Math.min(s.w - 4, s.tall ? 190 : 330), H = Math.min(s.h - s.foot - s.top - 38, 290)
+    if (!this.sheet || !this.sheet.done || this.sheet.lost !== save.lost || this.sheet.width !== W || this.sheet.height !== H) this.sheet = front(W, H)
     g.save()
     g.translate(s.w / 2, s.top + 10 + H / 2)
     g.rotate((1 - p) * -12)
@@ -3988,7 +4358,7 @@ const views = {
     const c = tee(t, !!out), z0 = Math.min(1 / s.den, s.w / 390), z = z0 + (0.5 / s.den - z0) * out, x = tall || out < 1 && !out ? mid : Math.round(mid + (s.w * 0.3 - mid) * out)
     // Close up, the middle of the print fills the screen. Backed off, the shirt hangs in the room.
     const near = s.h * 0.5 - 330 * z, far = tall ? Math.round(s.h * 0.45 - c.height * z / 2) : Math.round((s.h - c.height * z) / 2 + 4), y = near + (far - near) * out
-    if (out < 1) { g.fillStyle = CLOTH; if (!out) g.fillRect(0, 0, s.w, s.h) }
+    if (out < 1) { g.fillStyle = cloths[ed.id] || '#17171b'; if (!out) g.fillRect(0, 0, s.w, s.h) }
     g.imageSmoothingEnabled = true
     g.imageSmoothingQuality = 'high'
     g.drawImage(c, Math.round(x * 2 - c.width * z) / 2, Math.round(y * 2) / 2, c.width * z, c.height * z)
@@ -3997,34 +4367,39 @@ const views = {
     if (out > 0 && !this.pulled) { this.pulled = 1; sound('slide') }
     if (!out) this.pulled = 0
     if (!done) return void (rows = [])
-    for (let i = 0; i < 40; i++) { const u = (i * 53.7) % s.w, v = ((t - 5.3) * (22 + (i % 5) * 6) * 2 - (i * 41) % s.h); if (v > 0) { g.fillStyle = [ink.ball, '#fff', ink.gold, ink.red, ink.sky][i % 5]; g.fillRect(Math.round(u + Math.sin(now * 2 + i) * 4), Math.round(v % s.h), 2, 2) } }
-    const q = tall ? mid : Math.round(s.w * 0.74), W = Math.round(Math.min(tall ? s.w * 0.62 : s.w * 0.4, 130))
+    if (!calm.matches) for (let i = 0; i < 40; i++) { const u = (i * 53.7) % s.w, v = ((t - 5.3) * (22 + (i % 5) * 6) * 2 - (i * 41) % s.h); if (v > 0) { g.fillStyle = [ink.ball, '#fff', ink.gold, ink.red, ink.sky][i % 5]; g.fillRect(Math.round(u + Math.sin(now * 2 + i) * 4), Math.round(v % s.h), 2, 2) } }
+    const q = tall ? mid : Math.round(s.w * 0.74), W = Math.round(Math.min(tall ? s.w * 0.62 : s.w * 0.4, 130, tall ? Math.max(60, (far - s.top) * 1.75) : 999))
     if (this.logo?.for !== W) { this.logo = wordmark(W * s.den, '#ffffff'); this.logo.for = W }
     const L = this.logo, lh = L.height / s.den, ly = tall ? Math.max(s.top + 8, (far - lh) / 2 + 4) : Math.round(s.h * 0.12)
     g.drawImage(L, Math.round(q - W / 2), Math.round(ly), W, lh)
-    const by = tall ? Math.min(s.h - s.foot - 40, far + c.height * z + 14) : Math.min(s.h - s.foot - 18 - menu.length * 17, Math.round(ly + lh + 22))
-    text(g, `CHAMPION ${save.won}-${save.lost}`, q, by, ink.ball, { align: 0.5, edge: ink.dark })
+    const by = tall ? Math.min(s.h - s.foot - 18 - menu.length * 17, far + c.height * z + 14) : Math.min(s.h - s.foot - 18 - menu.length * 17, Math.round(ly + lh + 22))
+    text(g, `CHAMPION ${mine().won}-${mine().lost}`, q, by, ink.ball, { align: 0.5, edge: ink.dark })
     drawMenu(by + 18, 17, q)
   },
 }
 // ---------- the prize ----------
-const CLOTH = '#17171b'
+// Every city hands out its own. London is white, because London insists.
+const cloths = { clay: '#a8432a', grass: '#f1efe8', newyork: '#1b2b5c', desert: '#4a3a7d', monaco: '#b3262b', rooftop: '#e4dcc8', la: '#c2477a' }
+// A clean run and a long struggle do not earn the same shirt.
+const boast = () => (!mine().fell ? 'I NEVER LOST' : mine().fell > 4 ? `I LOST ${mine().fell} TIMES` : ed.id === 'melbourne' || !ed.open ? 'I WON THE OPEN' : `I WON ${ed.id === 'la' ? 'L.A.' : ed.name}`)
 let blank0 = null, teeC = null, teeN = -1
 // A black shirt on a hanger, drawn at half size so its dots are as big as everything else's.
 function cloth() {
-  if (blank0) return blank0
-  const c = Object.assign(document.createElement('canvas'), { width: 320, height: 330 }), g = c.getContext('2d'), sym = (pts, f) => { for (const m of [1, -1]) { g.beginPath(); pts.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](160 + x * m, y)); g.closePath(); g.fillStyle = f; g.fill() } }
+  const base = cloths[ed.id] || '#17171b'
+  if (blank0?.base === base) return blank0
+  const c = Object.assign(document.createElement('canvas'), { width: 320, height: 330, base }), g = c.getContext('2d'), sym = (pts, f) => { for (const m of [1, -1]) { g.beginPath(); pts.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](160 + x * m, y)); g.closePath(); g.fillStyle = f; g.fill() } }
   g.strokeStyle = '#c9d2e0'; g.lineWidth = 3; g.beginPath(); g.moveTo(160, 26); g.lineTo(160, 16); g.arc(166, 10, 6, 2.6, 6.6); g.stroke()
   g.beginPath(); g.moveTo(96, 46); g.lineTo(160, 24); g.lineTo(224, 46); g.stroke()
-  sym([[-1, 38], [36, 28], [94, 48], [150, 112], [112, 142], [98, 122], [101, 322], [-1, 326]], CLOTH)
+  sym([[-1, 38], [36, 28], [94, 48], [150, 112], [112, 142], [98, 122], [101, 322], [-1, 326]], base)
+  const up = (k) => tint(base, ed.id in cloths ? 1 - (1.4 - k) * 0.22 : k)
   // Where the cloth folds and where the light falls.
-  sym([[94, 50], [148, 112], [112, 140], [99, 122]], '#1f1f25')
-  sym([[98, 60], [101, 122], [101, 320], [94, 321], [96, 150]], '#0d0d10')
-  sym([[60, 300], [88, 200], [92, 322], [56, 324]], '#1d1d22')
-  sym([[108, 137], [147, 109], [150, 112], [112, 142]], '#2b2b33')
-  g.fillStyle = '#2b2b33'; g.fillRect(60, 318, 200, 2)
+  sym([[94, 50], [148, 112], [112, 140], [99, 122]], up(1.36))
+  sym([[98, 60], [101, 122], [101, 320], [94, 321], [96, 150]], up(0.57))
+  sym([[60, 300], [88, 200], [92, 322], [56, 324]], up(1.26))
+  sym([[108, 137], [147, 109], [150, 112], [112, 142]], up(1.9))
+  g.fillStyle = up(1.9); g.fillRect(60, 318, 200, 2)
   g.fillStyle = '#0c0c0f'; g.beginPath(); g.ellipse(160, 32, 32, 9, 0, 0, 6.3); g.fill()
-  g.strokeStyle = '#33333c'; g.lineWidth = 5; g.beginPath(); g.ellipse(160, 31, 35, 20, 0, 0.1, 3.04); g.stroke()
+  g.strokeStyle = up(2.2); g.lineWidth = 5; g.beginPath(); g.ellipse(160, 31, 35, 20, 0, 0.1, 3.04); g.stroke()
   g.fillStyle = '#ffffff'; g.fillRect(151, 27, 18, 8); g.fillStyle = ink.red; g.fillRect(153, 30, 14, 2)
   // No soft edges.
   const p = g.getImageData(0, 0, 320, 330); for (let i = 3; i < p.data.length; i += 4) p.data[i] = p.data[i] > 120 ? 255 : 0; g.putImageData(p, 0, 0)
@@ -4032,27 +4407,39 @@ function cloth() {
 }
 // The print, one crying man at a time. Twice the size it hangs at.
 function tee(t, shirt = true) {
-  const n = Math.max(0, Math.min(7, Math.floor((t - 0.5) / 0.2))) + (t > 2.5 ? 8 : 0) + (faces() ? 16 : 0) + (shirt ? 32 : 0)
-  if (teeC && teeN === n) return teeC
-  teeN = n
+  const n = Math.max(0, Math.min(7, Math.floor((t - 0.5) / 0.2))) + (t > 2.5 ? 8 : 0) + (faces() ? 16 : 0) + (shirt ? 32 : 0), key = n + boast() + ed.id, pale = ['grass', 'rooftop'].includes(ed.id), pop = pale ? '#1f6b3a' : ink.ball, plain = pale ? '#17171b' : '#ffffff'
+  if (teeC && teeN === key) return teeC
+  teeN = key
   teeC ||= Object.assign(document.createElement('canvas'), { width: 640, height: 660 })
   const g = teeC.getContext('2d')
   g.clearRect(0, 0, 640, 660)
   g.imageSmoothingEnabled = false
   if (shirt) g.drawImage(cloth(), 0, 0, 640, 660)
-  text(g, 'I WON THE OPEN', 320, 150, ink.ball, { align: 0.5, scale: 2 })
+  text(g, boast(), 320, 146, pop, { align: 0.5, scale: biggest(boast(), 390, 3) })
   const up = n & 7 | 0, base = 420
   // Tallest at the back, like a school photograph.
   const spots = [[-120, -66, 0.84], [-40, -74, 0.84], [42, -74, 0.84], [124, -66, 0.84], [-108, 0, 0.92], [2, 4, 0.92], [110, 0, 0.92]]
   g.save(); g.beginPath(); g.rect(136, 176, 368, base - 176); g.clip()
   spots.forEach(([x, y, k], i) => { if (i < up) portrait(g, order[i], 3, 320 + x, base + y + 8, k) })
   g.restore()
-  if (up) { g.fillStyle = ink.ball; g.fillRect(136, base, 368, 4) }
-  if (n & 8) { text(g, 'AND ALL I GOT WAS', 320, base + 20, '#ffffff', { align: 0.5, scale: 2 }); text(g, 'THIS TENNIS T-SHIRT', 320, base + 44, '#ffffff', { align: 0.5, scale: 2 }) }
+  if (up) { g.fillStyle = pop; g.fillRect(136, base, 368, 4) }
+  if (n & 8) ['AND ALL I GOT', 'WAS THIS', 'TENNIS T-SHIRT'].forEach((l, i) => text(g, l, 320, base + 13 + i * 28, plain, { align: 0.5, scale: 3 }))
   return teeC
 }
+// What you send a friend: the shirt and nothing else.
+function postcard() {
+  const c = Object.assign(document.createElement('canvas'), { width: 720, height: 960 }), g = c.getContext('2d'), L = wordmark(360, '#ffffff')
+  g.fillStyle = '#1848b4'; g.fillRect(0, 0, 720, 960)
+  g.fillStyle = '#ffffff20'; g.fillRect(70, 0, 6, 960); g.fillRect(644, 0, 6, 960); g.fillRect(70, 620, 580, 6)
+  g.imageSmoothingEnabled = false
+  g.drawImage(L, 180, 24)
+  g.drawImage(tee(9), 40, 24 + L.height)
+  const w = `CHAMPION ${mine().won}-${mine().lost}`
+  text(g, w, 360, 914, ink.ball, { align: 0.5, scale: 3, edge: ink.dark })
+  return c
+}
 function front(W, H) {
-  const c = Object.assign(document.createElement('canvas'), { width: W, height: H }), g = c.getContext('2d')
+  const c = Object.assign(document.createElement('canvas'), { width: W, height: H, lost: save.lost }), g = c.getContext('2d')
   g.fillStyle = '#efe8d6'
   g.fillRect(0, 0, W, H)
   const k = '#1b1a1e'
@@ -4060,19 +4447,27 @@ function front(W, H) {
   g.fillStyle = k
   g.fillRect(5, 18, W - 10, 1)
   g.fillRect(5, 20, W - 10, 1)
-  text(g, 'MANNARINO', W / 2, 27, k, { align: 0.5, scale: 2 })
-  text(g, W > 160 ? 'WINS. ASKS WHO IS NEXT' : 'ASKS WHO IS NEXT', W / 2, 48, k, { align: 0.5 })
-  const top = 62, ph = Math.min(118, H - top - 12)
+  // Upright, his story is over yours. Sideways they share the page.
+  const spread = W > 200, pw = spread ? 160 : W - 12, x = spread ? 172 : 6, q = spread ? (x + W - 6) / 2 : W / 2
+  text(g, 'MANNARINO', q, 27, k, { align: 0.5, scale: 2 })
+  text(g, 'ASKS WHO IS NEXT', q, 48, k, { align: 0.5 })
+  const top = spread ? 27 : 62, ph = spread ? H - top - 6 : Math.min(118, H - top - 76)
   g.fillStyle = '#c9c0aa'
-  g.fillRect(6, top, W - 12, ph)
-  g.save(); g.beginPath(); g.rect(6, top, W - 12, ph); g.clip()
-  portrait(g, 'mannarino', 0, W / 2, top + ph + (ph < 90 ? 50 : 40), 1)
+  g.fillRect(6, top, pw, ph)
+  g.save(); g.beginPath(); g.rect(6, top, pw, ph); g.clip()
+  portrait(g, 'mannarino', 0, 6 + pw / 2, top + ph + (spread ? Math.max(0, 154 - ph) : 40), 1)
   g.restore()
-  const d = g.getImageData(6, top, W - 12, ph)
+  const d = g.getImageData(6, top, pw, ph)
   for (let i = 0; i < d.data.length; i += 4) { const v = d.data[i] * 0.3 + d.data[i + 1] * 0.59 + d.data[i + 2] * 0.11, q = v < 60 ? 27 : v < 130 ? 96 : v < 190 ? 160 : 222; d.data[i] = q; d.data[i + 1] = q * 0.97; d.data[i + 2] = q * 0.88 }
   g.putImageData(d, 6, top)
+  // The other story of the day is how you got here.
+  const news = !save.lost ? ['FAN HAS', 'NOT LOST', 'A POINT'] : !save.fell ? ['NOBODY', 'CAN BEAT', 'THIS FAN'] : save.fell > 1 ? ['FAN LOST', `${Math.min(99, save.fell)} TIMES.`, 'IS HAPPY'] : ['FAN LOST', 'ONCE. IS', 'FURIOUS']
+  let y = spread ? 66 : top + ph + 9
+  g.fillStyle = k; g.fillRect(x, y - 4, W - 6 - x, 1)
+  if (y + 60 < H) { news.forEach((l, i) => text(g, l, q, y + 4 + i * 19, k, { align: 0.5, scale: 2 })); y += 64 }
   g.fillStyle = '#9a917d'
-  for (let y = top + ph + 6; y < H - 6; y += 4) for (const x of [6, W / 2 + 3]) g.fillRect(x, y, W / 2 - 10 - ((y * 7) % 13), 1)
+  const half = (W - 6 - x) / 2
+  for (; y < H - 6; y += 4) for (const u of [x, x + half + 3]) g.fillRect(u, y, half - 4 - ((y * 7) % 13), 1)
   c.done = !!sheet?.ok
   return c
 }
@@ -4126,6 +4521,13 @@ function fit() {
   const c = getComputedStyle(probe)
   if (s.fit(innerWidth, innerHeight, devicePixelRatio || 1, { top: parseFloat(c.paddingTop) || 0, bottom: parseFloat(c.paddingBottom) || 0 })) views.paper.sheet = null
 }
+let taps = 0
+// The ball he bounces before a serve, heard as well as seen. On game point, your heart as well.
+function waiting() {
+  const n = m.phase === 'ready' ? Math.floor((m.age * 5) / Math.PI) : 0
+  if (n > taps) { sound('bounce', 0.55); if (m.rule.target > 3 && Math.max(m.you, m.him) > 2) sound('heart') }
+  taps = n
+}
 function advance(dt) {
   now += dt
   s.crowd = Math.max(0, s.crowd - dt)
@@ -4138,18 +4540,32 @@ function advance(dt) {
         const dx = aimOf() + stick.dx, dz = (held.has('u') ? 1 : 0) - (held.has('d') ? 1 : 0) + stick.dy
         m.tick(STEP, m.manual ? dx : 0, m.manual ? dz : 0)
       }
+      if (mode === 'play') waiting()
     }
   }
+}
+// A game controller presses the same keys: A swings, X slices, Y lobs, Start pauses.
+const pads = {}
+function controller() {
+  const p = navigator.getGamepads?.().find((q) => q?.connected && q.buttons.length > 9)
+  if (!p) return
+  const b = (i) => !!p.buttons[i]?.pressed, [x = 0, y = 0] = p.axes
+  const now = { Space: b(0) || b(1) || b(5) || b(7), KeyX: b(2), KeyC: b(3), Escape: b(9), ArrowLeft: b(14) || x < -0.5, ArrowRight: b(15) || x > 0.5, ArrowUp: b(12) || y < -0.5, ArrowDown: b(13) || y > 0.5 }
+  // Directions first, so a swing on the same frame already knows where it is going.
+  for (const code of Object.keys(now).reverse()) if (now[code] !== !!pads[code]) { pads[code] = now[code]; dispatchEvent(new KeyboardEvent(now[code] ? 'keydown' : 'keyup', { code })) }
 }
 function frame(t) {
   const dt = Math.min(0.05, Math.max(0, (t - last) / 1000))
   last = t
   if (!seen) return requestAnimationFrame(frame) // scrolled away
+  try { controller() } catch {} // some frames are not allowed to look
   if (!hand0) advance(dt)
   fit()
   s.lead = mode === 'play' && !hand0 ? bank : 0 // the part of a step the clock has already spent
+  if (calm.matches) s.shake = 0
   s.begin()
   views[mode](now - at)
+  if (served) flying()
   s.end(now)
   requestAnimationFrame(frame)
 }
@@ -4177,8 +4593,8 @@ load(assets).then(() => {
   requestAnimationFrame((t) => { last = t; frame(t) })
 }, (e) => { document.getElementById('fail').hidden = false; console.error(e) })
 if (params.has('test')) globalThis.lab = {
-  get m() { return m }, get mode() { return mode }, get menu() { return menu }, get save() { return save }, shut, get touch() { return touch }, s, fx, go, choose, versus, begin, title, forward, turn, finish, faces, seek(v) { at = now - v }, champ: () => go('champ', champ()), paper: () => go('paper', [['TO THE FINAL', () => versus(true)]]),
-  person, lift: LIFT, get rows() { return rows }, hold(v) { hand0 = v }, advance, set(o) { Object.assign(save, o); keep() }, lesson, paint() { s.begin(); views[mode](now - at); s.end(now) }, get slow() { return PACE }, get told() { return howItWent() },
+  get m() { return m }, get mode() { return mode }, get menu() { return menu }, get save() { return save }, shut, get touch() { return touch }, s, fx, go, choose, versus, begin, title, forward, turn, finish, faces, seek(v) { at = now - v }, champ: () => go('champ', champ()), paper: () => go('paper', [['TO THE FINAL', () => versus()]]),
+  person, lift: LIFT, get rows() { return rows }, hold(v) { hand0 = v }, advance, set(o) { Object.assign(save, o); keep() }, lesson, paint() { s.begin(); views[mode](now - at); if (served) flying(); s.end(now) }, get slow() { return PACE }, postcard, get told() { return howItWent() },
 }
 
 M.main={}}

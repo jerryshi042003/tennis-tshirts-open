@@ -1,0 +1,11 @@
+{%- comment -%} Shopify: upload dist/tennis-open.js and dist/tennis-open-game.js to Assets, this file to Sections. {%- endcomment -%}
+<div data-tennis-open data-game="{{ 'tennis-open-game.js' | asset_url }}" data-shop="{{ section.settings.shop | default: 'https://shop.tennistshirts.com/collections/all' | escape }}"></div>
+<script src="{{ 'tennis-open.js' | asset_url }}" defer></script>
+{% schema %}
+{
+  "name": "Tennis T-Shirts Open",
+  "tag": "section",
+  "settings": [{ "type": "url", "id": "shop", "label": "Shop link" }],
+  "presets": [{ "name": "Tennis T-Shirts Open" }]
+}
+{% endschema %}

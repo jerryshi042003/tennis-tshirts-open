@@ -42,39 +42,39 @@ canvas{display:block;position:fixed;top:0;left:0;image-rendering:pixelated;touch
 // Measured from match video where it could be: docs/player-timing.md.
 // serve, rally, big: seconds from his racket to the bounce. stand: feet behind his baseline.
 // run: feet a second. hold: how often he digs out a ball at full stretch. risk: unforced errors.
-// plays: the patterns he is known for, one shot after another.
+// top: the hardest he hits off the ground, mph. plays: the patterns he is known for, one shot after another. test/real.mjs holds both to the charts.
 const ROUNDS = ['ROUND 1', 'ROUND 2', 'ROUND 3', 'ROUND 4', 'QUARTERFINAL', 'SEMIFINAL', 'FINAL']
 const foes = [
   { id: 'sinner', name: 'SINNER', flag: 'ITA', serves: false, lefty: false,
     serve: 0.395, rally: 0.8, big: 0.6, spin: 0.7, stand: 2.6, returns: 6, ritual: 0.7, prep: 0.55, run: 13.5, hold: 0.4, risk: 0.03, lob: 0.25,
-    plays: [['rally', 'power'], ['rally', 'flurry'], ['power', 'power']], 
+    top: 100, plays: [['rally', 'power'], ['rally', 'flurry'], ['power', 'power'], ['rally', 'slice', 'power'], ['rally', 'power', 'rush'], ['rally', 'power', 'drop']],
     one: true, // one face for everything, so his words are labels under it
     lines: ['HAPPY', 'SAD', 'ANGRY', 'WON WIMBLEDON'], wins: ['ECSTATIC', 'THRILLED', 'OVERJOYED'], lost: ['DEVASTATED', 'FURIOUS', 'IN TEARS'], tip: 'SLICE BUYS YOU TIME', kit: '#3aa566' },
   { id: 'kyrgios', name: 'KYRGIOS', flag: 'AUS', serves: true, lefty: false,
     serve: 0.37, rally: 0.82, big: 0.58, spin: 0.5, stand: 3.3, returns: 5, ritual: 0.25, prep: 0.4, run: 13.9, hold: 0.35, risk: 0.07, lob: 0.4, under: true,
     sly: true,
-    plays: [['power'], ['slice', 'power'], ['drop'], ['rally', 'wide'], ['flurry']], 
+    top: 104, plays: [['power'], ['slice', 'power'], ['rally', 'wide'], ['flurry'], ['power', 'rush'], ['rally', 'power'], ['slice', 'drop']],
     lines: ['PUB AT 4AM. THEN NADAL', 'FAN PICKS HIS SERVE', 'I DO WHAT I WANT', 'BEER FIRST'], wins: ['HAT STILL BAD', 'SAME HAT', 'NICE HAT, UMPIRE'], lost: ['THE HAT WON', 'BLAME THE HAT', 'HAT 1 NICK 0'], tip: 'HE HATES RUNNING', kit: '#1c8a86' },
   { id: 'alcaraz', name: 'ALCARAZ', flag: 'ESP', serves: false, lefty: false,
     serve: 0.395, rally: 0.9, big: 0.63, spin: 0.85, stand: 5, returns: 5.5, ritual: 0.6, prep: 0.6, run: 16.1, hold: 0.5, risk: 0.04, lob: 0.75,
     sly: true,
-    plays: [['heavy', 'drop'], ['power', 'drop'], ['rally', 'flurry'], ['wide', 'power']], 
+    top: 103, plays: [['heavy', 'drop'], ['power', 'wide'], ['rally', 'flurry'], ['wide', 'power'], ['heavy', 'power', 'rush'], ['slice', 'heavy', 'power']],
     lines: ['IBIZA. THEN WIMBLEDON', 'HE WANTS A BURRITO', 'CHEERED. NO GOAL', 'BEES STOPPED PLAY'], wins: ['BACK TO IBIZA', 'STAMPED', 'NEXT STOP IBIZA'], lost: ['IBIZA EARLY', 'FLIGHT MOVED UP', 'MORE IBIZA'], tip: 'AFTER THE DROP A LOB', kit: '#ef5a8c' },
   { id: 'nadal', name: 'NADAL', flag: 'ESP', serves: true, lefty: true,
     serve: 0.41, rally: 0.94, big: 0.72, spin: 1, stand: 8, returns: 12, ritual: 1.5, prep: 0.6, run: 16.3, hold: 0.65, risk: 0.015, lob: 0.4,
-    plays: [['heavy', 'heavy', 'wide'], ['heavy', 'heavy', 'power'], ['heavy', 'wide', 'drop'], ['heavy', 'flurry']], 
+    top: 112, plays: [['heavy', 'heavy', 'wide'], ['heavy', 'heavy', 'power'], ['heavy', 'slice', 'heavy', 'wide'], ['heavy', 'flurry'], ['heavy', 'power', 'rush'], ['heavy', 'heavy', 'drop']],
     lines: ['SCARED OF DOGS', 'ACTUALLY A RIGHTY', 'TWO BOTTLES. ONE ANGLE', '0 RACKETS SMASHED'], wins: ['PERFECT ANGLE', 'DO NOT TOUCH', 'BOTTLES APPROVE'], lost: ['WHO MOVED IT', 'ONE PIXEL OFF', 'BOTTLE FELL'], tip: 'FAR BACK. SLICE IT SHORT', kit: '#f27a1a' },
   { id: 'federer', name: 'FEDERER', flag: 'SUI', serves: true, lefty: false,
     serve: 0.395, rally: 0.86, big: 0.62, spin: 0.55, stand: 1.5, returns: 3, ritual: 0.3, prep: 0.45, run: 16.7, hold: 0.55, risk: 0.035, lob: 0.3, follows: true,
-    plays: [['slice', 'rush'], ['slice', 'power', 'rush'], ['wide', 'rush'], ['rally', 'drop'], ['slice', 'flurry']], 
+    top: 100, plays: [['rush'], ['slice', 'power', 'rush'], ['rally', 'power', 'rush'], ['wide', 'rush'], ['rally', 'power', 'drop'], ['slice', 'flurry'], ['rally', 'wide', 'power']],
     lines: ['PRIZE: ONE COW', '8 TITLES. NO ENTRY', '40-15. TWICE', 'CRIES IF HE WINS'], wins: ['ANOTHER COW', 'MOO', 'THE COW KNEW'], lost: ['NO COW TODAY', 'COW GOES HOME', 'YOU GET THE COW'], tip: 'HE RUSHES. LOB HIM', kit: '#c8332b' },
   { id: 'djokovic', name: 'DJOKOVIC', flag: 'SRB', serves: false, lefty: false,
     serve: 0.39, rally: 0.9, big: 0.66, spin: 0.5, stand: 4, returns: 4, ritual: 1.2, prep: 0.5, run: 18.5, hold: 0.85, risk: 0.012, lob: 0.6,
-    plays: [['rally', 'rally', 'wide'], ['rally', 'lean', 'power'], ['wide', 'drop'], ['rally', 'flurry']], 
+    top: 110, plays: [['rally', 'rally', 'wide'], ['rally', 'lean', 'power'], ['wide', 'slice', 'power'], ['rally', 'flurry'], ['wide', 'power', 'rush'], ['rally', 'wide', 'drop']],
     lines: ['BOUNCED IT 38 TIMES', 'BEST MEAL: GRASS', 'HEARS ROGER AS NOVAK', 'WANTED TO LOSE A GAME'], wins: ['WORTH THE WAIT', 'ONLY 38 BOUNCES', 'STILL BOUNCING'], lost: ['TRY 39', '38 FOR NOTHING', 'STILL BOUNCING'], tip: 'USE BOTH CORNERS', kit: '#3a66b8' },
   { id: 'mannarino', name: 'MANNARINO', flag: 'FRA', serves: true, lefty: true, last: true,
-    serve: 0.435, rally: 0.87, big: 0.74, spin: 0.1, stand: 2.6, returns: 3, ritual: 0.4, prep: 0.25, run: 17.9, hold: 0.7, risk: 0.02, lob: 0.5,
-    plays: [['junk', 'junk', 'wide'], ['junk', 'slice', 'junk'], ['junk', 'flurry'], ['junk', 'drop']], 
+    serve: 0.435, rally: 0.85, big: 0.74, spin: 0.1, stand: 2.6, returns: 3, ritual: 0.4, prep: 0.25, run: 18.3, hold: 0.8, risk: 0.012, lob: 0.5,
+    top: 84, plays: [['junk', 'junk', 'wide'], ['junk', 'slice', 'junk'], ['junk', 'flurry'], ['junk', 'junk', 'rush'], ['junk', 'junk', 'drop']],
     lines: ['I STARTED TEQUILA', 'TWEETED FOR A RACKET', 'STRINGS: FISHING NET', 'WHO LET HIM IN'], wins: ['LOOSE WINS', '11 KILOS DID IT', 'BARELY SWUNG'], lost: ['TOO TIGHT', 'STRINGS FELL OFF', 'LOOSER NEXT TIME'], tip: 'NO PACE. HIT HARD', kit: '#e8ebf2' },
 ]
 
@@ -283,7 +283,7 @@ class Match {
       if (!this.serving && this.age > this.foeInfo.ritual) {
         this.phase = 'toss'
         this.age = 0
-        const sneaky = this.foeInfo.under && this.points % 3 === 2
+        const sneaky = this.foeInfo.under && this.points % 6 === 2
         this.serveKind = sneaky ? 'under' : 'serve'
         this.emit('toss')
         this.show = this.serveKind
@@ -601,7 +601,7 @@ class Match {
     // Hit behind him and he has to stop first.
     const read = 0.17 + (wrong ? 0.12 : 0) + (this.gassed ? 0.2 : 0) + (b.sitter ? 0.08 : 0)
     const run = (t) => {
-      const p = at(b, t), dx = Math.max(0, Math.abs(p.x - f.x) - 3), dz = Math.abs(p.z - f.z), vz = back ? speed * 0.85 : speed * 1.5
+      const p = at(b, t), dx = Math.max(0, Math.abs(p.x - f.x) - 3), dz = Math.abs(p.z - f.z), vz = back ? speed * 0.66 : speed * 1.5
       return { t, x: p.x - sign(p.x - f.x) * Math.min(3, Math.abs(p.x - f.x)), z: p.z, h: p.h, need: read + Math.max(dx / speed, dz / vz) }
     }
     const out = (r) => ({ ...r, read, speed, back })
@@ -754,8 +754,8 @@ class Match {
     f.side = sign(b.x - f.x) || f.side
     this.slide(f, 'foe')
     this.move = move
-    // Nobody on tour hits a rally ball at 120.
-    if (!fault && move !== 'smash') T *= Math.max(1, pace(launch(from, to, T, spring, skid, spin)) / 108)
+    // Never harder than he really hits it.
+    if (!fault && move !== 'smash') for (let i = 0, k = this.rule.pace * Math.max(0.6, 1 - this.shots * this.rule.creep); i < 4; i++) { const l = launch(from, to, T * k, spring, skid, spin), v = pace(l); if (v > info.top) T = ((l.T / k) * v) / info.top }
     this.send('foe', from, to, T, spring, skid, fault ? 0 : spin)
     Object.assign(this.ball, { kind, move: move === 'sitter' || move === 'rally' ? null : move, fault: fault?.how || null, forced: fault?.forced })
     f.home = this.home(move)
@@ -3932,7 +3932,7 @@ function heard(name, d) {
       sound('his', { id, hard: d.kind === 'serve' || d.hard, cut: ['slice', 'drop', 'rush'].includes(d.move) })
       if (d.hard) s.shake = 3
       // The shot he is famous for gets its name called, once a match.
-      const known = d.fault ? null : { nadal: { heavy: 'LASSO' }, federer: { rush: 'SNEAK ATTACK' }, alcaraz: { drop: 'DROP SHOT' }, kyrgios: { drop: 'UNDERARM' }, djokovic: { wide: 'THE SPLITS' }, mannarino: { junk: 'BUNT' } }[id]?.[d.move]
+      const known = d.fault ? null : { nadal: { heavy: 'LASSO' }, federer: { rush: m.shots === 2 && 'SNEAK ATTACK' }, alcaraz: { drop: 'DROP SHOT' }, kyrgios: { drop: 'UNDERARM' }, djokovic: m.foe.slid ? { [d.move]: 'THE SPLITS' } : {}, mannarino: { junk: 'BUNT' } }[id]?.[d.move]
       // The big one is called when it is big, and shows how big. Not when he only looked like it.
       const big = d.hard && { sinner: 'LASER', kyrgios: 'BOMB' }[id]
       if (big && d.mph > (called[big] || 0)) { called[big] = d.mph; const q = beside(`${big} ${d.mph}`); fx.say(`${big} ${d.mph}`, q.x, q.y, '#fff', 0.8); talk('signature', { chance: 0.8 }) }

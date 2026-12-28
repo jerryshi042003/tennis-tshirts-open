@@ -54,6 +54,11 @@
     let full=false, active=false, pending=null, holder, overflow, added, observer
     const visible=()=>frame.contentDocument?.documentElement?.dataset.ready && frame.contentWindow?.tennisOpen
     const message=t=>{play.textContent=t;play.setAttribute('aria-label',t||'Play Tennis T-Shirts Open')}
+    function preview(){
+      const action=visible()?.action || 'PLAY'
+      message(compact ? (action==='PLAY'?'PLAY TENNIS':action) : '')
+      play.setAttribute('aria-label',action+' · Tennis T-Shirts Open')
+    }
     function load(){
       if(pending)return pending
       message('LOADING…')
@@ -63,13 +68,14 @@
         frame.onload=()=>{
           const doc=frame.contentDocument
           const check=()=>{
-            if(visible()){clearTimeout(wait);observer?.disconnect();message('');ok()}
+            if(visible()){clearTimeout(wait);observer?.disconnect();preview();ok()}
             else if(doc?.getElementById('fail')?.hidden===false){clearTimeout(wait);no()}
           }
           observer=new MutationObserver(check)
           observer.observe(doc.documentElement,{subtree:true,attributes:true,attributeFilter:['data-ready','hidden']})
           check()
         }
+        frame.inert=true
         frame.srcdoc=html
         root.prepend(frame)
       })).catch(()=>{
@@ -83,6 +89,7 @@
       if(!active)return
       active=false
       frame.contentWindow?.tennisOpen?.stop()
+      frame.inert=true
       frame.tabIndex=-1
       if(full){
         if(root.hasAttribute('popover')){root.hidePopover();root.removeAttribute('popover')}
@@ -93,7 +100,7 @@
       }
       full=false
       root.append(play)
-      if(compact) message('PLAY TENNIS')
+      preview()
       play.focus({preventScroll:true})
     }
     function start(){
@@ -117,6 +124,7 @@
         try{history.pushState({...history.state,tennisOpen:true},'');added=true}catch{}
       }
       play.remove();active=true
+      frame.inert=false
       frame.tabIndex=0
       frame.focus({preventScroll:true})
       game.start(full)

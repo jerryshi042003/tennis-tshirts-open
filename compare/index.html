@@ -39,6 +39,23 @@ footer a{color:inherit;text-underline-offset:4px;padding:10px 0}
 <footer><a href="../?credits">Player photos and practice clips</a></footer>
 </main>
 <script>
+// Both games live on the same browser origin. Old builds and Claude keep
+// their original keys. Snapshot every court, including those not yet opened,
+// before a visit to Claude can alter them. Never write back to those keys.
+function forkDraw(store) {
+  const prefix='tts-codex-'
+  if(store.getItem(prefix+'ready')!=='1'){
+    const courts=Object.keys(store).filter(k=>k.startsWith('tts-open-'))
+    for(const key of courts){
+      const dest=prefix+key.slice(9)
+      if(store.getItem(dest)===null) store.setItem(dest,store.getItem(key))
+    }
+    store.setItem(prefix+'ready','1')
+  }
+  return prefix
+}
+
+try { forkDraw(localStorage) } catch {}
 const fields = [
   ['view','Court view'], ['ball','Ball feel'], ['look','Player look'], ['swing','Swings'],
   ['rallies','Rallies'], ['audio','Sound'], ['haptics','Haptics'], ['humor','Humor']

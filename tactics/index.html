@@ -4166,7 +4166,7 @@ function go(next, items = null) {
   tellApp()
 }
 // The app around the game keeps its own scoreboard.
-const tellApp = () => feel.event('state', { mode, foe: foes[Math.min(6, save.round)].id, round: save.round, you: m?.you || 0, him: m?.him || 0, serving: !!m?.serving })
+const tellApp = () => feel.event('state', { mode, practice: practice >= 0, foe: foes[Math.min(6, save.round)].id, round: save.round, you: m?.you || 0, him: m?.him || 0, serving: !!m?.serving })
 
 // ---------- match ----------
 function begin() {
@@ -4410,13 +4410,21 @@ function pause() {
   paused = true
   booth.stop()
   release()
+  const app = globalThis.tennisApp
   const list = () => [
     ['RESUME', () => { mode = 'play'; tellApp(); menu = null; paused = null; last = performance.now() }],
     [save.sound ? 'SOUND ON' : 'SOUND OFF', () => { mute(); redo() }],
     ...(feel.canSwing ? [[swinging ? 'SWING ON' : 'SWING OFF', async () => { if (swinging) swinging = feel.stopMotion() || false; else swinging = await feel.askMotion(); redo() }]] : []),
+    ...(app?.canPin && practice < 0 && m.points && !m.over ? [[app.pinned ? 'UNPIN SCORE' : 'PIN LOCK SCREEN', () => app.pin(!app.pinned)]] : []),
     ['QUIT TENNIS', () => { paused = null; title() }],
   ]
-  const redo = () => { const p = pick; menu = list(); pick = p }
+  const redo = () => {
+    if (mode !== 'pause') return
+    const items = list()
+    if (items.length !== menu.length) { pick = 0; finger = null }
+    menu = items
+  }
+  if (app) app.refreshPin = redo
   go('pause', list())
 }
 

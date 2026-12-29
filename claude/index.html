@@ -56,6 +56,7 @@ M.heroes={heroes,mine,hero}}
 {// Seven matches, like a real Slam. Each man plays his own tennis.
 // Measured from match video where it could be: docs/player-timing.md.
 // serve, rally, big: seconds from his racket to the bounce. stand: feet behind his baseline.
+// take: seconds after the bounce he likes to hit it. Mannarino and Federer take it on the way up, Nadal lets it climb and drop. When he is rushed he takes what he can get.
 // run: feet a second. hold: how often he digs out a ball at full stretch. risk: unforced errors.
 // say, show: how he is beaten, in a coach's words and as balls on a court (docs/tactics.md). back, high, low, mix: how much he hates one there.
 // groove: how often the third drive in a row at one speed gets punished. cheat: feet he leaves early for the open side.
@@ -68,45 +69,45 @@ M.heroes={heroes,mine,hero}}
 const ROUNDS = ['ROUND 1', 'ROUND 2', 'ROUND 3', 'ROUND 4', 'QUARTERFINAL', 'SEMIFINAL', 'FINAL']
 const foes = [
   { id: 'sinner', name: 'SINNER', flag: 'ITA', serves: false, save: 'slide', lefty: false,
-    beat: [1250, 1150, 1050, 950], out: 'power', serve: 0.395, rally: 0.8, big: 0.6, spin: 0.7, stand: 2.6, returns: 6, ritual: 0.7, prep: 0.55, run: 15.6, hold: 0.5, risk: 0.03, lob: 0.25,
+    beat: [1250, 1150, 1050, 950], out: 'power', serve: 0.395, rally: 0.8, big: 0.6, spin: 0.7, take: 0.27, stand: 2.6, returns: 6, ritual: 0.7, prep: 0.55, run: 15.6, hold: 0.5, risk: 0.03, lob: 0.25,
     top: 100, plays: [['rally', 'power'], ['rally', 'flurry'], ['power', 'power'], ['rally', 'slice', 'power'], ['rally', 'power', 'rush'], ['rally', 'power', 'drop']],
     low: 0.2, mix: 0.4, groove: 0.32, plan: { mix: true },
     say: ['SLICE IT', 'THEN DRIVE'], show: { from: 0, balls: [[-7, 54, 'slice'], [10, 70]] },
     kit: '#3aa566' },
   { id: 'kyrgios', name: 'KYRGIOS', flag: 'AUS', serves: true, lefty: false,
-    beat: [1400, 1400, 930], out: 'power', gamble: 0.2, serve: 0.37, rally: 0.82, big: 0.58, spin: 0.5, stand: 3.3, returns: 5, ritual: 0.25, prep: 0.4, run: 16.6, hold: 0.45, risk: 0.07, lob: 0.4, under: true,
+    beat: [1400, 1400, 930], out: 'power', gamble: 0.2, serve: 0.37, rally: 0.82, big: 0.58, spin: 0.5, take: 0.36, stand: 3.3, returns: 5, ritual: 0.25, prep: 0.4, run: 16.6, hold: 0.45, risk: 0.07, lob: 0.4, under: true,
     sly: true,
     top: 104, plays: [['power'], ['slice', 'power'], ['rally', 'wide'], ['flurry'], ['power', 'rush'], ['rally', 'power'], ['slice', 'drop']],
     back: 0.36, tires: 0.1, fist: 0.3, plan: { back: true },
     say: ['GRIND THE', 'BACKHAND'], show: { from: 0, balls: [[8, 70], [9, 70], [-10, 70]] },
     kit: '#1c8a86' },
   { id: 'alcaraz', name: 'ALCARAZ', flag: 'ESP', serves: false, lefty: false,
-    beat: [1550, 950], out: 'drop', serve: 0.395, rally: 0.9, big: 0.63, spin: 0.85, stand: 5, returns: 5.5, ritual: 0.6, prep: 0.6, run: 20.5, hold: 0.62, cheat: 5, fist: 0.22, risk: 0.04, lob: 0.75,
+    beat: [1550, 950], out: 'drop', serve: 0.395, rally: 0.9, big: 0.63, spin: 0.85, take: 0.4, stand: 5, returns: 5.5, ritual: 0.6, prep: 0.6, run: 20.5, hold: 0.62, cheat: 5, fist: 0.22, risk: 0.04, lob: 0.75,
     sly: true,
     top: 103, plays: [['heavy', 'drop'], ['power', 'wide'], ['rally', 'flurry'], ['wide', 'power'], ['heavy', 'power', 'rush'], ['slice', 'heavy', 'power']],
     plan: { behind: true },
     say: ['SERVE T', 'GO BEHIND'], show: { from: -8, balls: [[-1.5, 59], [-10, 70]], lean: 7 },
     kit: '#ef5a8c' },
   { id: 'nadal', name: 'NADAL', flag: 'ESP', serves: true, save: 'slide', lefty: true,
-    beat: [1400, 1400, 1400, 1400, 1050], out: 'heavy', serve: 0.41, rally: 0.94, big: 0.72, spin: 1, stand: 8, returns: 12, ritual: 1.5, prep: 0.6, run: 18.5, hold: 0.66, risk: 0.015, lob: 0.4,
+    beat: [1400, 1400, 1400, 1400, 1050], out: 'heavy', serve: 0.41, rally: 0.94, big: 0.72, spin: 1.3, take: 0.58, stand: 8, returns: 12, ritual: 1.5, prep: 0.6, run: 18.5, hold: 0.66, risk: 0.015, lob: 0.4,
     top: 112, plays: [['heavy', 'heavy', 'wide'], ['heavy', 'heavy', 'power'], ['heavy', 'slice', 'heavy', 'wide'], ['heavy', 'flurry'], ['heavy', 'power', 'rush'], ['heavy', 'heavy', 'drop']],
     fist: 0.16, plan: { open: true },
     say: ['FOREHAND', 'THEN SPACE'], show: { from: 0, balls: [[10, 68], [-10, 70]] },
     kit: '#f27a1a' },
   { id: 'federer', name: 'FEDERER', flag: 'SUI', serves: false, save: 'chop', lefty: false,
-    beat: [1750, 1150, 1150, 950], out: 'slice', serve: 0.395, rally: 0.86, big: 0.62, spin: 0.55, stand: 1.5, returns: 3, ritual: 0.3, prep: 0.45, run: 17.8, hold: 0.58, risk: 0.035, lob: 0.3, follows: true,
+    beat: [1550, 1250, 1150, 950], out: 'slice', serve: 0.395, rally: 0.86, big: 0.62, spin: 0.55, take: 0.23, stand: 1.5, returns: 3, ritual: 0.3, prep: 0.45, run: 17.8, hold: 0.58, risk: 0.035, lob: 0.3, follows: true,
     top: 100, plays: [['rush'], ['slice', 'power', 'rush'], ['rally', 'power', 'rush'], ['wide', 'rush'], ['rally', 'power', 'drop'], ['slice', 'flurry'], ['rally', 'wide', 'power']],
     high: 0.75, back: 0.15, fist: 0.5, plan: { kind: 'lob', back: true },
     say: ['GO HIGH TO', 'BACKHAND'], show: { from: 0, balls: [[8, 74, 'lob'], [-10, 70]] },
     kit: '#c8332b' },
   { id: 'djokovic', name: 'DJOKOVIC', flag: 'SRB', serves: true, bounces: 12, save: 'slide', lefty: false,
-    beat: [1250, 1250, 1250, 1250, 1150, 1150, 1150, 1150, 1050, 1050, 1050, 1050], out: 'heavy', serve: 0.39, rally: 0.9, big: 0.66, spin: 0.5, stand: 4, returns: 4, ritual: 1.9, prep: 0.5, run: 20, hold: 0.85, risk: 0.012, lob: 0.6,
+    beat: [1250, 1250, 1250, 1250, 1150, 1150, 1150, 1150, 1050, 1050, 1050, 1050], out: 'heavy', serve: 0.39, rally: 0.9, big: 0.66, spin: 0.5, take: 0.33, stand: 4, returns: 4, ritual: 1.9, prep: 0.5, run: 20, hold: 0.85, risk: 0.012, lob: 0.6,
     top: 110, plays: [['rally', 'rally', 'wide'], ['rally', 'lean', 'power'], ['wide', 'slice', 'power'], ['rally', 'flurry'], ['wide', 'power', 'rush'], ['rally', 'wide', 'drop']],
     plan: { kind: 'drive', short: true },
     say: ['SLICE LOW', 'HIT PAST'], show: { from: 0, balls: [[5, 53, 'slice'], [-10, 72]] },
     kit: '#3a66b8' },
   { id: 'mannarino', name: 'MANNARINO', flag: 'FRA', serves: true, save: 'chop', lefty: true, last: true,
-    beat: [1150, 1300, 1150, 1600, 1300], out: 'junk', serve: 0.435, rally: 0.85, big: 0.74, spin: 0.1, stand: 2.6, returns: 3, ritual: 0.4, prep: 0.25, run: 18.3, hold: 0.7, risk: 0.012, lob: 0.5,
+    beat: [1150, 1300, 1150, 1600, 1300], out: 'junk', serve: 0.435, rally: 0.85, big: 0.74, spin: 0.1, take: 0.19, stand: 2.6, returns: 3, ritual: 0.4, prep: 0.25, run: 18.3, hold: 0.7, risk: 0.012, lob: 0.5,
     top: 84, plays: [['junk', 'junk', 'wide'], ['junk', 'slice', 'junk'], ['junk', 'flurry'], ['junk', 'junk', 'rush'], ['junk', 'junk', 'drop']],
     low: 0.55, groove: 0.35, plan: { kind: 'slice' },
     say: ['NO PACE', 'SLICE LOW'], show: { from: 0, balls: [[-7, 54, 'slice'], [8, 54, 'slice']] },
@@ -272,7 +273,7 @@ class Match {
       const s = this.shot(kind, aim, 'good', b, from), c = launch({ x: from.x, z: from.z, h: Math.max(1.2, from.h || 3) }, s.to, s.T, s.spring, s.skid, s.spin), then = this.foeAt(this.eta || 0), again = this.repeat(kind, aim, s.angle) > 2
       const r = this.chase(c, { ...f, ...then }, kind, again)
       // A lob at a man standing on his baseline is only ever a gift, unless he hates a high one.
-      const slack = r.t - r.need + (kind === 'lob' && f.z > 66 && !(this.foeInfo.high && aim === this.weak) ? 1 : 0) + (again ? 0.6 : 0) - this.dislikes(kind, aim) * 0.3
+      const slack = (r.room ?? r.t - r.need) + (kind === 'lob' && f.z > 66 && !(this.foeInfo.high && aim === this.weak) ? 1 : 0) + (again ? 0.6 : 0) - this.dislikes(kind, aim) * 0.3
       if (b.press >= 2.5 && !this.saves && f.z > 62 && kind === 'lob') { best = { slack: -9, kind, aim: this.weak, to: s.to }; continue }
       if (!best || slack < best.slack - (kind === 'drive' ? 0 : 0.12)) best = { slack, kind, aim, to: s.to }
     }
@@ -752,8 +753,10 @@ class Match {
         if (v.h < 9) return out(v)
       }
     }
-    // The comfortable height first, then later, then on the rise. Failing that, his best chance.
-    const last = b.T + b.hop * 0.95, easy = b.T + clamp(b.hop * 0.55, 0.12, 0.42)
+    // Where he likes it first, then later, then sooner. Failing that, his best chance.
+    const last = b.T + b.hop * 0.95, usual = b.T + clamp(b.hop * 0.55, 0.12, 0.42), easy = kind === 'serve' || kind === 'lob' ? usual : b.T + clamp(info.take ?? 0.42, b.hop * 0.18, b.hop * 0.8)
+    // How hard you made it for him does not depend on how early he chose to hit it.
+    const all = run(usual)
     let pick = run(easy)
     const better = (r) => { if (r.t - r.need > pick.t - pick.need) pick = r; return pick.t - pick.need >= 0.16 }
     if (!better(pick)) {
@@ -761,14 +764,14 @@ class Match {
       while ((t += 0.02) < last && !better(run(t)));
       if (pick.t - pick.need < 0.16) { t = easy; while ((t -= 0.02) > b.T + 0.06 && !better(run(t))); }
     }
-    return out(pick)
+    return { ...out(pick), room: Math.max(pick.t - pick.need, all.t - all.need) }
   }
   // Your ball is in the air. Work out, once, if he gets there and what he
   // will do with it. The wind-up you see comes from this same decision.
   plan() {
     const b = this.ball, f = this.foe, info = this.foeInfo, net = f.z < 64
     f.began = f.x
-    const c = this.chase(b, f, b.kind), slack = c.t - c.need, sour = b.kind === 'serve' || b.q === 'soft' ? 0 : this.dislikes(b.kind, b.aim)
+    const c = this.chase(b, f, b.kind), slack = c.room ?? c.t - c.need, sour = b.kind === 'serve' || b.q === 'soft' ? 0 : this.dislikes(b.kind, b.aim)
     // Too far to hit standing up, he throws himself at it. These are the best in the world: only a ball
     // that has beaten him by a good two steps goes by untouched.
     const dig = slack < -0.03 && slack > -LUNGE && !net && !c.back
@@ -896,7 +899,7 @@ class Match {
       if (g.drop) { spring = 0.42; skid = 0.45; kind = 'drop' }
       else if (g.high) { spring = 0.74; kind = 'spin' }
       else if (g.low) { spring = 0.38; kind = 'slice' }
-      else if (g.flat) { spring = 0.42; skid = 0.75; kind = 'flat' }
+      else if (g.flat) { spring = 0.52; skid = 0.75; kind = 'flat' }
       else if (g.t < 0.8) { from.h = Math.max(from.h, 5.6); kind = 'blast'; spring = 0.52; skid = 0.8 }
     } else if (move === 'wide') { to = { x: away * 11.4, z: 13 }; T = info.big * 1.18 * near; spring = 0.6; skid = 0.5; kind = 'blast' }
     else if (move === 'pass') { to = { x: away * 10.5, z: 14 }; T = info.big * near; kind = 'blast' }
@@ -916,7 +919,7 @@ class Match {
     else if (move === 'rush') { to = { x: side * (5 + this.rnd() * 4), z: 13 }; T = info.rally * 1.05; spring = 0.45; kind = 'slice' }
     else if (move === 'slice') { to = { x: side * (4 + this.rnd() * 5), z: 12 }; T = info.rally * 1.12; spring = 0.4; kind = 'slice' }
     else if (move === 'drop') { to = { x: side * (4 + this.rnd() * 4), z: 26 }; T = 1.2; spring = 0.42; skid = 0.45; kind = 'drop' }
-    else if (move === 'junk') { to = { x: side * (3 + this.rnd() * 6), z: 12 }; T = info.rally; spring = 0.42; skid = 0.75; kind = 'flat' }
+    else if (move === 'junk') { to = { x: side * (3 + this.rnd() * 6), z: 12 }; T = info.rally; spring = 0.52; skid = 0.75; kind = 'flat' }
     else { to = { x: side * (3 + this.rnd() * 5), z: 12 }; T = info.rally * step; spring = 0.58 }
     // Every one of them has his own beat, and you only learn it by playing him.
     // It is counted on the ring, from his strings to yours, and it starts again with every point.
@@ -1929,8 +1932,8 @@ const kits = {
   djokovic: { wear: { shirt: '#d8332f', shorts: '#f6f5ee', skin: '#d2946c', band: white, shoe: white, sole: '#2a3a78', sock: white, trim: '#f6f5ee' }, racket: { string: '#f4f5f2', fill: rgb('#c8d2e0', 70), logo: '#17171a' } },
   mannarino: { wear: { shirt: '#eef0f6', shorts: '#2c3868', skin: '#e2a98c', band: '#2c3868', shoe: white, sole: '#2c3868', sock: white, trim: '#8f9cc4' }, racket: { string: '#f4f5f2', fill: rgb('#c8d2e0', 70), logo: '#17171a' } },
   // What each of them really wore, off the photos in art/faces/sources.md.
-  zheng: { build: { size: 1, leg: 1.1, wide: 0.88, across: 0.95, head: 1 }, wear: { shirt: '#eef0f8', print: 'bloom', ink1: '#5fae86', ink2: '#b9a0e0', shorts: white, skin: '#e6b08c', band: white, shoe: white, sole: '#e32c50', sock: white, trim: '#3f9e6c' }, racket: { string: '#f4f5f2', fill: rgb('#c8d2e0', 70), logo: '#17171a' } },
-  tien: { build: { size: 0.96, leg: 0.94, wide: 0.98, across: 0.98, head: 1.02 }, lefty: true, wear: { shirt: '#f6f5fa', shorts: '#23242e', skin: '#dca77e', band: white, shoe: white, sole: '#8f9cc4', sock: white, trim: '#23242e' }, racket: { string: '#f4f5f2', fill: rgb('#c8d2e0', 70), logo: '#c8232f' } },
+  zheng: { build: { size: 1, leg: 1.1, wide: 0.88, across: 0.95, head: 1 }, wear: { shirt: '#eaf0a8', shorts: '#23242e', skin: '#e6b08c', band: true, shoe: '#23242e', sole: '#b6e02c', sock: white, trim: '#b6e02c' }, racket: { string: '#f4f5f2', fill: rgb('#c8d2e0', 70), logo: '#17171a' } },
+  tien: { build: { size: 0.96, leg: 0.94, wide: 0.98, across: 0.98, head: 1.02 }, lefty: true, wear: { shirt: '#fbe3e6', shorts: '#7a1f38', skin: '#dca77e', band: '#7a1f38', shoe: white, sole: '#d8dbe8', sock: white, trim: '#7a1f38' }, racket: { string: '#f4f5f2', fill: rgb('#c8d2e0', 70), logo: '#c8232f' } },
   fonseca: { build: { size: 1.02, leg: 1.02, wide: 1.2, across: 1.12, head: 0.98 }, wear: { shirt: '#5a49c0', print: 'fade', ink1: '#f4f2fa', ink2: '#ea5236', right: '#f4f2fa', shorts: '#4a3bb0', skin: '#e3aa88', band: white, shoe: white, sole: '#e0435a', sock: white, trim: '#ff6a3c' }, racket: { string: '#f4f5f2', fill: rgb('#c8d2e0', 70), logo: '#17171a' } },
   mensik: { build: { size: 1.06, leg: 1.24, torso: 1.12, wide: 1.02, across: 1.1, head: 0.88 }, wear: { shirt: '#a9c2f2', shorts: '#23242e', skin: '#ebb597', band: '#23242e', shoe: '#5cc8e8', sole: white, sock: white, trim: '#86a6e6' }, racket: { string: '#f4f5f2', fill: rgb('#c8d2e0', 70), logo: '#c8232f' } },
   jodar: { build: { size: 1.04, leg: 1.2, torso: 1.04, wide: 0.88, across: 0.96, head: 0.9 }, wear: { shirt: '#f6f5fa', shorts: '#1c2850', skin: '#dba07b', band: '#1c2850', shoe: white, sole: '#1c2850', sock: white, trim: '#1c2850' }, racket: { string: '#f4f5f2', fill: rgb('#c8d2e0', 70), logo: '#17171a' } },
@@ -2105,6 +2108,8 @@ function rackets(img) {
   bags.forEach((id, n) => {
     const d = new Uint32Array(TW * TH), rim = new Float32Array(128)
     for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) d[y * TW + x] = p.d[y * p.w + n * TW + x]
+    // Tien's is painted blue all over this winter. Same frame, same photo.
+    if (id === 'tien') for (let i = 0; i < d.length; i++) { const v = d[i], r = v & 255, g = (v >> 8) & 255, b = (v >> 16) & 255; if (v >>> 24 && g > r + 12) d[i] = ((v & 0xff000000) | (Math.min(255, Math.max(g, b) * 1.5 + 30) << 16) | ((g * 0.62) << 8) | (r * 0.6)) >>> 0 }
     // Where the hoop starts, all the way round, so an isometric Yonex stays square-shouldered.
     for (let k = 0; k < 128; k++) { const t = ((k + 0.5) / 128) * 6.2832 - 3.1416, u = Math.cos(t) * 12.2, v = Math.sin(t) * 9.6; let r = 0.55; while (r < 1 && dot(d, 24.2 + u * r, v * r) >>> 24 < 250) r += 0.01; rim[k] = r }
     bag[id] = { d, rim }
@@ -2322,8 +2327,8 @@ const hair = {
 }
 const base = { skin: '#e9ae82', hair: '#3a2a22', shirt: '#ffffff', shorts: '#23263a', band: '#ffffff', shoes: '#f4f4f0', sock: '#ffffff', frame: '#d23a34', eye: '#2a1c18', brow: null }
 const people = {
-  zheng: { ...base, skin: '#e6b08c', hair: '#231a1e', shirt: '#d8c6ee', shorts: '#ffffff', frame: '#d23a34', style: 'crop' },
-  tien: { ...base, skin: '#dca77e', hair: '#1f191c', shirt: '#f6f5fa', shorts: '#23242e', frame: '#1f5a48', style: 'crop', lefty: true },
+  zheng: { ...base, skin: '#e6b08c', hair: '#231a1e', bh: 'zheng', shirt: '#eaf0a8', shorts: '#23242e', frame: '#d23a34', style: 'crop' },
+  tien: { ...base, skin: '#dca77e', hair: '#1f191c', bh: 'tien', shirt: '#fbe3e6', shorts: '#7a1f38', frame: '#2a5fc8', style: 'crop', lefty: true },
   fonseca: { ...base, skin: '#e3aa88', hair: '#4b3022', shirt: '#5a49c0', shorts: '#4a3bb0', frame: '#d23a34', style: 'curl' },
   mensik: { ...base, skin: '#ebb597', hair: '#4b3022', shirt: '#a9c2f2', shorts: '#23242e', frame: '#23242e', style: 'crop' },
   jodar: { ...base, skin: '#dba07b', hair: '#33241e', shirt: '#f6f5fa', shorts: '#1c2850', frame: '#e8ecf4', style: 'crop' },
@@ -2787,6 +2792,10 @@ const slumps = {
 const serves = {
   // The back foot slides up to the front one, deep in the knees.
   nadal: [[0, {}], [0.2, { fr: -1.6, hy: 0.6 }], [0.34, { fr: -5.4, fl: 1.2, hy: 1.6, lr: 0 }], [0.5, { fr: -5.4, fl: 1.2, hy: 2.2 }], [0.58, { fr: -4.6, fl: 1, hy: 0 }], [0.66, {}]],
+  // Feet stay where they are, hardly any bend, the tossing arm left up there.
+  zheng: [[0, {}], [0.2, { fl: -0.8, fr: 0.8, hy: -0.8 }], [0.38, { fl: -1.2, fr: 1.2, hy: -1.6 }], [0.52, { fl: -1.2, fr: 1.2, hy: -1.2, oy: -2.6 }], [0.6, { oy: -2 }], [0.66, {}]],
+  // The back foot comes up to the front one and he sits right down.
+  tien: [[0, {}], [0.2, { fr: -2, hy: 1 }], [0.34, { fr: -5.8, fl: 1.2, hy: 2.6, lr: 0 }], [0.5, { fr: -5.8, fl: 1.2, hy: 3.4 }], [0.58, { fr: -4.8, fl: 1, hy: 0.6 }], [0.66, {}]],
   // Hardly a routine: tall, feet close, the racket still down by his knee when the ball is already up. Then it all goes at once.
   kyrgios: [[0, {}], [0.16, { fl: 1.8, fr: -1.8, hy: -0.8 }], [0.3, { fl: 1.8, fr: -1.8, hy: -2, ry: 8.6, ra: 152, rx: -2 }], [0.42, { fl: 1.8, fr: -1.8, hy: -2.4, ry: 5, ra: 90 }], [0.52, { fl: 1.8, fr: -1.8, hy: 1.4 }], [0.6, { fl: 1, fr: -1 }], [0.66, {}]],
   // Side on, long and smooth, the tossing arm left up there for ever.
@@ -2797,7 +2806,24 @@ const serves = {
 const served = (who, p, t) => shifted(serves[who.bh], p, t)
 // The five you can be. Each row is what that man does that the filmed stroke does not: seconds, then how far each part is from it.
 // Every table ends a swing where the next one starts, and nothing is added at the hit, so the ball is met in the same place.
-const manners = {}
+const manners = {
+  // From his warm-up of December 15. A tall loop: both hands up by his head, the arm goes long, and the racket drops all the way to his shin before it comes up.
+  zheng: {
+    load: [[0, {}], [0.1, { ry: -3, two: 0 }], [0.17, { rx: 0.6, ry: -6, ra: 6 }], [0.24, { rx: 1.6, ry: -6.4, ra: 22 }], [0.3, { rx: 3.8, ry: -2.6, ra: 72 }], [0.345, { rx: 4.6, ry: 3.4, ra: 84 }], [0.39, { rx: 3.4, ry: 3.4, ra: 122, ox: 3, oy: -3 }]],
+    drop: [[0, { rx: 3.4, ry: 3.4, ra: 122, ox: 3, oy: -3 }], [0.02, { rx: 0.4, ry: 2.4, ra: -8, ox: 2, oy: -2 }], [0.045, { rx: 0.6, ry: 2, ra: -4 }], [0.07, {}]],
+    after: [[0, {}], [0.1, { rx: -1, ry: -1.6 }], [0.18, { rx: -1.4, ry: -2.2 }], [0.3, { ry: -1 }], [0.4, {}]],
+    bload: [[0, {}], [0.14, { ry: -1.6 }], [0.24, { ry: -1, ra: 10 }], [0.39, {}]],
+    bafter: [[0, {}], [0.14, { ry: -1.6 }], [0.26, { ry: -2.4 }], [0.4, {}]],
+  },
+  // From Charlotte, December 11. Short and flat: the head never goes below his hip, and he reaches a long way out after the ball before it wraps.
+  tien: {
+    load: [[0, {}], [0.17, { rx: -1.4, ry: -1.6, hy: 0.8 }], [0.24, { rx: -2.4, ry: 0.4, ra: 8, hy: 1.2 }], [0.3, { rx: -1.6, ry: 0.2, ra: 4, hy: 1.4 }], [0.345, { rx: 0.6, ry: 0.4, ra: 14, hy: 1.2 }], [0.39, { rx: 1.4, ry: -2.6, ra: 26, hy: 1 }]],
+    drop: [[0, { rx: 1.4, ry: -2.6, ra: 26, hy: 1 }], [0.02, { rx: -1.4, ry: -4, ra: -82, hy: 0.7 }], [0.045, { rx: -1, ry: -3.6, ra: -78, hy: 0.4 }], [0.07, {}]],
+    after: [[0, {}], [0.045, { rx: 1.6, ry: -0.6, ra: 10 }], [0.075, { rx: 4.4, ry: -1.4, ra: 30 }], [0.12, { rx: 3.4, ry: -1, ra: 18 }], [0.2, {}]],
+    bload: [[0, {}], [0.14, { ry: -2.6, hy: 0.8 }], [0.24, { rx: 1.4, ry: -2.2, ra: 16, hy: 1.2 }], [0.39, {}]],
+    bafter: [[0, {}], [0.1, { rx: 0.8, ry: -1.4 }], [0.2, { ry: -5 }], [0.3, { ry: -2.4 }], [0.4, {}]],
+  },
+}
 const manner = (who, part, p, t) => shifted(manners[who.id]?.[part], p, t)
 function shifted(f, p, t) {
   if (!f) return p
@@ -2825,6 +2851,10 @@ const cheering = (who, t) => {
 }
 // How each of them waits for your ball.
 const waits = {
+  // Tall and wide, the racket head up in front of his chest.
+  zheng: (t) => { const s = Math.sin(t * 4.4); return { hy: 1.2 - Math.max(0, s) * 0.7, fl: -7, fr: 7, rx: 3.2, ry: 3.8, ra: -66 + s * 3 } },
+  // Bent at the hips, hands low and out in front.
+  tien: (t) => { const s = Math.sin(t * 5); return { hy: 3.9 + s * 0.5, fl: -5.8, fr: 5.8, rx: 5, ry: 7.4, ra: -44 + s * 3 } },
   // Low and wide, rocking from one foot to the other.
   djokovic: (t) => { const s = Math.sin(t * 4.2); return { hy: 3.7 - Math.abs(s) * 0.5, hx: s * 1.5, ln: s * 0.4, fl: -7.4, fr: 7.4, ll: Math.max(0, s - 0.55) * 2.4, lr: Math.max(0, -s - 0.55) * 2.4 } },
   // Never still: up on his toes, both feet at once.
@@ -3469,6 +3499,8 @@ const tails = { nadal: { long: 1.7, fat: 1.25, wind: 3.2 }, sinner: { long: 2.1,
 // The people are drawn bigger than the court, so a serve is met this much higher, in feet, and is back on its real path a tenth of a second later.
 const LIFT = 5
 const lifted = (b) => b.rise ? (9 + LIFT - b.h) * Math.max(0, 1 - Math.max(0, b.meet.t - b.t) / 0.45) ** 2 : (b.kind === 'serve' || (b.by === 'foe' && b.move === 'smash')) && !b.bounced ? LIFT * Math.max(0, 1 - b.t / 0.12) : 0
+// An upright phone squeezes the court, and the curve of a ball with it. This gives the curve back, the more topspin the more, between his strings and the bounce: nothing at either end.
+const bow = (b, tall) => tall && b.by && !b.bounced && b.t > 0 && b.t < b.T && b.kind !== 'serve' ? (b.by === 'me' ? 0.6 : 0.5 + 1.45 * Math.max(0, b.spin || 0)) * (b.G / 2) * b.t * (b.T - b.t) : 0
 function meeting(m, p, near) {
   const b = m.ball, me = near ? 'me' : 'foe', since = m.time - p.at, served = near ? { x: m.me.x + 0.6, z: 0, h: 9 + LIFT } : { x: m.foe.x, z: 78, h: m.serveKind === 'under' ? 3 : 9 + LIFT }
   if (m.phase === 'toss' && m.serving === near) return { act: !near && m.serveKind === 'under' ? 'slice' : 'serve', c: served, e: (near ? 0.72 : 0.8) - m.age }
@@ -3905,13 +3937,13 @@ class Screen {
       p = this.pt(who.x + (m.serving ? -3 : 3), who.z, 0.3 + hop * 3)
       floor = this.pt(who.x + (m.serving ? -3 : 3), who.z)
     } else if (b) {
-      p = this.pt(b.x, b.z, b.h + lifted(b))
+      p = this.pt(b.x, b.z, b.h + lifted(b) + bow(b, this.tall))
       floor = this.pt(b.x, b.z)
       hot = b.by === 'me' ? b.q === 'perfect' : b.hard
       // The short one you earned lights up the place it will land.
       if (b.edge && b.t < b.T + 0.1 && m.phase === 'live') { const o = this.pt(b.to.x, b.to.z), r = (5 + 9 * Math.max(0, 1 - b.t / b.T)) * o.k; this.oval(o.x, o.y, r + 2, (r + 2) * 0.34, ink.dark); this.oval(o.x, o.y, r, r * 0.34, ink.gold) }
       if (b.fire && m.phase === 'live') for (let i = 9; i > 0; i--) {
-        const o = at(b, Math.max(0, b.t - i * 0.016)), q = this.pt(o.x, o.z, o.h), f = (i * 7 + Math.floor(m.time * 40)) % 3 - 1
+        const o = at(b, Math.max(0, b.t - i * 0.016)), q = this.pt(o.x, o.z, o.h + bow({ ...b, t: Math.max(0, b.t - i * 0.016), bounced: false }, this.tall)), f = (i * 7 + Math.floor(m.time * 40)) % 3 - 1
         this.disc(q.x + f, q.y - (i > 4 ? 1 : 0), i > 6 ? 1 : i > 2 ? 2 : 3, ['#fff0b0', '#ffc83d', '#ffc83d', '#ff8f3c', '#ff8f3c', '#ff5a3c', '#ff5a3c', '#c8332b', '#7a2436'][i - 1])
       } else
       {
@@ -3920,7 +3952,7 @@ class Screen {
         const blast = b.by === 'foe' && b.hard, his = b.by === 'foe' && b.kind !== 'serve' ? tails[m.foeInfo.id] || {} : {}, slow = b.kind === 'slice' || b.kind === 'drop'
         const len = (hot || blast ? 0.13 : 0.075) * (his.long || 1) * (slow ? 1.3 : 1), n = Math.round((hot || blast ? 22 : 12) * Math.max(1, his.long || 1)), fat = (hot || blast ? 3 : 1.6) * p.k * (his.fat || 1) * (slow ? 0.6 : 1), wind = slow ? 0 : his.wind || 0
         const tones = blast ? ['#7a2436', '#ff5a3c', '#ff8f3c', '#ffc83d', '#fff6d0'] : hot ? ['#9fc4ff80', '#d8ecff', '#f4ffb0', '#fbffd8', '#ffffff'] : ['#9fc4ff30', '#bcd8ff50', '#d8ecff70', '#e8f4ff90', '#f4ffd0b0']
-        if (m.phase !== 'point') for (let i = n; i > 0; i--) { const t = Math.max(0, b.t - (i / n) * len), o = at(b, t), q = this.pt(o.x, o.z, o.h + lifted({ ...b, t })), u = 1 - i / n, c = tones[Math.min(4, Math.floor(u * 5))]; if (wind) for (const w of [-1, 1]) this.disc(q.x + Math.sin(t * 95) * w * wind * p.k * (1 - u * 0.5), q.y + Math.cos(t * 95) * w * wind * p.k * 0.6 * (1 - u * 0.5), Math.round(fat * u * 0.6), c); else this.disc(q.x, q.y, Math.round(fat * u), c) }
+        if (m.phase !== 'point') for (let i = n; i > 0; i--) { const t = Math.max(0, b.t - (i / n) * len), o = at(b, t), q = this.pt(o.x, o.z, o.h + lifted({ ...b, t }) + bow({ ...b, t, bounced: t > b.T }, this.tall)), u = 1 - i / n, c = tones[Math.min(4, Math.floor(u * 5))]; if (wind) for (const w of [-1, 1]) this.disc(q.x + Math.sin(t * 95) * w * wind * p.k * (1 - u * 0.5), q.y + Math.cos(t * 95) * w * wind * p.k * 0.6 * (1 - u * 0.5), Math.round(fat * u * 0.6), c); else this.disc(q.x, q.y, Math.round(fat * u), c) }
       }
     } else return
     if (this.den === 2) {

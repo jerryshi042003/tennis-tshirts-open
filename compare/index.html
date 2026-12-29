@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tennis Game · Codex and Claude</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#16191f;background:#fff;font:17px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:610px;margin:auto;padding:max(24px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+h1,h2,p{margin:0}
+h1{font-size:clamp(29px,6vw,36px);line-height:1.12;letter-spacing:-.035em}
+nav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0 32px}
+nav a{display:block;padding:14px clamp(12px,4vw,22px);background:#151c2c;border-radius:10px;color:white;text-decoration:none;line-height:1.25}
+nav strong{display:block;font-size:25px;letter-spacing:-.02em}
+nav a:hover{background:#21396d}
+h2{font-size:22px;letter-spacing:-.02em}
+p{margin:4px 0 17px}
+.row{display:grid;align-items:center;grid-template-columns:1fr repeat(2,minmax(76px,26%));gap:6px;padding:8px 0;border-top:1px solid #d5d8df}
+.row span{font-weight:550}
+button{font:inherit;font-weight:500;border:1px solid #b9bfca;color:inherit;background:#fff;border-radius:8px;padding:8px 0;min-height:46px;cursor:pointer}
+button[aria-pressed=true]{background:#1b4eb3;border-color:#1b4eb3;color:white;font-weight:650}
+button:active,nav a:active{opacity:.8}
+:focus-visible{outline:3px solid #4879eb;outline-offset:2px}
+footer{border-top:1px solid #d5d8df;padding-top:20px}
+footer a{color:inherit;text-underline-offset:4px;padding:10px 0}
+@media(max-width:355px){main{padding-inline:12px}.row{grid-template-columns:1fr 72px 72px;gap:4px}button{font-size:16px}}
+</style>
+<main>
+<h1>Play both versions</h1>
+<nav aria-label="Choose a game">
+  <a href="../">Tennis Game <strong>Codex</strong></a>
+  <a href="../claude/">Tennis Game <strong>Claude</strong></a>
+</nav>
+<section aria-labelledby="keep" hidden>
+  <h2 id="keep">What would you keep?</h2>
+  <p id="status" role="status">Picks stay in this browser. Tap again to clear.</p>
+  <div id="picks"></div>
+</section>
+<footer><a href="../?credits">Player photos and practice clips</a></footer>
+</main>
+<script>
+const fields = [
+  ['view','Court view'], ['ball','Ball feel'], ['look','Player look'], ['swing','Swings'],
+  ['rallies','Rallies'], ['audio','Sound'], ['haptics','Haptics'], ['humor','Humor']
+]
+const options = ['Codex','Claude']
+const prefix = 'tennis-open.compare.'
+const choices = new Map()
+function unavailable(){
+  document.getElementById('status').textContent = 'Storage is off. Picks last only on this page.'
+}
+for (const [id, label] of fields) {
+  const row = document.createElement('div')
+  row.className = 'row'
+  row.setAttribute('role','group')
+  row.setAttribute('aria-label',label)
+  const name = document.createElement('span')
+  name.textContent = label
+  row.append(name)
+  const key = prefix+id
+  const buttons = options.map(option=>{
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.textContent = option
+    button.onclick = ()=>{
+      const next = button.getAttribute('aria-pressed') === 'true' ? null : option
+      draw(next)
+      try { if (next) localStorage.setItem(key,next); else localStorage.removeItem(key) }
+      catch { unavailable() }
+    }
+    row.append(button)
+    return button
+  })
+  function draw(value){
+    for (const button of buttons) button.setAttribute('aria-pressed',String(value === button.textContent))
+  }
+  choices.set(key,draw)
+  document.getElementById('picks').append(row)
+}
+function restore(){
+  for(const [key, draw] of choices) {
+    try { draw(localStorage.getItem(key)) }
+    catch { unavailable(); return }
+  }
+}
+restore()
+window.addEventListener('pageshow',restore)
+window.addEventListener('storage',event=>{
+  if (event.key===null) restore()
+  else choices.get(event.key)?.(event.newValue)
+})
+document.querySelector('section').hidden = false
+</script>
+</html>

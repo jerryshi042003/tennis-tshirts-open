@@ -62,53 +62,52 @@ M.heroes={heroes,mine,hero}}
 // say, show: how he is beaten, in a coach's words and as balls on a court (docs/tactics.md). back, high, low, mix: how much he hates one there.
 // groove: how often the third drive in a row at one speed gets punished. cheat: feet he leaves early for the open side.
 // fist: how often a ball to his forehand, in his own time, comes back as his best shot.
-// beat: his rhythm, in thousandths of a second from his strings to yours, from the first ball of every point. Each step is the same as the last or 100 off it,
-// so it can be heard. Sinner takes it earlier every time. Nadal is four heavy ones and the line. Djokovic climbs a stair every four.
+// beat: his rhythm, in thousandths of a second from his strings to yours. One real rally of his, timed off match video and played in order every point: docs/player-timing.md says which.
 // out: how he gets out of trouble, once a point. gamble: how often that goes long.
 // save: how he plays a ball he can only just reach. bounces: how fast he bounces it before he serves.
 // top: the hardest he hits off the ground, mph. plays: the patterns he is known for, one shot after another. test/real.mjs holds both to the charts.
 const ROUNDS = ['ROUND 1', 'ROUND 2', 'ROUND 3', 'ROUND 4', 'QUARTERFINAL', 'SEMIFINAL', 'FINAL']
 const foes = [
   { id: 'sinner', name: 'SINNER', flag: 'ITA', serves: false, save: 'slide', lefty: false,
-    beat: [1250, 1150, 1050, 950], out: 'power', serve: 0.395, rally: 0.8, big: 0.6, spin: 0.7, take: 0.27, stand: 2.6, returns: 6, ritual: 0.7, prep: 0.55, run: 15.6, hold: 0.5, risk: 0.03, lob: 0.25,
+    beat: [1098, 1162, 1311, 1258, 1408], out: 'power', serve: 0.395, rally: 0.8, big: 0.6, spin: 0.7, take: 0.27, stand: 2.6, returns: 6, ritual: 0.7, prep: 0.55, run: 15.6, hold: 0.5, risk: 0.03, lob: 0.25,
     top: 100, plays: [['rally', 'power'], ['rally', 'flurry'], ['power', 'power'], ['rally', 'slice', 'power'], ['rally', 'power', 'rush'], ['rally', 'power', 'drop']],
     low: 0.2, mix: 0.4, groove: 0.32, way: [['lob', 'open', 'GO HIGH'], ['slice', 'open', 'SLICE'], ['drive', 'open', 'DRIVE']],
     say: ['NEVER THE', 'SAME BALL'], show: { from: 0, balls: [[-7, 72, 'lob'], [7, 54, 'slice'], [-10, 70]] },
     kit: '#3aa566' },
   { id: 'kyrgios', name: 'KYRGIOS', flag: 'AUS', serves: true, lefty: false,
-    beat: [1400, 1400, 930], out: 'power', gamble: 0.2, serve: 0.37, rally: 0.82, big: 0.58, spin: 0.5, take: 0.36, stand: 3.3, returns: 5, ritual: 0.25, prep: 0.4, run: 16.6, hold: 0.45, risk: 0.07, lob: 0.4, under: true,
+    beat: [1266, 1427, 1223, 1121, 1315, 1301, 1305, 1466], out: 'power', gamble: 0.2, serve: 0.37, rally: 0.82, big: 0.58, spin: 0.5, take: 0.36, stand: 3.3, returns: 5, ritual: 0.25, prep: 0.4, run: 16.6, hold: 0.45, risk: 0.07, lob: 0.4, under: true,
     sly: true,
     top: 104, plays: [['power'], ['slice', 'power'], ['rally', 'wide'], ['flurry'], ['power', 'rush'], ['rally', 'power'], ['slice', 'drop']],
     back: 0.36, tires: 0.1, fist: 0.3, way: [['drive', 'weak', 'BACKHAND'], ['drive', 'weak', 'AGAIN'], ['drive', 'strong', 'SWITCH']],
     say: ['GRIND THE', 'BACKHAND'], show: { from: 0, balls: [[8, 70], [9, 70], [-10, 70]] },
     kit: '#1c8a86' },
   { id: 'alcaraz', name: 'ALCARAZ', flag: 'ESP', serves: false, lefty: false,
-    beat: [1550, 950], out: 'drop', serve: 0.395, rally: 0.9, big: 0.63, spin: 0.85, take: 0.4, stand: 5, returns: 5.5, ritual: 0.6, prep: 0.6, run: 20.5, hold: 0.62, cheat: 5, fist: 0.22, risk: 0.04, lob: 0.75,
+    beat: [1190, 987, 1013, 1051, 1269, 1680], out: 'drop', serve: 0.395, rally: 0.9, big: 0.63, spin: 0.85, take: 0.4, stand: 5, returns: 5.5, ritual: 0.6, prep: 0.6, run: 20.5, hold: 0.62, cheat: 5, fist: 0.22, risk: 0.04, lob: 0.75,
     sly: true,
     top: 103, plays: [['heavy', 'drop'], ['power', 'wide'], ['rally', 'flurry'], ['wide', 'power'], ['heavy', 'power', 'rush'], ['slice', 'heavy', 'power']],
     way: [['drive', 'strong', 'PIN HIM'], ['drive', 'strong', 'AGAIN'], ['drive', 'weak', 'SWITCH']],
     say: ['PIN HIM WIDE', 'THEN SWITCH'], show: { from: 0, balls: [[-9, 70], [-10, 70], [10, 70]] },
     kit: '#ef5a8c' },
   { id: 'nadal', name: 'NADAL', flag: 'ESP', serves: true, save: 'slide', lefty: true,
-    beat: [1400, 1400, 1400, 1400, 1050], out: 'heavy', serve: 0.41, rally: 0.94, big: 0.72, spin: 1.3, take: 0.58, stand: 8, returns: 12, ritual: 1.5, prep: 0.6, run: 18.5, hold: 0.66, risk: 0.015, lob: 0.4,
+    beat: [1150, 1360, 1380, 1230, 1440], out: 'heavy', serve: 0.41, rally: 0.94, big: 0.72, spin: 1.3, take: 0.58, stand: 8, returns: 12, ritual: 1.5, prep: 0.6, run: 18.5, hold: 0.66, risk: 0.015, lob: 0.4,
     top: 112, plays: [['heavy', 'heavy', 'wide'], ['heavy', 'heavy', 'power'], ['heavy', 'slice', 'heavy', 'wide'], ['heavy', 'flurry'], ['heavy', 'power', 'rush'], ['heavy', 'heavy', 'drop']],
     fist: 0.16, way: [['drive', 'strong', 'FOREHAND'], ['drive', 'weak', 'THE LINE']],
     say: ['CROSSCOURT', 'THEN LINE'], show: { from: 0, balls: [[10, 68], [-10, 70]] },
     kit: '#f27a1a' },
   { id: 'federer', name: 'FEDERER', flag: 'SUI', serves: false, save: 'chop', lefty: false,
-    beat: [1550, 1250, 1150, 950], out: 'slice', serve: 0.395, rally: 0.86, big: 0.62, spin: 0.55, take: 0.23, stand: 1.5, returns: 3, ritual: 0.3, prep: 0.45, run: 17.8, hold: 0.58, risk: 0.035, lob: 0.3, follows: true,
+    beat: [1630, 1260, 1170, 1660], out: 'slice', serve: 0.395, rally: 0.86, big: 0.62, spin: 0.55, take: 0.23, stand: 1.5, returns: 3, ritual: 0.3, prep: 0.45, run: 17.8, hold: 0.58, risk: 0.035, lob: 0.3, follows: true,
     top: 100, plays: [['rush'], ['slice', 'power', 'rush'], ['rally', 'power', 'rush'], ['wide', 'rush'], ['rally', 'power', 'drop'], ['slice', 'flurry'], ['rally', 'wide', 'power']],
     high: 0.75, back: 0.15, fist: 0.5, way: [['lob', 'weak', 'GO HIGH'], ['lob', 'weak', 'AGAIN'], ['drive', 'strong', 'FLAT']],
     say: ['HIGH TWICE', 'THEN FLAT'], show: { from: 0, balls: [[8, 74, 'lob'], [9, 75, 'lob'], [-10, 70]] },
     kit: '#c8332b' },
   { id: 'djokovic', name: 'DJOKOVIC', flag: 'SRB', serves: true, bounces: 12, save: 'slide', lefty: false,
-    beat: [1250, 1250, 1250, 1250, 1150, 1150, 1150, 1150, 1050, 1050, 1050, 1050], out: 'heavy', serve: 0.39, rally: 0.9, big: 0.66, spin: 0.5, take: 0.33, stand: 4, returns: 4, ritual: 1.9, prep: 0.5, run: 20, hold: 0.85, risk: 0.012, lob: 0.6,
+    beat: [1285, 1323, 1216, 1211, 1264, 1163], out: 'heavy', serve: 0.39, rally: 0.9, big: 0.66, spin: 0.5, take: 0.33, stand: 4, returns: 4, ritual: 1.9, prep: 0.5, run: 20, hold: 0.85, risk: 0.012, lob: 0.6,
     top: 110, plays: [['rally', 'rally', 'wide'], ['rally', 'lean', 'power'], ['wide', 'slice', 'power'], ['rally', 'flurry'], ['wide', 'power', 'rush'], ['rally', 'wide', 'drop']],
     way: [['slice', 'mid', 'LOW'], ['drive', 'mid', 'DEEP'], ['drive', 'open', 'GO WIDE']],
     say: ['STAY MIDDLE', 'THEN GO WIDE'], show: { from: 0, balls: [[0, 54, 'slice'], [0, 71], [10, 70]] },
     kit: '#3a66b8' },
   { id: 'mannarino', name: 'MANNARINO', flag: 'FRA', serves: true, save: 'chop', lefty: true, last: true,
-    beat: [1150, 1300, 1150, 1600, 1300], out: 'junk', serve: 0.435, rally: 0.85, big: 0.74, spin: 0.1, take: 0.19, stand: 2.6, returns: 3, ritual: 0.4, prep: 0.25, run: 18.3, hold: 0.7, risk: 0.012, lob: 0.5,
+    beat: [1360, 960, 1140, 1240, 1320, 980, 1220], out: 'junk', serve: 0.435, rally: 0.85, big: 0.74, spin: 0.1, take: 0.19, stand: 2.6, returns: 3, ritual: 0.4, prep: 0.25, run: 18.3, hold: 0.7, risk: 0.012, lob: 0.5,
     top: 84, plays: [['junk', 'junk', 'wide'], ['junk', 'slice', 'junk'], ['junk', 'flurry'], ['junk', 'junk', 'rush'], ['junk', 'junk', 'drop']],
     low: 0.55, groove: 0.35, way: [['slice', 'strong', 'SLICE'], ['slice', 'strong', 'AGAIN'], ['drive', 'weak', 'HIT IT']],
     say: ['SLICE TWICE', 'THEN HIT IT'], show: { from: 0, balls: [[7, 54, 'slice'], [8, 52, 'slice'], [-10, 70]] },
@@ -3853,6 +3852,23 @@ class Screen {
     if (!this.ed.look?.blocks && !this.ed.look?.space) this.chair(level, time)
     this.w -= 2 * M; g.restore()
   }
+  // The one Michael Zheng fan. He is at every match, whoever is playing, and he has never had a doubt.
+  // The card is only up between points: nothing moves behind the ball.
+  sign(m) {
+    const his = m.hero?.id === 'zheng', won = m.result?.won, n = m.points, over = m.phase === 'point' || m.phase === 'over'
+    const say = m.phase === 'ready' && !n ? (his ? ['ZHENG'] : ['WHERE IS', 'ZHENG']) : over && (his || n % 3 === 1) ? (his ? (won ? (m.result.why === 'ace' ? ['GOAT'] : n % 2 ? ['I TOLD', 'YOU'] : ['BEST', 'ALIVE']) : [n % 2 ? 'ROBBED' : 'UNLUCKY']) : won ? ['ZHENG IS', 'BETTER'] : ['ZHENG', 'HITS THAT']) : null
+    if (!say || this.hush || !this.people?.length || this.ed.look?.bare) return
+    const { g, w, wall } = this, W = Math.max(...say.map((l) => l.length)) * 8 + 8, H = say.length * 10 + 6, age = m.age, up = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : Math.min(1, age / 0.18), wave = up < 1 ? 0 : Math.round(Math.sin(age * 7)), y = Math.round(wall - (H + 7) * up) + wave
+    // Clear of the scoreboard, and on the side the other man is not. He stays put once it is up.
+    const key = n + say[0]; if (this.fan0?.key !== key) this.fan0 = { key, side: this.tall && m.foe.x > 0 ? 0.24 : 0.74 }
+    const x = Math.round(Math.min(w - W / 2 - 4, Math.max(W / 2 + 4, w * this.fan0.side)))
+    g.save(); g.beginPath(); g.rect(-40, 0, w + 80, wall); g.clip()
+    g.fillStyle = '#c98f64'; g.fillRect(x - W / 2 + 6, y + H - 2, 4, 12); g.fillRect(x + W / 2 - 10, y + H - 2, 4, 12)
+    g.fillStyle = '#0a1040'; g.fillRect(x - W / 2 - 1, y - 1, W + 2, H + 2)
+    g.fillStyle = '#fff7d6'; g.fillRect(x - W / 2, y, W, H)
+    say.forEach((l, i) => text(g, l, x, y + 4 + i * 10, '#c4152f', { align: 0.5 }))
+    g.restore()
+  }
   // The crowd is drawn once and kept until heads turn or arms go up.
   fans(time, look) {
     if (!this.people?.length) return
@@ -4066,6 +4082,7 @@ class Screen {
     this.fansOf = m.foeInfo.id
     this.played = m.points; this.still = m.phase === 'live' || m.phase === 'toss'; this.tense = (m.you === 3 || m.him === 3) && m.phase !== 'over'
     this.backdrop(m.level, time, b ? this.pt(b.x, b.z).x : 0)
+    this.sign(m)
     this.at = null
     this.opening(m)
     for (const [x, z] of this.marks || []) { const p = this.pt(x, z), a = Math.round(p.x), y = Math.round(p.y); if (this.ed.look?.clay) { this.g.fillStyle = '#7d351a90'; this.g.fillRect(a - 2, y + 0.5, 4.5, 1); this.g.fillStyle = '#efb088b0'; this.g.fillRect(a - 1.5, y, 3.5, 0.5) } else { this.g.fillStyle = '#0a1a4c50'; this.g.fillRect(a - 1, y, 3, 1) } }
@@ -4477,7 +4494,7 @@ function finish(won) {
   if (won && save.round === 7) {
     save.titles = (save.titles || 0) + 1
     const run = [save.won, save.lost, save.fell]
-    save.shirt = { won: run[0], lost: run[1], fell: run[2] }
+    save.shirt = { won: run[0], lost: run[1], fell: run[2], hero: save.hero }
     if (!save.best || run[1] < save.best[1]) save.best = run
   }
   keep()
@@ -4510,9 +4527,15 @@ function restart() {
 }
 // ---------- on the way in ----------
 function rail() { cue = -1; sound('slide'); go('rail') }
+// Michael Zheng has one fan with a graphics program, and everything he does is breaking news.
+const NEWS = [['MICHAEL ZHENG', 'PLAYS TENNIS TODAY'], ['THE TOUR', 'IS ON NOTICE'], ['MICHAEL ZHENG', 'STILL PLAYS TENNIS'], ['MICHAEL ZHENG', 'HAS ARRIVED'], ['MICHAEL ZHENG', 'IS WARMING UP'], ['MICHAEL ZHENG', 'HAS NEVER LOST'], ['MICHAEL ZHENG', 'HAS ALREADY WON']], AGAIN = ['MICHAEL ZHENG', 'PLAYS TENNIS AGAIN']
+let aired = '', unveil = false
 // A new opponent is only a shape until the lights come on.
 function versus(reveal = false) {
   if (save.round >= 7) return go('champ', champ())
+  // Once for each man he meets, and once more after the first time he loses to him.
+  const lost = +save.tips[foes[save.round].id] || 0, key = save.round + (lost ? 'x' : '')
+  if (hero(save.hero).id === 'zheng' && aired !== key && (lost < 2 || reveal)) { aired = key; unveil = reveal; cue = -1; say('Breaking. ' + (lost ? AGAIN : NEWS[save.round]).join(' ') + '.'); return go('news') }
   fresh = reveal
   const id = foes[save.round].id
   save.seen = { ...save.seen, [id]: (save.seen?.[id] ?? -1) + 1 }
@@ -4598,7 +4621,7 @@ addEventListener('keydown', (e) => {
     if (hit && now - at > 0.25) choose(pick)
     return
   }
-  if ((mode === 'versus' || mode === 'rail') && hit) return skip()
+  if (['versus', 'rail', 'news'].includes(mode) && hit) return skip()
   if (mode !== 'play') return
   if (m.phase === 'point' && hit && m.age > 0.45) return m.advance()
   // Slice or lob on its own key stays that shot while you go on aiming.
@@ -4624,7 +4647,7 @@ el.addEventListener('pointerdown', (e) => {
     else if (mode === 'paper' || (mode === 'title' && y < rows[0]?.y)) finger = { id: e.pointerId, menu: 0 }
     return
   }
-  if (mode === 'versus' || mode === 'rail') return skip()
+  if (['versus', 'rail', 'news'].includes(mode)) return skip()
   if (mode !== 'play') return
   if (x > s.w - 26 && y < s.top + 28) return pause()
   if (m.phase === 'point') { if (m.age > 0.45) m.advance(); return }
@@ -4677,6 +4700,7 @@ function skip() {
   const t = now - at
   if (t < 0.25) return
   if (mode === 'rail') return versus(true)
+  if (mode === 'news') return versus(unveil)
   if (fresh && t < LIGHTS) at = now - LIGHTS
   else begin()
 }
@@ -4906,6 +4930,30 @@ const views = {
     { const v = rows.at(-1).y, half = wide(ed.name) / 2 + 9; for (const q of [-1, 1]) for (let k = 0; k < 4; k++) { g.fillStyle = pick === menu.length - 1 ? ink.ball : '#fff'; g.fillRect(Math.round(mid + q * (half + k)), v + k, 1, 8 - 2 * k) } }
     if (save.best && s.tall && cy - size / 2 > s.top + 18) text(g, `BEST ${save.best[0]}-${save.best[1]}`, s.w / 2, s.top + 8, '#fff', { align: 0.5, edge: ink.dark })
   },
+  // The way his fan page does it: him, the badge, BREAKING on a white arrow, and nothing much.
+  news(t) {
+    if (t < 0) return
+    const g = s.g, tall = s.tall, lines = +save.tips[foes[save.round].id] ? AGAIN : NEWS[save.round], W = tall ? s.w : Math.round(s.w * 0.5), H = tall ? Math.round((s.h - s.foot) * 0.5) : s.h, x0 = tall ? 0 : W, y0 = tall ? H : 0, pw = s.w - x0, q = Math.round(x0 + pw / 2), still = calm.matches
+    s.backdrop(Math.min(6, save.round), now, 0, true)
+    const K = tall ? Math.min(1.25, (H - s.top) / FH, s.w / FW * 1.3) : Math.min(1.5, (s.h - s.top) / FH)
+    g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip(); portrait(g, 'zheng', 0, Math.round(W / 2), H, K); g.restore()
+    box('#0b2f6e', x0, y0, pw, s.h - y0); box('#ffffff', tall ? 0 : W - 2, tall ? H - 2 : 0, tall ? s.w : 2, tall ? 2 : s.h)
+    const mark = art[ed.logo], sizes = lines.map((l) => { const two = wide(l) * 2 <= pw - 10 || !l.includes(' ') ? [l] : l.split(' ').reduce((a, w) => { const z = a.at(-1); if (z && wide(z + ' ' + w) * 2 <= pw - 10) a[a.length - 1] = z + ' ' + w; else a.push(w); return a }, []); return two }), rowsN = sizes.flat().length
+    const band = 24, room = s.h - s.foot - y0, high = band + 12 + rowsN * 19 + 6, logo = mark && room - high > 44 ? Math.min(46, room - high - 18) : 0
+    let y = Math.round(y0 + (room - high - (logo ? logo + 10 : 0)) / 2)
+    if (logo) { const k = Math.min(logo / mark.height, (pw - 40) / mark.width), w = mark.width * k, h = mark.height * k; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(mark, q - w / 2, y + (logo - h) / 2, w, h); g.imageSmoothingEnabled = false; y += logo + 10 }
+    // The arrow slams in from the right and points at him.
+    if (t > 0.18) {
+      at1(1, 'smash', undefined, still ? 0 : 5)
+      const slide = still ? 0 : Math.round((1 - mix((t - 0.18) / 0.16)) * pw), bx = x0 + slide + (tall ? 8 : 0)
+      box('#ffffff', bx, y, pw, band); box('#d5dbe6', bx, y + band - 5, pw, 5)
+      for (let i = 0; i < 9; i++) box(i > 6 ? '#e6eaf1' : '#ffffff', bx - 9 + i, y + 12 - i, 1, 2 * i + 1)
+      text(g, 'BREAKING', q + slide + 2, y + 5, '#0a0a0e', { align: 0.5, scale: wide('BREAKING') * 2 <= pw - 16 ? 2 : 1 })
+    }
+    y += band + 12
+    sizes.forEach((l, i) => { if (t > 0.55 + i * 0.45) at1(2 + i, 'pick') ; l.forEach((w) => { if (t > 0.55 + i * 0.45) text(g, w, q, y, '#ffffff', { align: 0.5, scale: 2 }); y += 19 }); y += i ? 0 : 6 })
+    if (t > 2.3) versus(unveil)
+  },
   // Loading. His face, his name, one line you can read in a second.
   versus(t) {
     if (t < 0) return
@@ -4963,7 +5011,7 @@ const views = {
     fx.speak(s)
   },
   pause() {
-    s.play(m, fx, now)
+    s.hush = true; s.play(m, fx, now); s.hush = false
     // Play is held up. Nobody needs a box to tell them.
     const g = s.g, high = 34 + menu.length * 17, y = Math.max(s.board + 34, Math.round((s.h - high) * (s.tall ? 0.42 : 0.55)))
     g.fillStyle = '#0b1238b8'
@@ -4995,6 +5043,7 @@ const views = {
     g.drawImage(v, (v.videoWidth - cw) * film.x, (v.videoHeight - ch) * 0.5, cw, ch, 0, 0, W, H)
     g.imageSmoothingEnabled = false
     g.fillStyle = tint(color, 1.25); tall ? g.fillRect(0, H, s.w, 2) : g.fillRect(W, 0, 2, s.h)
+    if (!lastWon) gloom(t, W, H)
     // You feel the racket go.
     if (film.smash && !calm.matches) { const now0 = v.currentTime; if (film.was < film.hit && now0 >= film.hit) { sound('smash'); s.shake = 9; feel.event('shank') } film.was = now0 }
     const q = tall ? s.w / 2 : Math.round(W + (s.w - W) / 2), y = tall ? H + Math.max(14, Math.round((s.h - s.foot - H - need) / 2) + 14) : Math.round((s.h - need) / 2) + 4
@@ -5052,7 +5101,7 @@ const views = {
 // Every city hands out its own. London is white, because London insists.
 const cloths = { clay: '#a8432a', grass: '#f1efe8', newyork: '#1b2b5c', desert: '#4a3a7d', monaco: '#b3262b', rooftop: '#e4dcc8', la: '#c2477a' }
 // A clean run and a long struggle do not earn the same shirt.
-const boast = () => (!mine().fell ? 'I NEVER LOST' : mine().fell > 4 ? `I LOST ${mine().fell} TIMES` : ed.id === 'melbourne' || !ed.open ? 'I WON THE OPEN' : `I WON ${ed.id === 'la' ? 'L.A.' : ed.name}`)
+const boast = () => ((worn ? worn.hero : save.hero) === 'zheng' ? 'THE BEST ALIVE' : !mine().fell ? 'I NEVER LOST' : mine().fell > 4 ? `I LOST ${mine().fell} TIMES` : ed.id === 'melbourne' || !ed.open ? 'I WON THE OPEN' : `I WON ${ed.id === 'la' ? 'L.A.' : ed.name}`)
 let blank0 = null, teeC = null, teeN = -1
 // A black shirt on a hanger, drawn at half size so its dots are as big as everything else's.
 function cloth() {
@@ -5096,6 +5145,20 @@ function tee(t, shirt = true) {
   if (up) { g.fillStyle = pop; g.fillRect(136, base, 368, 4) }
   if (n & 8) ['AND ALL I GOT', 'WAS THIS', 'TENNIS T-SHIRT'].forEach((l, i) => text(g, l, 320, base + 13 + i * 28, plain, { align: 0.5, scale: 3 }))
   return teeC
+}
+// He lost, so his fan sticks a rain cloud in each corner. Cut out badly, white edges and all.
+function gloom(t, W, H) {
+  if (hero(save.hero).id !== 'zheng') return
+  const k = Math.max(26, Math.round(Math.min(W, H) * 0.2)), u = k / 26
+  ;[[5, 0.5], [W - k - 5, 0.8]].forEach(([x, when], i) => {
+    if (t < when) return
+    at1(20 + i, 'pick')
+    const y = s.top + 6 + (t - when < 0.08 ? -3 : 0), b = (c, a, d, w, h) => box(c, x + a * u, y + d * u, w * u, h * u), drip = calm.matches ? 0 : Math.floor(t * 5) % 3
+    b('#ffffff', 0, 0, 26, 26)
+    for (const [c, o] of [['#1c86c9', 0], ['#58bdf0', 1]]) { b(c, 4 + o, 9 + o, 18 - 2 * o, 6 - 2 * o); b(c, 7 + o, 5 + o, 8 - 2 * o, 8 - 2 * o); b(c, 13 + o, 7 + o, 7 - 2 * o, 6 - 2 * o) }
+    b('#9fdcf8', 9, 7, 3, 1)
+    for (const [a, d] of [[6, 0], [11, 1], [16, 0], [20, 2]]) b('#1c86c9', a, 17 + ((d + drip) % 3) * 2, 1.5, 3)
+  })
 }
 // What you send a friend: the shirt and nothing else.
 function postcard() {
@@ -5271,12 +5334,12 @@ let heavy = 0
 let hand0 = false, seen = true
 if (host) {
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (!seen) pause() }).observe(el)
-  globalThis.tennisOpen = { start() { booth.load(globalThis.TENNIS_VOICE); wake(); el.focus(); if (mode === 'title') choose(0) }, stop: () => (mode === 'versus' || mode === 'rail' ? title() : pause()) }
+  globalThis.tennisOpen = { start() { booth.load(globalThis.TENNIS_VOICE); wake(); el.focus(); if (mode === 'title') choose(0) }, stop: () => (['versus', 'rail', 'news'].includes(mode) ? title() : pause()) }
 }
 // Swinging the phone, or an app around the game, plays through the same three verbs.
 const swing = (kind = 'drive', aim = 0, ago = 0) => {
   if (mode === 'who') return aim ? look(aim) : now - at > 0.4 && choose(pick)
-  if (mode === 'versus' || mode === 'rail') return skip()
+  if (['versus', 'rail', 'news'].includes(mode)) return skip()
   if (mode === 'play') return m.phase === 'point' ? m.age > 0.45 && m.advance() : m.press(kind, aim, when(performance.now() - ago * 1000))
 }
 feel.touch(el)

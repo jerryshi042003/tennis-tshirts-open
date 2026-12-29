@@ -104,9 +104,46 @@ const rallyMph = { sinner: 78, kyrgios: 72, alcaraz: 72, nadal: 66, federer: 73,
 const forgive = [1.3, 1.18, 1.07, 0.97, 0.88, 0.8, 0.73]
 
 M.grind={grinds,rallyMph,forgive}}
+{// Scouting references for the fictional wildcard. All timing is tuned for the game.
+// Court sketch in feet, from the near baseline. White is incoming, yellow is yours.
+const styles = [
+  { id:'zheng', name:'MICHAEL ZHENG', shot:'STEP IN', lines:['SHORT BALL','DRIVE THE GAP'], toss:.69, path:[[-6,77],[5,11],[-11,71]] },
+  { id:'tien', name:'LEARNER TIEN', shot:'ON THE RISE', lines:['TAKE IT EARLY','GO DOWN THE LINE'], toss:.64, path:[[7,78],[-7,3],[-10,73]] },
+  { id:'fonseca', name:'JOAO FONSECA', shot:'HEAVY DRIVE', lines:['LET IT CLIMB','DRIVE CROSSCOURT'], toss:.75, path:[[-8,77],[7,-3],[-11,71]] },
+  { id:'mensik', name:'JAKUB MENSIK', shot:'FIRST STRIKE', lines:['SERVE DOWN THE T','ATTACK THE RETURN'], toss:.82, path:[[3,0],[0,59],[-2,5],[10,72]] },
+  { id:'michelsen', name:'ALEX MICHELSEN', shot:'DEEP BLOCK', lines:['USE HIS PACE','BLOCK DEEP MIDDLE'], toss:.67, path:[[8,77],[-4,2],[0,74]] },
+  { id:'classic', name:'WILD CARD', shot:'ALL COURT', lines:['ORIGINAL TIMING','ALL SHOTS'], toss:.72, path:[[0,78],[6,0],[-9,70]] },
+]
+const styleOf = id => styles.find(p=>p.id===id) || styles.at(-1)
+
+// Delay to the first playable contact after the bounce. Keep the same visible
+// yellow cue. Court position and the end of the hop always take precedence.
+function rise(id, b, base, style) {
+  if (b.move==='moon' || b.move==='cord' || b.kind==='sitter' || b.kind==='drop' || b.volley || b.move==='smash') return base
+  const serve=b.kind==='serve', short=b.to.z>=12 && !serve, fast=b.hard || serve
+  let t=base
+  switch(id) {
+    case 'sinner': t*=fast ? .68 : .66; break
+    case 'kyrgios': t*=serve ? .76 : b.kind==='blast' ? .78 : .90; break
+    case 'alcaraz': t*=b.kind==='spin' ? 1.15 : b.kind==='blast' ? .8 : .98; break
+    case 'nadal': t*=serve ? 1 : b.kind==='spin' ? 1.22 : 1.2; break
+    case 'federer': t*=b.kind==='slice' ? .7 : b.kind==='blast' ? .76 : .79; break
+    case 'djokovic': t*=b.to.z<9 ? .95 : 1.1; break
+    case 'mannarino': t*=serve ? 1 : b.kind==='flat' ? .64 : .56; break
+  }
+  if (style==='tien') t*=.66
+  if (style==='zheng') t*=short ? .74 : .94
+  if (style==='fonseca' && !fast && b.kind!=='slice') t*=1.24
+  if (style==='michelsen') t*=fast ? .8 : .87
+  if (style==='mensik') t*=serve ? 1.1 : 1.12
+  return Math.min(.43, b.hop*.65, Math.max(.11,t))
+}
+
+M.styles={styles,styleOf,rise}}
 {// The tennis. No drawing, no clock, no browser: feet, seconds and a seed.
 // x runs across the court from the middle. z runs from your baseline (0) to
 // his (78). The net is at 39.
+const { rise, styleOf }=M.styles;
 const { foes }=M.foes;
 const { grinds, rallyMph, forgive }=M.grind;
 const STEP = 1 / 120
@@ -151,9 +188,10 @@ const body = (x, z) => ({ x, z, goal: { x, z }, side: 1, act: 'idle', at: -9, mo
 const calls = ['0', '15', '30', '40', 'GAME']
 
 class Match {
-  constructor(level = 0, { seed = 1, emit = () => {}, rule = {}, foe = null } = {}) {
+  constructor(level = 0, { seed = 1, emit = () => {}, rule = {}, foe = null, style = 'classic' } = {}) {
     this.rule = { window: 1, spring: 1, skid: 1, pace: 1, target: 4, foeRun: 1, wind: 0, wobble: 0, wilt: 0, creep: 0, ...rule }
     this.level = level
+    this.style = styleOf(style)
     this.rule.window *= forgive[level] ?? 1
     this.grinds = 0 // each one in a match comes a little faster than the last
     this.foeInfo = foe || foes[level]
@@ -200,6 +238,7 @@ class Match {
     this.swingAt = null
     this.flurry = null // a run of fast balls: { hit, total }
     this.toss = null
+    this.firstStrike = false
     this.second = false // on his second serve
   }
   // The best shot on, judged by the same feet and seconds that decide the point:
@@ -233,9 +272,10 @@ class Match {
     if (!b || b.by !== 'foe' || this.phase !== 'live') return null
     return at(b, Math.max(b.t, this.crossing(b, this.me.goal.z)))
   }
+  get tossTime() { return this.serving ? this.style.toss : .8 }
   // Seconds until the ball reaches your racket. Drives the timing ring.
   get eta() {
-    if (this.phase === 'toss' && this.serving) return 0.62 - this.age
+    if (this.phase === 'toss' && this.serving) return this.tossTime - .1 - this.age
     if (this.phase !== 'live' || this.ball.by !== 'foe' || this.ball.fault) return null
     return this.crossing(this.ball, this.me.goal.z) - this.ball.t
   }
@@ -272,7 +312,7 @@ class Match {
     if (this.phase === 'toss' && this.serving) {
       if (this.toss.q || this.age < 0.2) return false
       if (aim) this.toss.aim = aim
-      const off = Math.abs(this.age - 0.62)
+      const off = Math.abs(this.eta)
       this.toss.q = off <= PERFECT * this.rule.window ? 'perfect' : off <= GOOD * this.rule.window ? 'good' : 'soft'
       this.emit('arm')
       return true
@@ -316,7 +356,7 @@ class Match {
       return
     }
     if (this.phase === 'toss') {
-      if (this.age >= (this.serving ? 0.72 : 0.8)) this.serving ? this.myServe() : this.hisServe()
+      if (this.age >= this.tossTime) this.serving ? this.myServe() : this.hisServe()
       return
     }
     if (this.phase === 'live') this.live(dt)
@@ -342,18 +382,20 @@ class Match {
     const q = this.toss.q || 'good', s = this.court
     const wide = this.toss.aim === -s ? 11 : this.toss.aim === s ? 5 : 1.55
     // Rushed: into the net. One more go, slower. Rush that too and it is his point.
-    const out = q === 'soft', T = out ? 0.5 : (q === 'perfect' ? 0.42 : 0.54) * (this.second ? 1.22 : 1)
+    const firstStrike = this.style.id==='mensik' && !this.second && q==='perfect' && wide<2
+    const out = q === 'soft', T = out ? 0.5 : (firstStrike ? .382 : q === 'perfect' ? 0.42 : 0.54) * (this.second ? 1.22 : 1)
     this.me.act = 'serve'
     this.me.at = this.time
     this.send('me', { x: this.me.x + 0.6, z: 0, h: 9 }, out ? { x: -s * wide * 0.5, z: NET - 0.4 } : { x: -s * wide, z: NET + BOX - 1.5 }, T, out ? 0.25 : 0.72, out ? 0.02 : 0.66, out ? 0 : 0.2)
     this.ball.kind = 'serve'
+    this.firstStrike = firstStrike
     this.ball.lane = wide < 2 ? 'T' : wide > 8 ? 'wide' : 'body'
     this.ball.q = q
     this.ball.fault = out ? 'net' : null
     if (!out) this.clip()
     this.stat(q)
     this.phase = 'live'
-    this.emit('hit', { who: 'me', q, kind: 'serve' })
+    this.emit('hit', { who: 'me', q, kind: 'serve', signature: firstStrike && !this.ball.let })
     if (!out) this.plan()
   }
   // One serve in thirty touches the tape and still drops in. That is a let: nobody plays it, and it is served again.
@@ -416,7 +458,8 @@ class Match {
     if (b.fault) { me.goal = { x: me.x + clamp(b.to.x - me.x, -3, 3), z: me.z }; me.wake = this.time + 0.12; return }
     // Allow time to hit the ball after the cue, even on a low skid.
     const last = Math.min(b.T + b.hop * 0.76, this.crossing(b, -9))
-    const first = Math.min(last, b.T + clamp(b.hop * (b.to.z>=14 ? .36 : .52), 0.12, 0.36))
+    const base = clamp(b.hop * (b.to.z>=14 ? .36 : .52), 0.12, 0.36)
+    const first = Math.min(last, b.T + rise(this.foeInfo.id, b, base, this.style.id))
     // Overheads are taken out of the air, on the way down.
     if (b.kind === 'sitter') {
       let t = b.T * 0.5
@@ -586,7 +629,40 @@ class Match {
       to = { x: aim*4, z: held==='soft' ? 57 : 67 }
       T = 1.16; spring = .48; spin = .25; skid = .62
     }
-    return { T, to, spring, skid, spin, angle }
+    // Earn the selected shot. No automatic winners or bonus for a mistimed swipe.
+    let signature = false
+    if (kind==='drive' && held!=='soft' && !sitter && !b.over && !b.volley && !this.incoming) {
+      const clean = held==='perfect', wing = Math.abs(from.x)>2 && !stretched
+      switch (this.style.id) {
+        case 'zheng':
+          if (short && clean && aim && !stretched && b.kind!=='serve') {
+            to.x = aim*(angle ? 11.6 : 12); T*=.93; signature=true
+          }
+          break
+        case 'tien':
+          if (wing && aim===sign(from.x) && clean) {
+            to={ x:aim*10.1, z:73 }; T*=.87; spin=.44; signature=true
+          }
+          break
+        case 'fonseca':
+          if (wing && aim===-sign(from.x) && clean && !b.hard && b.kind!=='serve' && !angle) {
+            T*=.91; spin=.93; spring=.76; to.z=71; signature=true
+          }
+          break
+        case 'mensik':
+          if (this.firstStrike && this.shots===2 && aim && clean && !stretched) {
+            T*=.9; to.z=71; signature=true
+          }
+          break
+        case 'michelsen':
+          // A compact block buys time once. The opponent can sit on a repeat.
+          if (free && this.pattern?.lane!==0 && !b.scouted && (b.hard || b.kind==='serve')) {
+            to.z=clean ? 74 : 70; T*=.98; spin=.38; signature=true
+          }
+          break
+      }
+    }
+    return { T, to, spring, skid, spin, angle, signature }
   }
   strike(tc) {
     const b = this.ball, me = this.me, a = this.arm
@@ -607,7 +683,7 @@ class Match {
     const sitter = b.kind === 'sitter', free = a.aim === 0, now = this.foe
     const aim = a.aim
     const fire = this.heat >= 3 && q === 'perfect'
-    let { T, to, spring, skid, spin, angle } = this.shot(kind, aim, q, b, { x: b.x, z: b.z }, free, fire)
+    let { T, to, spring, skid, spin, angle, signature } = this.shot(kind, aim, q, b, { x: b.x, z: b.z }, free, fire)
     // Swinging at nothing puts it in the net.
     const rushed = q === 'soft' && (this.pressure >= 2 || (b.hard && Math.abs(off) > .28*this.rule.window))
     const fault = (rushed || Math.abs(off) > .36*this.rule.window) && !sitter
@@ -630,7 +706,7 @@ class Match {
     this.ball.reset = !fault && this.pressure>=1 && !this.incoming && free && kind==='drive' && to.z>=70
     if (!fault) this.plan()
     const { behind, read, pin } = this.ball
-    this.emit('hit', { who: 'me', q, kind, sitter, trick, off, angle, aim, from: b.x, free, move: b.move, passing, volley, wide, fault, z: to.z, side: me.side, over: this.incoming && kind === 'lob', slid: me.slid, behind, read, pin })
+    this.emit('hit', { who: 'me', q, kind, signature, sitter, trick, off, angle, aim, from: b.x, free, move: b.move, passing, volley, wide, fault, z: to.z, side: me.side, over: this.incoming && kind === 'lob', slid: me.slid, behind, read, pin })
     if (fault) this.foe.act = 'idle'
     return true
   }
@@ -927,9 +1003,37 @@ class Match {
     else if (move === 'junk') { to = { x: side * (3 + this.rnd() * 6), z: 12 }; T = info.rally * [0.86, 1, 1.2][Math.floor(this.rnd() * 3)]; spring = 0.42; skid = 0.75; kind = 'flat' }
     else { to = { x: side * (3 + this.rnd() * 5), z: 12 }; T = info.rally * step; spring = 0.58 }
     // Federer's chipped approach floats longer than a groundstroke from the same spot.
-    if (info.follows && (move==='rush' || move==='slice')) T *= 1.18
+    if (info.follows && (move==='rush' || move==='slice')) T *= 1.23
     if (move==='float') T *= 1.11
-    if (info.follows && move==='rally') T *= 1.13
+    if (info.follows && move==='rally') T *= 1.25
+    // Change the flight, not the frame clock. The same geometry still has
+    // to clear the tape and respect the player's speed ceiling below.
+    if (!volley && !this.flurry) {
+      switch (info.id) {
+        case 'sinner':
+          if (move==='rally' || move==='power') { T*=.91; skid=.81; spring=.54 }
+          break
+        case 'kyrgios':
+          if (move==='rally' || move==='slice') T*=.95
+          if (move==='power') { T*=.92; skid=.84 }
+          break
+        case 'alcaraz':
+          if (move==='heavy') T*=1.08
+          if (move==='wide' || move==='power') T*=.94
+          break
+        case 'nadal':
+          if (move==='heavy') { T*=1.06; skid=.6 }
+          break
+        case 'djokovic':
+          if (move==='rally') { T*=1.08; to.z=8 }
+          if (move==='wide') T*=.96
+          break
+        case 'mannarino':
+          if (move==='rally') { spring=.43; skid=.78; kind='flat' }
+          if (move==='junk') T*=1.07
+          break
+      }
+    }
     if (info.follows && move==='pickup') T *= 1.08
     // Chasing a short cut is a low first groundstroke. Clear the tape,
     // then split for the volley instead of driving down from shoulder height.
@@ -3425,7 +3529,7 @@ function tinted(img, ink, edge) {
 function acting(m, p, near) {
   const t = m.time - p.at, b = m.ball, cut = ['slice', 'drop', 'rush']
   if (m.phase === 'toss' && m.serving === !!near && !near && m.serveKind === 'under') return m.age > 0.73 ? ['cutdrop', m.age - 0.73] : ['cutload', m.age * 0.7]
-  if (m.phase === 'toss' && m.serving === !!near) return ['pitch', (m.age / (near ? 0.72 : 0.8)) * 0.66]
+  if (m.phase === 'toss' && m.serving === !!near) return ['pitch', (m.age / m.tossTime) * 0.66]
   if (m.phase === 'ready' && m.serving === !!near) return ['bounce', m.age]
   const lasts = { serve: 0.5, smash: 0.6, volley: 0.34, dive: 0.72, tween: 0.52, swing: 0.46, slice: 0.48, whiff: 0.7 }[p.act]
   // A long run ends in a slide.
@@ -3462,7 +3566,7 @@ const LIFT = 5
 const lifted = (b) => b.rise ? (9 + LIFT - b.h) * Math.max(0, 1 - Math.max(0, b.meet.t - b.t) / 0.45) ** 2 : (b.kind === 'serve' || (b.by === 'foe' && b.move === 'smash')) && !b.bounced ? LIFT * Math.max(0, 1 - b.t / 0.12) : 0
 function meeting(m, p, near) {
   const b = m.ball, me = near ? 'me' : 'foe', since = m.time - p.at, served = near ? { x: m.me.x + 0.6, z: 0, h: 9 + LIFT } : { x: m.foe.x, z: 78, h: m.serveKind === 'under' ? 3 : 9 + LIFT }
-  if (m.phase === 'toss' && m.serving === near) return { act: !near && m.serveKind === 'under' ? 'slice' : 'serve', c: served, e: (near ? 0.72 : 0.8) - m.age }
+  if (m.phase === 'toss' && m.serving === near) return { act: !near && m.serveKind === 'under' ? 'slice' : 'serve', c: served, e: m.tossTime - m.age }
   if (['serve', 'swing', 'slice', 'smash', 'dive', 'tween', 'volley'].includes(p.act) && since < 0.5 && since >= 0) {
     if (b?.by === me) p.hit = { at: p.at, c: b.kind === 'serve' || (!near && p.act === 'smash') ? { ...b.from, h: b.from.h + LIFT } : b.from }
     return p.hit?.at === p.at ? { act: p.slid && p.act === 'swing' ? 'slide' : p.slid && p.act === 'slice' ? 'chop' : p.act, c: p.hit.c, e: -since } : null
@@ -3866,7 +3970,7 @@ class Screen {
     const { g } = this, was = m.ball, b = was && this.lead && m.phase === 'live' && was.t + this.lead < was.T + was.hop ? { ...was, t: was.t + this.lead, ...at(was, was.t + this.lead) } : was
     let p, floor, hot = false
     if (m.phase === 'toss') {
-      const who = m.serving ? m.me : m.foe, len = m.serving ? 0.72 : 0.8, u = Math.min(1, m.age / len)
+      const who = m.serving ? m.me : m.foe, len = m.tossTime, u = Math.min(1, m.age / len)
       const under = !m.serving && m.serveKind === 'under'
       const h = under ? 3 : 4 + 9 * 4 * u * (1 - u) * (1.05 - 0.1 * u) + (5 + LIFT) * u
       p = this.pt(who.x + (m.serving ? 0.5 : -0.5), who.z, h)
@@ -4068,7 +4172,8 @@ class Fx {
 }
 
 M.screen={ink,wide,text,wrap,art,load,wordmark,tinted,acting,LIFT,meeting,Screen,Fx}}
-{const { Match, STEP, NET }=M.sim;
+{const { styles, styleOf }=M.styles;
+const { Match, STEP, NET }=M.sim;
 const { foes, ROUNDS }=M.foes;
 const { Screen, Fx, load, text, wide, wrap, wordmark, tinted, art, ink, LIFT }=M.screen;
 const { person, bust, people }=M.people;
@@ -4102,6 +4207,33 @@ const here = () => (host ? parent.location : location).href.split(/[?#]/)[0]
 const blank = () => ({ round: 0, won: 0, lost: 0, fell: 0, tips: {}, taught: {}, best: null, titles: 0, sound: true })
 // Practice has its own in-memory draw. Preserve even a partly played tournament.
 let practice = foes.findIndex(f=>f.id===params.get('practice'))
+// A link can try a style without changing the owner's choice.
+let savedStyle
+try { savedStyle = localStorage.getItem('tts-style') } catch {}
+let tourStyle = styleOf((practice<0 && params.get('style')) || savedStyle)
+let activeStyle = styleOf(params.get('style') || savedStyle), preview = 0
+function chooseStyle() {
+  preview = activeStyle.id==='classic' ? 0 : styles.indexOf(activeStyle)
+  go('styles', [['USE STYLE', () => {
+    activeStyle = styles[preview]
+    if (practice<0) {
+      tourStyle = activeStyle
+      try { localStorage.setItem('tts-style',activeStyle.id) } catch {}
+    }
+    if (!framed && !host && /^https?:$/.test(location.protocol)) {
+      const url=new URL(location.href)
+      url.searchParams.set('style',activeStyle.id)
+      history.replaceState(null,'',url)
+    }
+    title()
+  }], ['BACK', title], [styles[preview].name, () => turn(1)]])
+  announceStyle()
+}
+function announceStyle() {
+  const f=styles[preview]
+  say([f.name, ...f.lines, 'Left or right to change style. Use style, Back.'].join('. '))
+}
+const styleRow = () => [activeStyle.id==='classic' ? 'NEXT GEN' : activeStyle.id.toUpperCase()+' STYLE', chooseStyle]
 let save
 function recall() {
   save = blank()
@@ -4123,9 +4255,13 @@ function shut(e = ed) {
 }
 function selectPractice(index) {
   practice = index
+  if (index<0) activeStyle=tourStyle
   if (!host && !framed && /^https?:$/.test(location.protocol)) {
     const u = new URL(location.href)
-    if (index<0) u.searchParams.delete('practice')
+    if (index<0) {
+      u.searchParams.delete('practice')
+      if (u.searchParams.has('style')) u.searchParams.set('style',tourStyle.id)
+    }
     else u.searchParams.set('practice',foes[index].id)
     history.replaceState(null,'',u)
   }
@@ -4133,6 +4269,15 @@ function selectPractice(index) {
   title()
 }
 function turn(step) {
+  if (mode==='styles') {
+    preview=(preview+step+styles.length)%styles.length
+    menu[2][0]=styles[preview].name
+    at=now
+    pick=0
+    sound('move')
+    announceStyle()
+    return
+  }
   if (practice>=0) {
     const was=at
     selectPractice((practice+step+foes.length)%foes.length)
@@ -4170,7 +4315,7 @@ const tellApp = () => feel.event('state', { mode, practice: practice >= 0, foe: 
 
 // ---------- match ----------
 function begin() {
-  m = new Match(save.round, { seed: 1 + save.won + save.lost * 3, emit: heard, rule: ed.rule, foe: ed.all ? { ...foes[save.round], id: ed.all, name: 'MANNARINO', lefty: true } : null })
+  m = new Match(save.round, { style:activeStyle.id, seed: 1 + save.won + save.lost * 3, emit: heard, rule: ed.rule, foe: ed.all ? { ...foes[save.round], id: ed.all, name: 'MANNARINO', lefty: true } : null })
   note = null
   s.hint = false
   called = {}
@@ -4191,7 +4336,7 @@ const talk = (what, o) => booth.call(what, { player: m?.foeInfo.id, ...o })
 // How fast it left the strings, the way the board by the court shows it.
 const mph = (b) => Math.round((Math.hypot(b.to.x - b.from.x, b.to.z - b.from.z) * b.a) / (b.L * b.T) * 0.6818)
 function heard(name, d) {
-  feel.event(name, d)
+  feel.event(name, d?.signature ? { ...d, style:m.style.id } : d)
   if (name === 'point' || name === 'ready') tellApp()
   const over = (p, h) => s.pt(p.x, p.z, h)
   // Next to him, on the side the ball is not going: never over his face, never over the ball.
@@ -4222,6 +4367,7 @@ function heard(name, d) {
         fx.burst(p.x, p.y, 6, ['#ffffff'], 45)
         if ((d.q === 'soft' || d.fault) && d.off !== undefined) fx.say(d.off > 0 ? 'EARLY' : 'LATE', p.x, y + 6, '#c8d4ff', 0.7)
       }
+      if (d.signature && !called.signature) tale.signature = m.style.shot
       if (d.kind !== 'serve' && d.q !== 'soft') {
         taught.hit = (taught.hit || 0) + 1
         if (d.behind && m.foeInfo.id==='alcaraz' && d.move==='block') taught.behind=true
@@ -4294,6 +4440,8 @@ function heard(name, d) {
     if (!d.won && !earned && m.ball.volley && !called.pass) { called.pass=true; earned='LOW AT HIS FEET' }
     if (!d.won && !earned && m.ball.approach && !called.short) { called.short=true; earned='SHORT. GO DEEP' }
     if (d.won && m.volleys && m.ball.kind==='lob' && d.why==='winner' && !called.over) { called.over=true; earned='OVER HIS HEAD' }
+    if (d.won && !earned && tale.signature && d.why!=='unforced') { earned=tale.signature; called.signature=true }
+    tale.signature=null
     tale.hole = Math.max(tale.hole, m.him - m.you)
     // The line call, where the ball landed.
     if (d.how && d.how !== 'net') { const q = s.pt(m.ball.x, m.ball.z, 2); fx.say('OUT', q.x, q.y - 6, ink.red, 1) }
@@ -4395,9 +4543,9 @@ function title() {
   booth.stop()
   worn = null
   if (shut()) return go('title', [[`WIN ${tour[tour.indexOf(ed) - 1].name}`, () => turn(-1)], [ed.name, () => turn(1)]])
-  if (practice>=0) return go('title', [['PLAY', () => serve(()=>versus(true))], ['BACK TO TOUR', ()=>selectPractice(-1)], [foes[practice].name, ()=>turn(1)]])
+  if (practice>=0) return go('title', [['PLAY', () => serve(()=>versus(true))], ['BACK TO TOUR', ()=>selectPractice(-1)], styleRow(), [foes[practice].name, ()=>turn(1)]])
   const list = save.round > 0 && save.round < 7 ? [['CONTINUE', () => serve(versus)], ['NEW DRAW', () => serve(restart)]] : [['PLAY', () => serve(save.round >= 7 ? restart : rail)]]
-  go('title', [...list, ...(ed.all ? [] : [['PRACTICE', () => selectPractice(2)]]), ...(save.shirt ? [['MY SHIRT', wear]] : []), ...(framed ? [] : [['SHOP', shop]]), [ed.name, () => turn(1)]])
+  go('title', [...list, ...(ed.all ? [] : [['PRACTICE', () => selectPractice(2)], styleRow()]), ...(save.shirt ? [['MY SHIRT', wear]] : []), ...(framed ? [] : [['SHOP', shop]]), [ed.name, () => turn(1)]])
 }
 function mute() {
   audio.on = save.sound = !save.sound
@@ -4448,15 +4596,17 @@ addEventListener('keydown', (e) => {
   if (d || hit) e.preventDefault()
   if (e.repeat) return
   touch = false
+  if (mode==='styles' && e.code==='Escape') return title()
   if (e.code === 'Escape' || e.code === 'KeyP') return mode === 'play' ? pause() : mode === 'pause' ? choose(0) : undefined
   if (e.code === 'KeyM') return mute()
   if (d) held.add(d)
   if (menu) {
     // Any arrow wakes the title up.
-    if (demo && mode === 'title' && d) { at = now - 2; demo = null; return }
-    if (mode === 'title' && (d === 'l' || d === 'r')) return turn(d === 'r' ? 1 : -1)
-    if (d === 'u' || d === 'l') { pick = (pick + menu.length - 1) % menu.length; sound('move') }
-    if (d === 'd' || d === 'r') { pick = (pick + 1) % menu.length; sound('move') }
+    if (demo && mode === 'title' && (d || hit)) { at = now - 2; demo = null; return }
+    if ((mode === 'title' || mode === 'styles') && (d === 'l' || d === 'r')) return turn(d === 'r' ? 1 : -1)
+    const count = mode==='styles' ? 2 : menu.length
+    if (d === 'u' || d === 'l') { pick = (pick + count - 1) % count; sound('move') }
+    if (d === 'd' || d === 'r') { pick = (pick + 1) % count; sound('move') }
     if (hit && now - at > 0.25) choose(pick)
     return
   }
@@ -4480,8 +4630,24 @@ el.addEventListener('pointerdown', (e) => {
   touch = e.pointerType !== 'mouse'
   const [x, y] = spot(e)
   if (menu) {
+    // An idle demo may replace the title between seeing a row and tapping it.
+    // The first tap wakes the menu. It must never reset a completed tournament.
+    if (mode==='title' && demo) {
+      demo=null
+      at=now-2
+      finger=null
+      rows=[]
+      return
+    }
     const i = rows.findIndex((r) => y >= r.y - 6 && y < r.y + 14)
-    if (i >= 0) { pick = i; finger = { id: e.pointerId, menu: i }; if (mode === 'title' && rows.length > 1 && i === menu.length - 1 && x < s.w * (s.tall ? 0.5 : 0.68)) finger.back = true }
+    if (i >= 0) {
+      pick = i
+      finger = { id: e.pointerId, menu: i }
+      if (i===menu.length-1 && rows.length>1) {
+        if (mode==='styles') finger.back=x<rows[i].mid
+        if (mode==='title') finger.back=x<s.w*(s.tall ? .5 : .68)
+      }
+    }
     else if (mode === 'paper' || (mode === 'title' && y < rows[0]?.y)) finger = { id: e.pointerId, menu: 0 }
     return
   }
@@ -4516,7 +4682,7 @@ function lift(e) {
   const f = finger
   finger = null
   if (m) m.pending = false
-  if (f.back) return turn(-1)
+  if (f.back) return e.type==='pointerup' && now-at>.2 && turn(-1)
   if (f.menu !== undefined) { if (e.type === 'pointerup' && now - at > 0.2) choose(f.menu); return }
   if (e.type === 'pointerup' && mode === 'play' && m.phase === 'ready' && !f.sent) m.press('drive', f.aim)
 }
@@ -4540,7 +4706,7 @@ function skip() {
 function drawMenu(y, gap = 15, mid = s.w / 2) {
   const g = s.g, w = Math.max(...menu.map((i) => wide(i[0])))
   const x = Math.round(mid - w / 2)
-  rows = menu.map((item, i) => {
+  rows = (mode==='styles' ? menu.slice(0,2) : menu).map((item, i) => {
     const v = y + i * gap, on = i === pick, turns = mode === 'title' && i === menu.length - 1
     text(g, item[0], turns ? mid - wide(item[0]) / 2 : x, v, on ? ink.ball : '#fff', { edge: ink.dark })
     if (on && !turns && Math.floor((now - at) * 3) % 3 !== 2) for (let k = 0; k < 4; k++) { g.fillStyle = ink.ball; g.fillRect(x - 12 + k, v + k, 1, 8 - 2 * k) }
@@ -4735,7 +4901,48 @@ function demoing(t) {
   }
   return demo
 }
+// Overhead court. Only the ball path moves. The same red cap plays every style.
+function sketch(f,x,y,height,t) {
+  const g=s.g, scale=height/84
+  g.save(); g.translate(Math.round(x),Math.round(y)); g.scale(scale,scale)
+  box('#1153b1',-28,-39,56,78)
+  for(const a of [-28,-21,20,27]) box('#acd6ff',a,-39,1,78)
+  for(const a of [-39,-21,20,38]) box('#d0e6ff',-21,a,42,1)
+  box('#d0e6ff',0,-21,1,42); box('#fff',-30,-1,60,2)
+  const path=f.path.map(([a,b])=>[a*1.5,39-b])
+  const n=path.length-1, beat=calm.matches ? n : t*1.6%(n+.95)
+  for(let i=0;i<n;i++) {
+    const [a,b]=path[i], [c,d]=path[i+1], u=Math.max(0,Math.min(1,beat-i))
+    const color=(n-i)%2 ? ink.ball : '#fff'
+    g.strokeStyle=color;g.lineWidth=1.7;g.globalAlpha=.33
+    g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke()
+    g.globalAlpha=1
+    const dx=a+(c-a)*u,dy=b+(d-b)*u
+    g.beginPath();g.moveTo(a,b);g.lineTo(dx,dy);g.stroke()
+    if(u>0) { s.disc(dx,dy,3,ink.dark); s.disc(dx,dy,2,color) }
+  }
+  g.restore()
+}
 const views = {
+  styles(t) {
+    const f=styles[preview], g=s.g, w=s.w, h=s.h-s.top-s.foot
+    const split=!s.tall && w>=268, mid=Math.round(w*(split ? .70 : .5))
+    const space=split ? w*.57 : w-10, extra=split ? 0 : Math.min(142,h-142)
+    const y=s.top+Math.max(3,Math.floor((h-132-extra)/2))
+    s.backdrop(Math.min(6,save.round),now,0,true)
+    box('#081444cc',0,0,s.w,s.h)
+    const center=(a,b,c,k=1)=>text(g,a,mid,b,c,{scale:k,align:.5,edge:ink.dark})
+    center('NEXT GEN',y,'#fff',biggest('NEXT GEN',space))
+    const row=y+27
+    center(f.name,row,ink.ball)
+    const span=wide(f.name)/2+11
+    for(const side of [-1,1]) for(let i=0;i<5;i++) box(ink.ball,Math.round(mid+side*(span+i)),row-1+i,1,10-2*i)
+    const courtH=split ? Math.min(h-20,158) : extra-13
+    if (courtH>25) sketch(f,split ? Math.round(w*.2) : mid,split ? s.top+h/2 : y+41+extra/2,courtH,t)
+    f.lines.forEach((l,i)=>center(l,y+49+extra+14*i,'#fff'))
+    drawMenu(y+87+extra,20,mid)
+    rows[2]={y:row,mid}
+  },
   title(t) {
     if (demoing(t)) {
       s.hint = false

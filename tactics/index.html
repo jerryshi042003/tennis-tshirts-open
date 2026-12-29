@@ -214,7 +214,8 @@ class Match {
       // Don't steer players into a waiting overhead. A dipping pass buys a
       // second shot even when the volleyer has ample time to reach it.
       if (kind==='lob' && (f.z>66 || r.t<c.T)) continue
-      const slack = r.t - r.need - (kind==='slice' && this.incoming && r.h<3.2 ? .32 : 0)
+      if (kind==='slice' && this.incoming && this.volleys) continue
+      const slack = r.t - r.need - (kind==='slice' && this.incoming && !this.volleys && r.h<3.2 ? .32 : 0)
       if (!best || slack < best.slack - (kind === 'drive' ? 0 : 0.12)) best = { slack, kind, aim, to: s.to }
     }
     this.best = best
@@ -250,6 +251,7 @@ class Match {
   get window() {
     if (this.phase !== 'live' || this.ball.by !== 'foe') return GOOD * this.rule.window
     // Use exactly the same narrowed ring for display, early and late grading.
+    if (this.ball.move==='smash') return GOOD * this.rule.window * .33
     const cap = this.ball.scouted ? Math.max(.26, .46 - .09*(this.sequence.n-3)) : 1.1
     return GOOD * this.rule.window * Math.min(this.ball.tight || 1, cap)
   }
@@ -569,9 +571,15 @@ class Match {
     }
     // The first pass bought a short reply. Drive through the outside lane.
     if (b.move==='pickup' && held==='perfect' && aim && kind==='drive') {
-      to = { x: aim*12, z: 64 }
-      T = .68*depth
+      to = { x: aim*11.5, z: 64 }
+      T = .71*depth
       spin = .48
+    }
+    if (b.move==='smash' && held!=='perfect' && kind==='drive') {
+      // An overhead at the feet needs a clean, early racket to redirect.
+      to = { x: aim*4.5, z: 60 }
+      T = 1.02*depth
+      spin = .38
     }
     if (b.over) {
       // Facing away from the net, defend the lob. No automatic passing shot.
@@ -679,15 +687,20 @@ class Match {
     const reach = slide ? 4.7 : 3
     // Hit behind him and he has to stop first.
     const read = Math.max(.055, .14 + (wrong ? .17 : 0) + (this.gassed ? .07 : 0)
-      + (this.move==='pickup' && net ? .095 : 0) + (b.sitter ? .08 : 0) - (b.read ? .09 : 0))
+      + (b.sitter ? .08 : 0) - (b.read ? .09 : 0))
     const run = (t) => {
       const p = at(b, t), dx = Math.max(0, Math.abs(p.x - f.x) - reach), dz = Math.abs(p.z - f.z), vz = back ? speed * 0.66 : speed * 1.5
       return { t, x: p.x - sign(p.x - f.x) * Math.min(reach, Math.abs(p.x - f.x)), z: p.z, h: p.h, need: read + Math.max(dx / speed, dz / vz) }
     }
     const out = r => ({ ...r, x: clamp(r.x,-20,20), need: Math.abs(r.x)>20 ? Infinity : r.need, read, speed, back, wrong })
     if (net && kind==='lob') {
-      const overhead = run(when(b,(Math.max(46,f.z-1)-b.from.z)/(b.to.z-b.from.z)))
-      if (overhead.h<=9 && overhead.t>=overhead.need) return out(overhead)
+      // Turn and track the descending ball. He can only smash it if his
+      // feet get there with the same time and speed used by the renderer.
+      const start = when(b,(Math.max(44,f.z-1)-b.from.z)/(b.to.z-b.from.z))
+      for (let t=start;t<b.T;t+=STEP) {
+        const r = run(t)
+        if (r.h<=9 && r.h>=5.5 && r.t>=r.need) return out(r)
+      }
     }
     if (net && kind !== 'lob') {
       const u = (Math.max(44, Math.min(b.to.z-2, f.z-6)) - b.from.z) / (b.to.z - b.from.z)
@@ -872,7 +885,13 @@ class Match {
     if (move === 'power') from.h = Math.max(from.h, 5.6)
     const volley = !!b.atNet && !b.bounced
     if (volley) this.volleys++
-    if (move === 'pickup') { to = { x: side*(this.volleys>1 ? 7 : 3), z: 15 }; T=.88; spring=.43; kind='slice' }
+    if (move === 'pickup') {
+      // On a higher pickup there is room to steer deep. Ankle-high ones
+      // come back short and sit up for a second pass.
+      const set = b.h>1.25 || this.volleys>1
+      to = { x: side*(set || this.volleys>1 ? 7 : 3), z: set ? 7 : 15 }
+      T=set ? .83 : .88; spring=.43; kind='slice'
+    }
     else if (move === 'punch') { to = { x: away*7.5, z: 8 }; T=.65; spring=.45; kind='flat' }
     else if (move === 'block') { to = { x: side*3.4, z: 18 }; T=.91; spring=.52 }
     else if (move === 'sitter') { to = { x: mx * 0.5, z: 7 }; T = 1.62; spring = 0.6; kind = 'sitter'; skid = 0.45 }
@@ -925,7 +944,8 @@ class Match {
       kind = 'spin'
     }
     const spin = { slice: -0.25, drop: -0.2, spin: Math.max(0.5, info.spin), moon: 0.4, sitter: 0, flat: 0, blast: 0.35 * (0.5 + info.spin) }[kind] ?? info.spin
-    if (move === 'sitter' || move === 'float' || move==='pickup' || (b.to.z>=70 && !b.read && move!=='attack')) this.pressure = 0
+    if (move==='smash') this.pressure = Math.max(2,this.pressure)
+    else if (move === 'sitter' || move === 'float' || move==='pickup' || (b.to.z>=70 && !b.read && move!=='attack')) this.pressure = 0
     else if (move !== 'attack') this.pressure = Math.max(0, this.pressure - 0.5)
     // Off the frame, into the tape, or a foot long.
     const fault = this.flurry ? null : this.fault
@@ -4972,9 +4992,12 @@ function lesson() {
   if (!k.hit) return { move: 'tap', word: 'ON YELLOW' }
   if (m.foeInfo.id==='alcaraz' && m.ball.move==='block' && Math.abs(m.foe.vx)>.028 && !k.behind)
     return { move: m.foe.vx>0 ? 'left' : 'right', word:'BEHIND' }
-  if (m.ball.move==='pickup' && m.foe.z<55 && !k.lob) {
+  if (m.ball.move==='pickup' && m.foe.z<=48 && m.ball.to.z>=12 && !k.lob) {
     if (!called.lift) called.lift=m.ball
     if (called.lift===m.ball) return {move:'up',word:'LOB'}
+  } else if (m.ball.move==='pickup' && m.incoming && !called.lift) {
+    if (!called.outside) called.outside=m.ball
+    if (called.outside===m.ball) return {move:m.foe.x>0?'left':'right',word:'PASS'}
   }
   if (m.incoming && !m.volleys && !k.low && !m.flurry && m.ball.kind!=='serve') {
     if (!called.low) called.low=m.ball

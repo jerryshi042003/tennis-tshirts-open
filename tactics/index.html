@@ -2835,10 +2835,21 @@ const kits = {
   mannarino: { wear: { shirt: '#eef0f6', shorts: '#2c3868', skin: '#e2a98c', band: '#2c3868', shoe: white, sole: '#2c3868', sock: white, trim: '#8f9cc4' }, racket: { string: '#f4f5f2', fill: rgb('#c8d2e0', 70), logo: '#17171a' } },
   you: { wear: { shirt: '#fffaf3', shorts: '#16244e', skin: '#c68256', trim: '#f24223', band: '#ff4628', shoe: white, sole: '#ff8a3c', sock: white, hair: '#312923' }, racket: { string: '#ffffff', fill: rgb('#d6deea', 80), logo: '#17171a' } },
 }
+// Each pick uses a hoop from the existing atlas. Bands go from crown to throat.
+// Keep the two square-shouldered frames easy to distinguish on a phone.
+const frames = {
+  step:  { shape:'kyrgios',  paint:['#ff2347','#ff4056','#221a4e','#ff3154'], string:'#fcff76', fill:rgb('#321136',165), logo:'#ffffff' },
+  early: { shape:'federer', paint:['#0f2278','#239cff','#45ceff','#176aff'], string:'#f1fbff', fill:rgb('#b3e8ff',105), logo:'#ec2143' },
+  heavy: { shape:'kyrgios',  paint:['#fff2cc','#ff9d27','#ff5315','#ffda82'], string:'#958577', fill:rgb('#241522',192), logo:'#fff2cd' },
+  first: { shape:'federer', paint:['#063d38','#10f399','#29dc76','#00684c'], string:'#e1ffee', fill:rgb('#4be798',90), logo:'#100f27' },
+  block: { shape:'alcaraz', paint:['#efff00','#252434','#eaff13','#373944'], string:'#bbbec3', fill:rgb('#131428',170), logo:'#f4ff35' },
+  skim:  { shape:'djokovic',paint:['#fffbe2','#fffdf7','#1c192b','#ffefbd'], string:'#fff7e4', fill:rgb('#ffe8ba',102), logo:'#201623' },
+}
+const frameColor = id => frames[id].paint[1]
 // Body proportions are shared by the painter and the contact solver.
 for (const id of Object.keys(strokes)) {
   const uniform=outfitFor(id)
-  kits[id]={ wear:uniform.wear, racket:{...kits.you.racket, logo:uniform.hat}, uniform }
+  kits[id]={ wear:uniform.wear, racket:frames[id], uniform }
 }
 const builds=new Map()
 function buildOf(p) {
@@ -3039,11 +3050,46 @@ function rackets(img) {
     for (let k = 0; k < 128; k++) { const t = ((k + 0.5) / 128) * 6.2832 - 3.1416, u = Math.cos(t) * 12.2, v = Math.sin(t) * 9.6; let r = 0.55; while (r < 1 && dot(d, 24.2 + u * r, v * r) >>> 24 < 250) r += 0.01; rim[k] = r }
     bag[id] = { d, rim }
   })
+  // Paint once when loading. Keep the wrap, stencil, silhouette and contact geometry.
+  for (const [id,{shape,paint}] of Object.entries(frames)) {
+    const base=bag[shape], d=base.d.slice(), bands=paint.map(h=>rgb(h))
+    for(let i=0;i<TW*96;i++){
+      const v=d[i]
+      if(v>>>24 < 250) continue
+      const y=Math.floor(i/TW), color=bands[y<14?0:y<50?1:y<72?2:3]
+      const shade=((v&255)+((v>>8)&255)+((v>>16)&255))/765
+      let pixel=0xff000000
+      for(let n=0;n<24;n+=8){
+        const value=(color>>n)&255
+        pixel|=Math.round(value*(.81+.19*shade)+(255-value)*shade**3*.42)<<n
+      }
+      d[i]=pixel
+    }
+    bag[id]={d,rim:base.rim}
+  }
 }
 const dot = (d, a, b) => { const x = Math.floor((b + 11) * 3), y = Math.floor(TH - (a + 4.5) * 3); return x < 0 || y < 0 || x >= TW || y >= TH ? 0 : d[y * TW + x] }
 // long: under 1 when it points at you or away from you.
-function racket(x, y, ang, open, S, k, id, long = 1) {
-  const own = bag[kits[id]?.uniform ? 'you' : id]
+// Reuse the court painter for the full-face view in the upper corner of the picker.
+function racketDetail(g, id, x, y, h) {
+  const own=bag[id]
+  if (!own) return
+  if (!own.detail) {
+    const c=document.createElement('canvas')
+    c.width=66; c.height=124
+    const ctx=c.getContext('2d'), image=ctx.createImageData(SZ,SZ)
+    racket(128,160,-Math.PI/2,1,3,frames[id],id,1,new Uint32Array(image.data.buffer))
+    ctx.putImageData(image,-95,-50)
+    own.detail=c
+  }
+  g.save()
+  g.translate(x,y)
+  g.rotate(.38)
+  g.drawImage(own.detail,-h*.266,-h*.5,h*.532,h)
+  g.restore()
+}
+function racket(x, y, ang, open, S, k, id, long = 1, target = tmp) {
+  const own = bag[id]
   if (!own) return
   const { d, rim } = own, c = Math.cos(ang), s = Math.sin(ang), wide = Math.max(0.25, open), end = Math.ceil(37.5 * S + 2), str = rgb(k.string, 175), logo = rgb(k.logo), mark = ((logo & 0xffffff) | 0xb4000000) >>> 0, gap = 3.3 / (S > 0.8 ? 1 : S / 0.8), dense = gap * wide * S < 2
   const x0 = Math.max(2, Math.floor(x - end)), x1 = Math.min(SZ - 3, Math.ceil(x + end)), y0 = Math.max(2, Math.floor(y - end)), y1 = Math.min(SZ - 3, Math.ceil(y + end)), thick = (2.7 * Math.max(0.85, S)) / S
@@ -3065,9 +3111,9 @@ function racket(x, y, ang, open, S, k, id, long = 1) {
       const n = a < 4.6 ? 1 : a > 12 ? wide : 1 + ((wide - 1) * (a - 4.6)) / 7.4
       for (const o of [0, 0.35, -0.35]) if (!v) { v = dot(d, a, (b + o) / n); if (v >>> 24 < 250) v = 0 }
     }
-    if (v) tmp[j * SZ + i] = v
+    if (v) target[j * SZ + i] = v
   }
-  lay(x0 - 1, y0 - 1, x1 + 1, y1 + 1, true)
+  if (target === tmp) lay(x0 - 1, y0 - 1, x1 + 1, y1 + 1, true)
 }
 const lerp = (a, b, k) => a + (b - a) * k
 // The same pose on longer or shorter legs. Contact stays at the ball's height.
@@ -3223,13 +3269,13 @@ function felt(r, turn, white) {
   return (balls[key] = c)
 }
 
-M.skin={looks,style,dress,moods,mug,skinned,sharpen,wearFace,rackets,shaped,reach,strings,strike,struck,pose,frame,felt}}
+M.skin={looks,style,frameColor,dress,moods,mug,skinned,sharpen,wearFace,rackets,racketDetail,shaped,reach,strings,strike,struck,pose,frame,felt}}
 {// Every player, drawn joint by joint on the game's own pixel grid.
 // A pose is a handful of numbers, so nothing is a frozen frame: the racket goes
 // back as the ball comes, meets it, and wraps round.
 // u runs toward the racket hand, y runs down, feet are at 0.
 const { strokes, outfitFor }=M.avatars;
-const { skinned, pose, frame, strings, strike, struck, mug, wearFace }=M.skin;
+const { frameColor, skinned, pose, frame, strings, strike, struck, mug, wearFace }=M.skin;
 const N = 128, CX = 64, CY = 104, D = Math.PI / 180
 const rgb = (h) => { const v = parseInt(h.slice(1), 16); return (255 << 24) | ((v & 255) << 16) | (v & 0xff00) | (v >> 16) }
 const K = rgb('#12101c')
@@ -3263,7 +3309,7 @@ const people = {
 }
 for (const [id,stroke] of Object.entries(strokes)) {
   const rig=outfitFor(id)
-  people[id]={...base, ...rig.wear, shoes:rig.wear.shoe, rig, stroke, lefty:!!stroke.lefty}
+  people[id]={...base, ...rig.wear, frame:frameColor(id), shoes:rig.wear.shoe, rig, stroke, lefty:!!stroke.lefty}
 }
 const known = (id) => people[id] || people.you
 function seed(id, kit, n) {
@@ -5158,8 +5204,8 @@ function lineup(el) {
   const views=players.map(({id,role,shot})=>{
     const a=document.createElement('a'), c=document.createElement('canvas')
     c.width=264;c.height=248;c.den=2
-    a.href='?practice=alcaraz&player='+id
-    a.setAttribute('aria-label','Practice '+shot.toLowerCase()+' against Alcaraz')
+    a.href='?player='+id
+    a.setAttribute('aria-label','Play as '+id)
     a.append(c);grid.append(a)
     const g=c.getContext('2d')
     g.scale(2,2);g.imageSmoothingEnabled=false
@@ -5301,7 +5347,7 @@ const { inputPhase, readCourt, pointRead }=M.tempo;
 const { feel, rhythm }=M.feel;
 const { audio, wake, stands, play:sound }=M.audio;
 
-const { skinned, sharpen }=M.skin;
+const { skinned, sharpen, racketDetail }=M.skin;
 
 const el = document.getElementById('game'), live = document.getElementById('live')
 const s = new Screen(el), fx = new Fx()
@@ -5320,14 +5366,13 @@ if(location.href==='about:srcdoc') {
   try { host = frameElement?.closest('[data-tennis-open]') || null } catch {}
 }
 const framed = (self !== top && !host) || !!globalThis.claude
-const SHOP = host?.dataset.shop || 'https://shop.tennistshirts.com/collections/all'
-const shop = () => open(SHOP, host ? '_top' : '_blank', host ? '' : 'noopener')
 const here = () => (host ? parent.location : location).href.split(/[?#]/)[0]
 
 // ---------- what this browser remembers ----------
 const blank = () => ({ round: 0, won: 0, lost: 0, fell: 0, tips: {}, taught: {}, best: null, titles: 0, sound: true })
 // Practice has its own in-memory draw. Preserve even a partly played tournament.
-let practice = foes.findIndex(f=>f.id===params.get('practice'))
+// Opponent drills are only for the automated match probes.
+let practice = params.has('test') ? foes.findIndex(f=>f.id===params.get('practice')) : -1
 // Keep links and preferences from 112 working. Practice never writes a tour pick.
 const linked = playerOf(params.get('player') || params.get('style'))
 // The installed app already has an isolated WKWebView and native backup.
@@ -5345,11 +5390,6 @@ let tiles=[], pickerName=null
 function choosePlayer() {
   preview = players.indexOf(entrant)
   const items = [[playerLabel(), () => confirmPlayer(false)],['BACK',title]]
-  if (practice<0 && !ed.all) items.push(['PRACTICE',()=>{
-    entrant=players[preview]
-    selectPractice(0)
-  }])
-  if (save.shirt) items.push(['SHIRT',wear])
   if (continuing()) items.push(['NEW DRAW',()=>confirmPlayer(true)])
   go('players', items)
   announcePlayer()
@@ -5657,7 +5697,7 @@ function finish(won) {
   }
   keep()
   talk(won ? 'yourMatch' : 'hisMatch', { force: true })
-  go('card', practice>=0 ? [['REMATCH',begin], ['PRACTICE',title]] : won ? [['NEXT',forward]] : [['REMATCH',begin],['PLAYERS',choosePlayer]])
+  go('card', practice>=0 ? [['REMATCH',begin], ['BACK',title]] : won ? [['NEXT',forward]] : [['REMATCH',begin],['PLAYERS',choosePlayer]])
 }
 let onFire = -9, fresh = false
 function forward() {
@@ -5665,20 +5705,11 @@ function forward() {
   begin()
 }
 function champ() {
-  return [...(framed ? [] : [['SHOP THE SHIRTS', shop]]), ['SHARE', () => feel.share(postcard(), `${champLine()}. ${boast()}. AND ALL I GOT WAS THIS TENNIS T-SHIRT`, here())], ['PLAY AGAIN', choosePlayer]]
+  return [['SHARE', () => feel.share(postcard(), `${champLine()}. ${boast()}. AND ALL I GOT WAS THIS TENNIS T-SHIRT`, here())], ['PLAY AGAIN', choosePlayer]]
 }
-// The last one you won, whatever you are in the middle of now.
-let worn = null
-const mine = () => worn || save
 const champLine = () => {
-  const winner = playerOf((worn || save.shirt)?.player)
-  return (winner ? winner.id.toUpperCase() : 'CHAMPION')+' '+mine().won+'-'+mine().lost
-}
-function wear() {
-  worn = save.shirt
-  sound('slide')
-  go('champ', [...champ().slice(0, -1), ['BACK', title]])
-  at = now - 4.4
+  const winner = playerOf(save.shirt?.player)
+  return (winner ? winner.id.toUpperCase() : 'CHAMPION')+' '+save.won+'-'+save.lost
 }
 function restart() {
   Object.assign(save, { round: 0, won: 0, lost: 0, fell: 0 })
@@ -5701,7 +5732,6 @@ function versus(reveal = false) {
 }
 function title() {
   booth.stop()
-  worn = null
   if (shut()) return go('title', [[`WIN ${tour[tour.indexOf(ed) - 1].name}`, () => turn(-1)], [ed.name, () => turn(1)]])
   if (practice>=0) return go('title', [['PLAY',choosePlayer], ['BACK TO TOUR',()=>selectPractice(-1)], [foes[practice].name,()=>turn(1)]])
   go('title', [['PLAY',choosePlayer],[ed.name,()=>turn(1)]])
@@ -6065,7 +6095,8 @@ function tryOn(f, x, top, size, t) {
   g.scale(k,k)
   person(g,f.role,act,time,0,0,{near:true,side,time:beat})
   g.restore()
-  text(g,'YOU',x+size/2,top+4,ink.ball,{align:.5,edge:ink.dark})
+  text(g,'YOU',x+4,top+4,ink.ball,{edge:ink.dark})
+  racketDetail(g,f.role,x+size*.79,top+size*.25,size*.43)
 }
 const views = {
   players(t) {
@@ -6319,7 +6350,7 @@ const views = {
 // Every city hands out its own. London is white, because London insists.
 const cloths = { clay: '#a8432a', grass: '#f1efe8', newyork: '#1b2b5c', desert: '#4a3a7d', monaco: '#b3262b', rooftop: '#e4dcc8', la: '#c2477a' }
 // A clean run and a long struggle do not earn the same shirt.
-const boast = () => ed.id==='melbourne' ? 'I WON THE OPEN' : (!mine().fell ? 'I NEVER LOST' : mine().fell > 4 ? `I LOST ${mine().fell} TIMES` : !ed.open ? 'I WON THE OPEN' : `I WON ${ed.id === 'la' ? 'L.A.' : ed.name}`)
+const boast = () => ed.id==='melbourne' ? 'I WON THE OPEN' : (!save.fell ? 'I NEVER LOST' : save.fell > 4 ? `I LOST ${save.fell} TIMES` : !ed.open ? 'I WON THE OPEN' : `I WON ${ed.id === 'la' ? 'L.A.' : ed.name}`)
 let blank0 = null, teeC = null, teeN = -1
 // A black shirt on a hanger, drawn at half size so its dots are as big as everything else's.
 function cloth() {

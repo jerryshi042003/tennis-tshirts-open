@@ -23,12 +23,14 @@
   const calm = matchMedia('(prefers-reduced-motion: reduce)')
   const css = `:where([data-tennis-open]){height:min(82svh,760px)}
 [data-tennis-open][data-tennis-open]{position:relative;display:block;width:100%;background:#0b1238 center/cover no-repeat;overflow:hidden;contain:layout paint}
-[data-tennis-open]>iframe.tto-frame{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;display:block;opacity:1;visibility:visible}
+[data-tennis-open]>iframe.tto-frame{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;display:block;opacity:0;visibility:visible;transition:opacity .18s ease}
+[data-tennis-open]>iframe.tto-ready{opacity:1}
+@media(prefers-reduced-motion:reduce){[data-tennis-open]>iframe.tto-frame{transition:none}}
 [data-tennis-open]>button.tto-play,[data-tennis-open]>button.tto-close{all:unset;box-sizing:border-box;position:absolute;cursor:pointer;-webkit-tap-highlight-color:transparent}
 [data-tennis-open]>button.tto-play{inset:0;display:grid;place-items:center;touch-action:manipulation}
 [data-tennis-open]>iframe.tto-ready~button.tto-play svg{display:none}
 [data-tennis-open]>button.tto-play:focus-visible{outline:3px solid #e6f94a;outline-offset:-3px}
-[data-tennis-open]>button.tto-close{display:none;top:env(safe-area-inset-top);left:env(safe-area-inset-left);width:48px;height:48px;color:#fff}
+[data-tennis-open]>button.tto-close{display:none;bottom:env(safe-area-inset-bottom);left:env(safe-area-inset-left);width:48px;height:48px;color:#fff}
 [data-tennis-open]>button.tto-close:focus-visible{outline:3px solid #e6f94a;outline-offset:-6px}
 [data-tennis-open] svg{display:block;margin:auto}
 [data-tennis-open][data-tennis-open].tto-full{position:fixed!important;inset:0!important;width:100%!important;height:100dvh!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;transform:none!important;z-index:2147483000!important;overscroll-behavior:contain}

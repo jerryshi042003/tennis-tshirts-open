@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tennis T-Shirts · Game demo</title>
+<link rel="icon" href="ball.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#000;background:white;font:900 16px/1.5 ui-sans-serif,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+main{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(16px,env(safe-area-inset-left))}
+button,a{color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button{border:0;padding:0;background:none}
+:focus-visible{outline:3px solid #2b68ae;outline-offset:4px}
+#ball{width:72%;margin:0 0 32px}
+#ball img{display:block;width:100%;height:auto;animation:lift 5s ease-in-out infinite}
+@keyframes lift{0%,78%,100%{transform:none}89%{transform:translateY(-2px)}}
+.clock{display:flex;align-items:center;gap:6px;margin-bottom:48px}
+.clock span{display:flex;flex-direction:column;align-items:center;min-width:60px;font:inherit;font-size:48px;line-height:1;letter-spacing:-.025em}
+.clock small{font:inherit;font-size:10px;line-height:15px;letter-spacing:.2em;color:oklch(44.6% .03 256.802);margin-top:4px}
+.clock b{font:inherit;font-size:36px;line-height:40px;margin-bottom:16px}
+.signup{width:100%;max-width:420px;text-align:center;text-decoration:none;margin-bottom:40px}
+.message{display:block;font-size:12px;line-height:16px;margin-bottom:12px}
+.fields{display:flex;gap:8px;text-align:left}
+.fields>span{flex:1;min-width:0;border:2.5px solid #201f1f;padding:12px 16px;white-space:nowrap}
+.phone{display:flex;align-items:center;color:#201f1f;letter-spacing:.02em}
+.phone img{width:24px;height:16px;box-shadow:0 0 0 1px #00000080}
+.phone i{width:3px;height:3px;margin:0 13.6px 0 6px;border:solid #201f1f;border-width:0 1px 1px 0;opacity:.45;transform:rotate(45deg)}
+.submit{display:inline-block;margin-top:16px;padding:12px 64px;letter-spacing:.05em;background:#201f1f;color:white}
+.signup:hover .submit{background:#403f3f}
+@media(min-width:428px){.clock{gap:8px}}
+@media(min-width:768px){
+  #ball{width:266px}
+  .clock span{font-size:72px;min-width:80px}
+  .clock small{font-size:12px;line-height:16px}
+  .clock b{font-size:60px;line-height:60px}
+  .message,.submit{font-size:14px;line-height:20px}
+}
+@media(max-width:350px){.fields>span{padding-inline:8px;font-size:14px}}
+@media(max-height:580px){
+  main{padding-block: max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-bottom))}
+  #ball{width:min(31vh,150px);margin-bottom:10px}
+  .clock{margin-bottom:14px}
+  .clock span{font-size:42px}
+  .clock b{font-size:32px;line-height:38px}
+  .signup{margin-bottom:0}
+}
+html:has(dialog[open]){overflow:hidden}
+dialog{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:transparent;overscroll-behavior:none}
+dialog::backdrop{background:transparent}
+iframe{position:relative;display:block;width:100%;height:100%;border:0;opacity:0;pointer-events:none;transition:opacity .17s ease-out}
+dialog.ready iframe{opacity:1;pointer-events:auto}
+#close{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 4px);left:calc(env(safe-area-inset-left) + 4px);display:grid;place-items:center;width:44px;height:44px}
+#close::before{content:'×';display:grid;place-items:center;width:30px;height:30px;border-radius:50%;color:white;background:#0a0d1fd9;font:500 24px/1 system-ui,sans-serif}
+#status{position:absolute;inset:0;margin:auto;width:fit-content;height:fit-content;padding:12px 18px;background:#fff;opacity:0;animation:show .14s .28s forwards}
+@keyframes show{to{opacity:1}}
+dialog.ready #status{visibility:hidden;transition:visibility 0s .17s}
+@media(prefers-reduced-motion:reduce){#ball img,#status{animation:none}iframe{transition:none}#status{opacity:1}}
+</style>
+</head>
+<body>
+<main>
+  <button id="ball" type="button" aria-haspopup="dialog" aria-label="Play Tennis Game Codex"><img src="ball.png" width="266" height="273" alt="Tennis T-Shirts" draggable="false"></button>
+  <div class="clock" aria-label="00 hours, 00 minutes, 00 seconds">
+    <span>00<small>HRS</small></span><b>:</b><span>00<small>MIN</small></span><b>:</b><span>00<small>SEC</small></span>
+  </div>
+  <!-- The mock waitlist is one link. Only the official site can collect details. -->
+  <a class="signup" href="https://www.tennistshirts.com/" aria-label="Join the waitlist on the official Tennis T-Shirts site" referrerpolicy="no-referrer">
+    <span class="message">NEXT DROP IS LOADING...</span>
+    <span class="fields"><span>ENTER EMAIL</span><span class="phone"><img src="us.svg" alt=""><i></i>+1</span></span>
+    <span class="submit">SUBMIT</span>
+  </a>
+</main>
+<dialog aria-label="Tennis Game Codex">
+  <div id="status" role="status">LOADING...</div>
+  <button id="close" type="button" aria-label="Close game"></button>
+</dialog>
+<script>
+const ball=document.querySelector('#ball'),dialog=document.querySelector('dialog')
+const statusLine=document.querySelector('#status')
+let game,timer
+function leave(fromBack=false){
+  if(!game)return
+  clearTimeout(timer)
+  game.remove()
+  game=null
+  dialog.classList.remove('ready')
+  dialog.close()
+  ball.focus({preventScroll:true})
+  if(!fromBack && history.state?.tennisDemo)history.back()
+}
+function escape(event){
+  if(event.key==='Escape'){
+    event.preventDefault()
+    event.stopImmediatePropagation()
+    leave()
+  }
+}
+function openGame(){
+  if(game)return
+  const frame=document.createElement('iframe')
+  game=frame
+  frame.title='Tennis Game Codex'
+  frame.allow='autoplay; fullscreen'
+  frame.src='../v/132/?entry=ball'
+  statusLine.textContent='LOADING...'
+  dialog.showModal()
+  statusLine.after(frame)
+  timer=setTimeout(()=>{statusLine.textContent='GAME UNAVAILABLE. CLOSE TO RETRY.'},20000)
+}
+ball.onclick=()=>{
+  if(game)return
+  history.pushState({tennisDemo:true},'')
+  openGame()
+}
+document.querySelector('#close').onclick=()=>leave()
+dialog.oncancel=e=>{e.preventDefault();leave()}
+addEventListener('keydown',escape,true)
+addEventListener('popstate',e=>e.state?.tennisDemo?openGame():leave(true))
+addEventListener('message',e=>{
+  if(!game || e.origin!==location.origin)return
+  if(e.data==='tennis-close' && e.source===game.contentWindow)return leave()
+  if(e.data!=='tennis-ready' || dialog.classList.contains('ready'))return
+  // WebKit can attribute a message sent from a child animation frame
+  // to the parent. Only accept that ready signal for our loaded picker.
+  if(e.source!==game.contentWindow){
+    const doc=game.contentDocument
+    if(e.source!==window || doc?.URL!==game.src || doc.documentElement.dataset.ready!=='1')return
+  }
+  clearTimeout(timer)
+  dialog.classList.add('ready')
+  game.contentWindow.addEventListener('keydown',escape,true)
+  game.contentWindow.focus()
+})
+if(history.state?.tennisDemo)openGame()
+</script>
+</body>
+</html>

@@ -269,7 +269,7 @@ M.tempo={cadence,inputPhase,readCourt,combination,pointRead}}
 const styles = [
   { id:'zheng', cm:188, name:'MICHAEL ZHENG', shot:'POWER RETURN', role:'step', lines:['READ THE SERVE','DRIVE CROSSCOURT'], toss:.69, path:[[-3,78],[6,6],[-10,73]] },
   { id:'tien', cm:180, name:'LEARNER TIEN', shot:'LEFTY SLICE', role:'early', lines:['FIRST SERVE','WIDE ON THE AD SIDE'], toss:.64, path:[[-3,0],[11,59],[16,77]] },
-  { id:'fonseca', cm:188, name:'JOAO FONSECA', shot:'BIG FOREHAND', role:'heavy', lines:['SET UP ON THE RIGHT','DRIVE CROSSCOURT'], toss:.75, path:[[-8,77],[7,-3],[-11,71]] },
+  { id:'fonseca', cm:188, name:'JOAO FONSECA', shot:'OMEGA FOREHAND', role:'heavy', lines:['SET UP ON THE RIGHT','HIT LEFT ON GOLD'], toss:.75, path:[[-8,77],[7,-3],[-11,71]] },
   { id:'mensik', cm:196, name:'JAKUB MENSIK', shot:'FIRST STRIKE', role:'first', lines:['SERVE DOWN THE T','ATTACK THE RETURN'], toss:.82, path:[[3,0],[0,59],[-2,5],[10,72]] },
   { id:'michelsen', cm:193, name:'ALEX MICHELSEN', shot:'POWER SERVE', role:'block', lines:['FIRST SERVE','TAP DOWN THE T'], toss:.67, path:[[3,0],[-2,59],[-3,78]] },
   { id:'jodar', cm:191, name:'RAFAEL JODAR', shot:'LOW BACKHAND', role:'skim', lines:['FROM THE LEFT','DRIVE THE MIDDLE'], toss:.71, path:[[-5,78],[-8,2],[0,74]] },
@@ -326,7 +326,7 @@ const DASH = 27, RECOVERY = 31, REACH = 5.85
 const OVERHEAD = 9
 // Preferred seconds after the bounce of a neutral drive. Game tuning, not
 // measured player averages. The intercept still depends on the ball and feet.
-const takeTime = { mannarino:.16, sinner:.20, federer:.23, djokovic:.26, kyrgios:.29, alcaraz:.32, nadal:.37 }
+const takeTime = { mannarino:.12, sinner:.20, federer:.23, djokovic:.26, kyrgios:.29, alcaraz:.32, nadal:.37 }
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 const near = (a, b, d) => a + clamp(b - a, -d, d)
 const closing = f => f.z < 64 || (f.home?.z < 64 && f.z < 72)
@@ -551,7 +551,9 @@ class Match {
     // reach, including sideways travel and a kick climbing past the shoulder.
     const within = delay => {
       const p = at(b,tc+delay+STEP)
-      return (b.kind==='sitter' || p.h<=6.65+this.heightDelta) &&
+      if (b.overhead) return p.h>=6.2+this.heightDelta && p.h<=OVERHEAD+this.heightDelta
+      if (b.over) return p.h>=1.1 && p.h<=2.3 && Math.abs(p.x-this.me.goal.x)<.75
+      return p.h<=6.65+this.heightDelta &&
         Math.abs(p.x-this.me.goal.x) <= (p.h<3.4 ? 6 : 5.25)
     }
     if (within(time)) return time
@@ -789,17 +791,32 @@ class Match {
     const riseTime = b.kind==='drop' ? .085 : rise(this.foeInfo.id, b, base, this.style.id)
     const pickup = b.kind==='serve' ? (this.foeInfo.id==='kyrgios' ? .10 : .17) : b.bigForehand ? .105 : .14
     const first = Math.min(last, b.T + (b.heavyPressure ? Math.min(pickup, riseTime*.78) : riseTime))
-    // Overheads are taken out of the air, on the way down.
-    if (b.kind === 'sitter') {
-      b.situation='attack'
-      b.tight=1.08
-      let t = b.T * 0.5
-      while (t < b.T && at(b, t).h > 8.4 + this.heightDelta) t += 0.01
-      const v = run(t)
-      if (v.need <= t) return go({ ...v, x: at(b, t).x - v.side }, 0.05)
+    // A lob clearing the current position can still be smashed after
+    // a crossover step. Test the descending flight before chasing a bounce.
+    const lob = b.move==='moon' || b.kind==='moon' || b.kind==='lob'
+    const high = b.kind==='sitter' || (lob && up)
+    if (high && !b.bounced) {
+      const start=Math.max(b.t,b.v/b.G,this.crossing(b,35))
+      const hand=this.style.id==='tien' ? -1 : 1
+      for(let t=start;t<b.T;t+=STEP){
+        const p=at(b,t)
+        if(p.h<6.5+this.heightDelta)break
+        if(p.h>8.6+this.heightDelta)continue
+        const x=p.x-hand*1.1, z=p.z-1.2
+        const speed=z<me.z ? 10.5 : 18
+        if(Math.abs(x)>15.5 || .2+Math.hypot(x-me.x,z-me.z)/speed>t-b.t)continue
+        b.overhead=true
+        b.kind='sitter'
+        b.situation='attack'
+        b.tight=1.08
+        return go({x,z,side:hand},.08)
+      }
+      // A failed attempt to get underneath is a groundstroke, never a
+      // smash granted on the strength of the original feed label.
+      if (b.kind==='sitter') b.kind='moon'
     }
     // At the net you take it before it bounces, unless he has put it over your head.
-    if (up && b.move !== 'moon') {
+    if (up && !lob && !high) {
       const t = this.crossing(b, 19), p = at(b, t)
       if (t < b.T && p.h < 6.6 + this.heightDelta &&
           Math.abs(p.x-me.x) <= 4.4 + SPRINT*(t-.13) &&
@@ -810,15 +827,27 @@ class Match {
     // Keep the normal chase when the ball would still be out of reach.
     const chase = b.heavyPressure && b.kind!=='serve' ? .14 : 0
     for (let t = first; t < last && pick.need > t+chase; t += 0.02) pick = run(t)
-    // Over your head: turn, run, and hit it with your back to him.
-    // It has dropped to his knees by the time he catches up with it.
-    if (b.move === 'moon' && up && b.to.z < 9 && me.z > 10 && at(b, this.crossing(b,me.z)).h > 9) {
-      const t = this.crossing(b, -7), u = t - b.T
-      if (u > 0 && t < b.T + b.hop) {
-        b.over = true
-        b.vb = 1.6/u + 16*u
-        b.hop = b.vb/16
-        pick = { ...run(t), x: at(b,t).x * .96, z: -7 }
+    // Turn and set for a normal return whenever time permits. A tweener
+    // requires actually being passed, running back and meeting a low ball
+    // between the feet on the way down. Never reshape the bounce to fit.
+    if (high && me.z>10 && b.to.z<me.z-8 && at(b,this.crossing(b,me.z)).h>OVERHEAD+this.heightDelta) {
+      const end=Math.min(b.T+b.hop-STEP,this.crossing(b,-10))
+      let save
+      for(let t=Math.max(b.t,b.T+.07);t<end;t+=STEP){
+        const p=at(b,t)
+        const distance=Math.hypot(p.x-me.x,p.z-1.2-me.z)
+        if(p.h>=1.3 && p.h<=5.8 && .55+distance/17<=t-b.t){
+          pick=run(t)
+          save=null
+          break
+        }
+        if(!save && t>b.T+b.hop/2 && p.h>=1.4 && p.h<=2.25 &&
+           Math.abs(p.x)<15.5 && .24+distance/SPRINT<=t-b.t)
+          save={...run(t),x:p.x}
+      }
+      if(save){
+        pick=save
+        b.tweener=b.over=true
       }
     }
     pick.z = Math.max(-10, pick.z)
@@ -874,10 +903,10 @@ class Match {
     // A long run takes time away from the swing, never the ball itself.
     // The same ring and late cutoff grade exactly what is shown.
     const runLoad = clamp((Math.abs(dx)+dz*.55-5)/11,0,1)
-    const scramble = b.heavyPressure || b.kind==='drop' || b.move==='smash' || b.shortAttack || b.plusOne
+    const scramble = b.over || b.heavyPressure || b.kind==='drop' || b.move==='smash' || b.shortAttack || b.plusOne
     b.situation = scramble || attack || (runLoad>.6 && pick.t<1.1) ? 'defence' :
       b.move==='float' || b.move==='pickup' || b.reset ? 'attack' : 'neutral'
-    const squeeze = b.kind==='drop' ? (this.foeInfo.id==='alcaraz' && b.move==='drop' ? .49 : .55) : b.plusOne ? (b.to.z>=8 ? .83 : this.second ? .36 : .46) : 1
+    const squeeze = b.over ? .53 : b.kind==='drop' ? (this.foeInfo.id==='alcaraz' && b.move==='drop' ? .49 : .55) : b.plusOne ? (b.to.z>=8 ? .83 : this.second ? .36 : .46) : 1
     b.tight = Math.max(.38, Math.min(b.tight,squeeze) * (1-.18*runLoad))
     if (b.delivery==='kick') b.tight=Math.max(.68,b.tight)
     if (b.heavyPressure) {
@@ -889,6 +918,10 @@ class Match {
       b.tight = Math.min(b.tight, Math.max(.25,margin-stress))
     } else if (b.situation==='attack') b.tight=Math.max(.97,b.tight)
     me.pace = [Math.min(DASH, Math.max(RUN, Math.abs(me.goal.x - me.x) / left)), Math.min(RECOVERY, Math.max(25, dz / left))]
+    if (b.over) {
+      // Reach the ball in stride instead of standing still behind it.
+      me.pace=[Math.abs(dx)/left,dz/left]
+    }
   }
   runMe(dt) {
     const p = this.me, ox = p.x, oz = p.z
@@ -1100,7 +1133,7 @@ class Match {
     // More than an arm and a racket away: he leaves his feet.
     const dive = reach > 5.65 && !b.over && b.h < 3.4 && b.kind!=='serve'
     const off = a.eta // first contact with the screen owns the clock
-    const kind = a.kind === 'up' ? 'lob' : a.kind
+    const kind = b.over ? 'drive' : a.kind === 'up' ? 'lob' : a.kind
     const q = a.q
     this.off = off
     this.stat(q)
@@ -1110,7 +1143,7 @@ class Match {
     if (this.flurry && q !== 'soft' && kind === 'drive' && !a.aim && this.block(q)) return true
     const spent = this.flurry && q !== 'soft' && this.flurry.hit >= this.flurry.total
     this.flurry = null
-    const sitter = b.kind === 'sitter', free = a.aim === 0, now = this.foe
+    const sitter = !!b.overhead, free = a.aim === 0, now = this.foe
     const aim = a.aim
     const fire = this.heat >= 3 && q === 'perfect'
     let { T, to, spring, skid, spin, angle, signature, weapon } = this.shot(kind, aim, q, b, { x: b.x, z: b.z }, free, fire)
@@ -1131,7 +1164,7 @@ class Match {
     }
     // Once he closes on a second volley, a clean pass can go wider
     // through the alley. Missing the volley is decided by his time to reach it.
-    if(this.volleys>=2 && this.incoming && aim && q==='perfect' && kind==='drive' && !b.over) {
+    if(this.volleys>=2 && this.incoming && aim && q==='perfect' && kind==='drive' && !b.over && !sitter) {
       to={x:aim*12.6,z:60}
       T=.58;spin=.74;spring=.57
     }
@@ -1153,9 +1186,9 @@ class Match {
     // Drawn up the court, you stay up there. So he can lob you.
     me.goal = { x: clamp(me.x * 0.25, -4, 4), z: b.z > 13 ? 19 : -2 }
     me.wake = this.time + (dive ? 0.6 : 0.22)
-    const passing = this.incoming && kind === 'drive', volley = !b.bounced && !sitter, wide = Math.abs(now.x) > 4 && aim === -sign(now.x)
+    const passing = this.incoming && kind === 'drive' && !sitter && !b.over, volley = !b.bounced && !sitter, wide = Math.abs(now.x) > 4 && aim === -sign(now.x)
     this.send('me', { x: b.x, z: b.z, h: Math.max(1.2, b.h) }, to, T, spring, skid, fault ? 0 : spin)
-    Object.assign(this.ball, { kind, q, heavyPressure:!!b.heavyPressure, sitter, trick, fire, angle, free, passing, weapon, fault: fault ? 'net' : null })
+    Object.assign(this.ball, { kind, q, heavyPressure:!!b.heavyPressure, sitter, trick, fire, angle, free, passing, signature, weapon, fault: fault ? 'net' : null })
     this.ball.reset = !fault && this.pressure>=1 && !this.incoming && free && kind==='drive' && to.z>=70
     if (!fault) this.plan()
     this.ball.combo = combination(this.foeInfo.id, b, this.ball, aim)
@@ -1246,6 +1279,7 @@ class Match {
       const need=read+Math.hypot(x-f.x,z-f.z)/speed+(overhead ? .05 : tweener ? .015 : .27)
       return {t,x,z,h:p.h,need,read,speed,back:true,wrong,overhead,tweener,retreat:true}
     }
+    const passed=b.to.z>f.z+8 && at(b,when(b,(f.z-b.from.z)/(b.to.z-b.from.z))).h>OVERHEAD
     const start=when(b,(44-b.from.z)/(b.to.z-b.from.z))
     for(let t=Math.max(start,b.v/b.G);t<b.T;t+=STEP) {
       const c=route(t,'smash')
@@ -1259,7 +1293,7 @@ class Match {
       if(c.h>=1.3 && c.h<=5.8 && t>=c.need)return c
       // Only turn away for a real low, descending contact. Search to the
       // second bounce or wall, never lengthen the trajectory to help him.
-      if(c.h>=1.35 && c.h<=2.25 && t>b.T+b.hop/2) {
+      if(passed && c.h>=1.35 && c.h<=2.25 && t>b.T+b.hop/2) {
         const q=route(t,'tween')
         if(q.t>=q.need && !save)save=q
       }
@@ -1284,7 +1318,10 @@ class Match {
     // Hit behind him and he has to stop first.
     // After a volley he has less time to reset the racket. The ball
     // can pass outside his reach even if it would land in the middle.
-    const reset = net && !back ? Math.min(.28,Math.max(0,this.volleys-1)*.075) : 0
+    // After drawing him across twice, a pass back across the open
+    // court can beat Mannarino before he finishes his split step.
+    const reverse = info.id==='mannarino' && this.volleys>=2 && kind==='drive' && Math.abs(f.x)>2 && f.x*b.to.x<0
+    const reset = net && !back ? Math.min(.28,Math.max(0,this.volleys-1)*.075 + (reverse ? .055 : 0)) : 0
     const read = Math.max(.055, .14 + reset + (wrong ? .17 : 0) + (this.gassed ? .07 : 0)
       + (b.sitter ? .08 : 0) - (b.read ? .09 : b.anticipated ? .05 : 0))
     const run = (t) => {
@@ -1311,6 +1348,8 @@ class Match {
       if (u < 1) {
         const v = run(when(b, u))
         v.need = read + Math.max(Math.max(0, Math.abs(v.x - f.x) - (reset ? 0 : 1)) / speed, Math.abs(f.z-v.z)/(1.5*speed))
+        // An intercepted drive within reach is a volley. Only a ball
+        // clearing this plane can require a retreating overhead.
         if (v.h<=OVERHEAD) return out(v)
         // Slow mishits can clear the first volley plane by an inch. Try
         // a reachable retreating overhead before conceding the point.
@@ -1326,7 +1365,7 @@ class Match {
     let easy = Math.min(last,when(b,(goalZ-b.from.z)/(b.to.z-b.from.z)),b.T+clamp(b.hop*(early ? .34 : .55),.12,.42))
     if (kind==='drive' && !net && !b.sitter && !this.flurry) {
       const adjustment = wrong || b.pin ? .045 : early ? -.055 : 0
-      const delay = clamp((takeTime[info.id] ?? .27) + adjustment, .11, b.hop*.55)
+      const delay = clamp((takeTime[info.id] ?? .27) + adjustment, info.id==='mannarino' ? .09 : .11, b.hop*.55)
       // On a fast ball he may run out of room behind the baseline.
       const depth = clamp(f.z + (wrong || b.pin ? 7 : early ? -1 : 5), FAR-5, 88)
       const room = when(b,(Math.max(b.to.z+3,depth)-b.from.z)/(b.to.z-b.from.z))
@@ -1416,6 +1455,7 @@ class Match {
       b.pin && info.id==='kyrgios' && Math.abs(f.x-b.to.x)>7 ? .18 : 0)
     b.meet = { t: c.t, ok, ...at(b, c.t) }
     b.overhead = !!c.overhead
+    if (b.overhead) b.atNet=false
     if (c.retreat) {
       b.tweener = c.tweener
       b.retreat = true
@@ -1472,8 +1512,8 @@ class Match {
   }
   choose(b, f, hurt, net) {
     const info = this.foeInfo
-    if (b.scouted && net && b.kind==='slice' && hurt<.35) return 'punch'
     if (b.overhead) return 'smash'
+    if (b.scouted && net && b.kind==='slice' && hurt<.35) return 'punch'
     if (b.tweener) return 'tween'
     if (b.retreat) return 'rally'
     if (info.id==='djokovic' && b.kind==='serve' && hurt<.76 && b.meet.ok) {
@@ -1508,11 +1548,21 @@ class Match {
       if (b.kind==='slice' && b.to.z<61 && f.z<72) return 'rush'
       if (b.to.x>4 && b.to.z>=70 && (b.kind==='slice' || this.rnd()<.38)) return 'slice'
     }
+    // Borrow pace from a short drive. Follow one forward only with
+    // enough balance to cover the line. A deep cut keeps him back.
+    if (info.id==='mannarino' && b.short && !b.read && hurt<.18 &&
+        b.meet.h>=1.65 && b.meet.z<77 && Math.abs(b.meet.x)<9 &&
+        this.rnd() < (b.q==='soft' ? .48 : .27)) {
+      b.redirect = b.approach = true
+      this.play=null
+      return 'junk'
+    }
     if (b.read || b.trick === 'tween') {
       this.play=null
       // After reading the same lane twice he can follow it forward.
       // The open pass, a low cut and a lob are still live choices.
-      if (b.scouted && b.repeats>=4 && hurt<.2 && b.kind==='drive') {
+      if (b.scouted && b.repeats>=4 && hurt<.2 && b.kind==='drive' &&
+          (info.id!=='mannarino' || b.to.z<70 || b.repeats>=5)) {
         b.approach = true
         return 'attack'
       }
@@ -1709,7 +1759,14 @@ class Match {
       else spring = Math.min(spring, .64/this.rule.spring)
     } else if (move === 'wide') { to = { x: away * 11.4, z: 13 }; T = info.big * 1.18 * near; spring = 0.6; skid = 0.5; kind = 'blast' }
     else if (move === 'pass') { to = { x: away * 10.5, z: 14 }; T = info.big * near; kind = 'blast' }
-    else if (move === 'moon') { to = { x: side * (2 + this.rnd() * 4), z: 6 }; T = 1.62; spring = 0.74; skid = 0.6; kind = 'moon' }
+    else if (move === 'moon') {
+      const lane=this.rnd(), deep=lane<.36 && me.z>=16
+      to={x:side*(deep ? 9+lane*7 : 2+lane*4),z:deep ? 1 : 6}
+      T=deep ? 1.55 : 1.62
+      spring=deep ? .32 : .74
+      skid=deep ? .33 : .6
+      kind='moon'
+    }
     else if (move === 'attack') {
       this.pressure = Math.min(5,this.pressure+1)
       to = { x: away * (9.4 + Math.min(1.8, this.pressure * 0.6)), z: 7 - Math.min(3, this.pressure) }
@@ -1744,6 +1801,7 @@ class Match {
     if (info.follows && move==='rally') T *= 1.25
     // Change the flight, not the frame clock. The same geometry still has
     // to clear the tape and respect the player's speed ceiling below.
+    let flatRedirect=false
     if (!volley && !this.flurry) {
       switch (info.id) {
         case 'sinner':
@@ -1766,14 +1824,20 @@ class Match {
           if (move==='wide') T*=.96
           break
         case 'mannarino':
-          if (move==='rally' || move==='junk') {
-            // A clean ball to the feet can be redirected. Off balance,
-            // buy recovery time with a longer, less penetrating reply.
-            const set = !f.stretch && !b.behind && !b.pin && b.kind==='drive'
-            spring = set ? .53 : .52
-            skid = set ? .79 : .67
-            kind = 'flat'
-            if (move==='junk') T = set ? clamp(T,.88,.98) : Math.max(1,T)
+          // Short takeback, use the pace on the rise. A stretched or
+          // pinned reply, or a cut below the strings, needs more lift.
+          flatRedirect = !f.stretch && !b.behind && !b.pin && !b.reset &&
+            b.kind==='drive' && ['junk','rally','attack','wide','power'].includes(move)
+          if (flatRedirect) {
+            spring=.56
+            skid=.90
+            kind='flat'
+            to.z=Math.min(to.z,b.redirect ? 7 : 9)
+          } else if (move==='rally' || move==='junk') {
+            spring=.52
+            skid=.67
+            kind='flat'
+            if (move==='junk') T=Math.max(1,T)
           }
           break
       }
@@ -1852,6 +1916,11 @@ class Match {
     }
     if (b.anticipated && !volley && !this.flurry && !broken &&
         ['rally','wide','attack','power','heavy','junk'].includes(move)) T*=.925
+    if (flatRedirect) {
+      // Keep the sequence's changes of pace without floating a clean
+      // drive. Launch still adds the time required to clear the net.
+      T=Math.min(b.redirect && move==='junk' ? .84 : .97,T*.94)
+    }
     if (backhand) {
       to={x:away*(b.short ? 10.4 : 8.4),z:b.short ? 3.2 : 4.1}
       T=b.short ? Math.min(T,.59) : clamp(T*.79,.65,.82)
@@ -1903,7 +1972,12 @@ class Match {
       f.home.x = this.pattern.lane * (this.pattern.switches>=2 ? -4.5 : 4.5)
     } else if (b.pin && move!=='rush') f.home.z += 2
     else if (b.free && b.to.z < 68 && move==='attack') f.home.z = 71
-    if (b.approach) f.home = this.home('rush')
+    if (b.approach) {
+      f.home = this.home('rush')
+      // Close toward the line rather than recovering to centre. The
+      // crosscourt pass must still beat his racket at the volley plane.
+      if (info.id==='mannarino') f.home.x=clamp(to.x*.44,-4,4)
+    }
     if (volley || (f.z<64 && (b.kind!=='lob' || move==='smash'))) {
       // A low pickup pins him where he is. A comfortable volley lets him close.
       f.home = { x:clamp(to.x*.32,-4,4), z:Math.min(f.z,move==='pickup'?54:49) }
@@ -1911,6 +1985,7 @@ class Match {
     const n = this.ball, mph = pace(n)
     n.lesson=b.lesson
     n.plusOne=!!b.plusOne
+    n.flatRedirect=flatRedirect && !fault
     n.bigForehand=!!cannon
     n.backhand=!!backhand && !fault
     n.returnPressure=!!b.plusOne && to.z<4 && !fault
@@ -1930,7 +2005,7 @@ class Match {
     n.approach = !volley && f.home.z < 64
     n.hard = !fault && mph > (rallyMph[info.id] || 70) * 1.15
     n.after = b.bounced ? Math.max(0, b.t - b.T) : null
-    this.emit('hit', { who: 'foe', move, kind, volley, trick:move==='tween' ? 'tween' : undefined, backhand:n.backhand, returnPressure:n.returnPressure, heavyPressure:n.heavyPressure, reset:!!n.reset, after:n.after, pressure:this.pressure, approach:n.approach, fault: fault?.how || null, mph: Math.round(mph), hard: n.hard })
+    this.emit('hit', { who: 'foe', move, kind, volley, trick:move==='tween' || move==='smash' ? move : undefined, backhand:n.backhand, flatRedirect:n.flatRedirect, returnPressure:n.returnPressure, heavyPressure:n.heavyPressure, reset:!!n.reset, after:n.after, pressure:this.pressure, approach:n.approach, fault: fault?.how || null, mph: Math.round(mph), hard: n.hard })
     this.receive()
   }
   finish(won, why) {
@@ -2148,6 +2223,8 @@ function wake(rebind = false) {
       }
       interrupted = false
       ctx = audio.ctx = c
+      // Prepare the hit while unlocking audio, outside the contact frame.
+      loaded = globalThis.tennisApp?.strike ? null : makeImpact(c)
       out = c.createGain()
       out.gain.value = .5
       out.connect(c.destination)
@@ -2256,10 +2333,51 @@ const walkOn = {
   // Somebody left an accordion in the bar.
   mannarino: [0.14, [6.8, 0, 10.2, 7, 5.8, 0, 3.2, 0, 2.7, 3, 0, -2.2], [-21, -9.2, -9, -26, -9.2, -9, -19, -9, 0, -21], 'triangle'],
 }
+// A cue is earned at contact. A forecast of the next available shot is silent.
+function omegaHit(d) {
+  return d?.style==='fonseca' && d.signature===true && d.weapon==='BIG FH LEFT' &&
+    d.kind==='drive' && d.q==='perfect' && !d.fault && !d.trick && !d.volley && d.who!=='foe'
+}
+
+// A damped frame impulse under a much shorter burst of string vibration.
+// The two quieter reflections are made from the same impact. This is one
+// buffer, with no pitch sweep, victory note or extra scheduled playback.
+function loadedImpact() {
+  const source=ctx.createBufferSource()
+  source.buffer=loaded ||= makeImpact(ctx)
+  source.connect(out)
+  source.start(impactAt)
+  track(source)
+}
+let loaded
+function makeImpact(context) {
+  const rate=context.sampleRate
+  const clip=context.createBuffer(1,Math.ceil(rate*.15),rate), d=clip.getChannelData(0)
+  let seed=310, fast=0, slow=0, peak=0
+  const first=Math.round(rate*.017), second=Math.round(rate*.036)
+  for(let i=0;i<d.length;i++){
+    const t=i/rate, phase=2*Math.PI*t
+    seed=(Math.imul(1664525,seed)+1013904223)>>>0
+    const noise=seed/2147483648-1
+    fast+=.68*(noise-fast)
+    slow+=.18*(noise-slow)
+    const frame=.59*Math.sin(phase*142)*Math.exp(-t*49)+.43*Math.sin(phase*263)*Math.exp(-t*80)
+    const strings=.34*Math.sin(phase*521)*Math.exp(-t*105)+.22*Math.sin(phase*873)*Math.exp(-t*145)
+    const snap=(fast-slow)*1.55*Math.exp(-t*206)
+    const reflection=(i>=first?d[i-first]*.14:0)+(i>=second?d[i-second]*.085:0)
+    d[i]=(frame+strings+snap+reflection)*Math.min(1,t*7800,(d.length-i-1)/96)
+    peak=Math.max(peak,Math.abs(d[i]))
+  }
+  // The game master halves this signal. Keep headroom for music and the room.
+  for(let i=0;i<d.length;i++) d[i]*=1.24/peak
+  return clip
+}
 const sounds = {
   // A single string pop on contact. Only perfect timing earns the short
   // overtone, including when a signature or a pressure shot also triggers.
-  hit: ({ q, kind, volley, fault, signature, weapon }) => {
+  hit: (d) => {
+    const { q, kind, volley, fault, signature, weapon } = d
+    if (omegaHit(d)) return loadedImpact()
     if (q === 'soft' || fault) {
       // A hollow rim knock. Keep its dry scrape on the same attack.
       tone(182, 70, .079, .22, 'triangle')
@@ -2272,9 +2390,6 @@ const sounds = {
     if (perfect && signature && kind==='serve' && weapon==='BIG SERVE T') {
       tone(620, 82, .126, .41, 'triangle')
       noise(.073, .57, 3100)
-    } else if (perfect && signature && kind==='drive' && weapon==='BIG FH LEFT') {
-      tone(288, 68, .135, .43, 'triangle')
-      noise(.078, .48, 2060)
     } else if (kind === 'serve') {
       tone(perfect ? 510 : 380, 90, .09, .35, 'triangle')
       noise(.085, perfect ? .51 : .4, perfect ? 2300 : 1700)
@@ -2407,8 +2522,9 @@ function play(name, arg) {
   sounds[name]?.(arg)
 }
 
-M.audio={audio,wake,stands,play}}
-{// Native playback and the OfflineAudioContext renderer share this exact list.
+M.audio={audio,wake,stands,omegaHit,play}}
+{const { omegaHit }=M.audio;
+// Native playback and the OfflineAudioContext renderer share this exact list.
 const opponents = ['sinner','kyrgios','alcaraz','nadal','federer','djokovic','mannarino']
 function soundKey(name, arg, floor) {
   if (name === 'hit') {
@@ -2416,7 +2532,7 @@ function soundKey(name, arg, floor) {
     const grade = arg?.fault || arg?.q === 'soft' ? 'soft' : arg?.q === 'perfect' ? 'perfect' : 'good'
     if (grade==='perfect' && arg.signature) {
       if (kind==='serve' && arg.weapon==='BIG SERVE T') return 'hit-serve-t'
-      if (kind==='drive' && arg.weapon==='BIG FH LEFT') return 'hit-drive-loaded'
+      if (omegaHit(arg)) return 'hit-drive-loaded'
     }
     return 'hit-' + kind + '-' + grade
   }
@@ -2542,6 +2658,7 @@ const buzz = {
   rushedBounce: [0, 10], attackBounce: [0, 8], resetBounce: [0, 5],
   cannon: [4, [16, 9, 21]], skid: [2, 8], kick: [3, [10, 13, 15]],
   his: [2, 12], soft: [3, [12, 22, 8, 26, 11]], good: [3, 14], perfect: [5, [27, 9, 21]],
+  omega: [7, [20, 14, 34, 14, 112]],
   smash: [6, [70, 20, 30]], dive: [5, [18, 30, 44]], tween: [5, [12, 26, 12, 26, 30]],
   combo: [4, 18], fire: [7, [20, 30, 20, 30, 20, 30, 90]],
   won: [6, [24, 50, 48]], lost: [5, 80], took: [8, [40, 60, 40, 60, 40, 60, 160]], out: [8, [120, 80, 200]],
@@ -2572,6 +2689,8 @@ function nameOf(name, d = {}) {
     if (d.who==='foe' && stroke) return stroke
     if (d.who === 'foe') return ['attack','float'].includes(d.move) ? d.move : 'his'
     if (d.fault || d.q === 'soft') return 'soft'
+    if (d.style==='fonseca' && d.kind==='drive' && d.q==='perfect' && d.signature===true &&
+        d.weapon==='BIG FH LEFT' && !d.trick && !d.volley) return 'omega'
     if (d.q === 'perfect') return 'perfect'
     if (d.trick) return d.trick
     return d.behind ? 'behind' : d.read ? 'read' : d.q || 'good'
@@ -3044,7 +3163,7 @@ const moves = {
   roof({ half, loop, w, wall, s, time }) { const x = loop(9, w + 110) - 40, y = wall - 38 + Math.sin(time * 1.3) * 1.5; half('#a3565a', x, y, 13, 5); half('#a7d8f0', x + 9, y + 1, 4, 3); half('#a3565a', x - 10, y + 1, 11, 1.5); half('#a3565a', x - 11, y - 1.5, 2, 4); half('#5b6b7c', x - 3 + (Math.floor(time * 22) % 2) * 6, y - 2, 14, 0.5); half('#5b6b7c', x + 6, y - 2, 1, 2); half('#5b6b7c', x, y + 6.5, 12, 0.5) },
   la({ s, half, w, wall, time, loop }) { for (const [x, t] of streets(s)) frond(half, x + 3, wall - t + 2, time, x); const x = loop(9, w + 40) - 12; for (let i = 0; i < 3; i++) { const f = Math.floor(time * 6 + i) % 2; half('#4d3a4a', x - i * 7, 26 + i * 4, 2, 1); half('#4d3a4a', x - i * 7 - 2, 25 + i * 4 + f, 2, 1); half('#4d3a4a', x - i * 7 + 2, 25 + i * 4 + f, 2, 1) } },
 }
-// What moves: gulls, clouds, a tram, camera flashes, a blimp.
+// What moves: gulls, clouds, a tram, a blimp.
 function alive(s, level, time, venue) {
   const g = s.g, { w, wall } = s, box = (c, x, y, a, b) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), a, b) }
   const loop = (speed, span, k = 0) => (((time * speed + k) % span) + span) % span
@@ -3070,7 +3189,6 @@ function alive(s, level, time, venue) {
     }
     half('#fff6cf', x + 74.5, wall - 36, 1, 1.5) }
   // Cameras go off when a point is won, and stay dark while the ball is in play.
-  if (level > 3 && s.crowd > 0) for (let i = 0; i < 3; i++) { const p = s.people[Math.floor(Math.abs(Math.sin(Math.floor(time * 5 + i * 0.37) * 12.9898 + i) * 43758.5) % (s.people.length || 1))]; if (p && (time * 5 + i * 0.37) % 1 < 0.3) { half('#dbe6ff60', p[0] + 2, p[1] + 0.5, 4, 4); half('#eef3ff', p[0] + 3, p[1] + 1.5, 2, 2) } }
   if (level === 6) {
     const x = loop(5, w + 90) - 45, y = s.top + (s.tall ? 14 : 12)
     for (let v = -8; v <= 8; v += 0.5) { const u = 26 * Math.sqrt(1 - (v / 8.5) ** 2); half(v < -4 ? '#ffffff' : v < 3 ? '#dfe5f0' : v < 6 ? '#b3bdd0' : '#8a96b0', x - u, y + v, u * 2, 0.5); if (v > -2 && v < 2) half(v < 0.5 ? '#d8402f' : '#a82a26', x - u, y + v, u * 2, 0.5) }
@@ -4247,18 +4365,30 @@ function clubReady(a,time) {
   return {fl:-width,fr:width,hx:u*a.rock,hy:knee+Math.cos(time*tempo*2)*.26,
     ra:angle+u*5,ry:4.5+knee*.26,ln:-u*a.rock*.32,rx:2.4+u*.35}
 }
-function clubPose(a,act,t,fh,ready,shot){
+// As in the original racketDrop, travel the authored turns at an even
+// rate. The forehand reverses just once at the first key after the load.
+function powerDrop(f,t){
+  const p=flow(f,t)
+  if(t<=0 || t>=f.end)return p
+  const start=f.keys[0][1].ra, bottom=f.keys[1][1].ra
+  const arc=(bottom-start+bottom-f.last.ra)*t/f.end
+  return {...p,ra:bottom-Math.abs(bottom-start-arc)}
+}
+function clubPose(a,act,t,fh,ready,shot,omega){
   const clamp=x=>Math.min(1,Math.max(0,x))
   if(act==='load'||act==='drop'){
     const load=act==='load'
     const at=load?Math.min(.39,t*Math.max(1,a.speed)):t
-    const p=load?from(ready,shot.load,at):flow(shot.drop,t)
+    const p=load?from(ready,shot.load,at):omega?powerDrop(shot.drop,t):flow(shot.drop,t)
     const k=load?glide(clamp(at/.15)):1-glide(clamp(t/.07))
     // A step-in drive starts above the ball. A block stays out in front.
     const tight=1-a.reach, hand=fh?1:-1
-    return {...p,rx:p.rx*(1-tight*k),ry:p.ry-(a.lift+1.4*tight)*k,
-      ln:p.ln*(1+(a.turn-1)*k),tw:p.tw*(1+(a.turn-1)*k),
-      hy:p.hy+(a.bend-1)*k,ra:p.ra-hand*k*(a.lift*9+tight*33),
+    // A set forehand coils over the planted outside foot. Release the
+    // entire adjustment through the existing drop before impact.
+    const coil=omega ? (load?glide(clamp((at-.12)/.18)):k) : 0
+    return {...p,rx:p.rx*(1-tight*k)+1.1*coil,ry:p.ry-(a.lift+1.4*tight)*k,
+      ln:p.ln*(1+(a.turn-1)*k)+.55*coil,tw:p.tw*(1+(a.turn-1)*k)+.38*coil,
+      hy:p.hy+(a.bend-1)*k+.7*coil,ra:p.ra-hand*k*(a.lift*9+tight*33),
       ox:p.ox*(1-tight*k),hx:p.hx*(1-.8*tight*k)}
   }
   if(act==='swing') {
@@ -4277,21 +4407,32 @@ function clubPose(a,act,t,fh,ready,shot){
     const r=flow(shot.after,u), lift=Math.sin(Math.PI*clamp((u-.02)/.22))
     p={...r,ry:r.ry-k*a.lift,ra:r.ra+(fh?-1:1)*k*11*a.lift,
       hop:r.hop+a.rise*lift,tw:r.tw*(1+k*(a.turn-1)),hy:r.hy+lift*(a.bend-1)}
+    if(omega && u>still){
+      // The court already accelerates this swing. Reach through the hit,
+      // then fold high over the other shoulder instead of rolling the
+      // racket down behind the back. Plant through the turn until the
+      // existing recovery step lifts the feet.
+      const through=glide(clamp((u-still)/.034))*(1-glide(clamp((u-.054)/.055)))
+      const wrap=glide(clamp((u-.045)/.092))
+      p={...p,rx:p.rx+2.7*through,ry:lerp(p.ry,-6.4,wrap),
+        ra:lerp(p.ra,-157,wrap),tw:lerp(p.tw,-.92,wrap),ln:p.ln-1.3*wrap,
+        ox:p.ox+2.2*wrap,hop:0,fl:shot.hit.fl,ll:Math.min(p.ll,shot.hit.ll*(1-wrap))}
+    }
     return back2(ready,p,u,.275,Math.min(.45,.02+.44*a.speed))
   }
 }
-function poseAt(who, act, t, side = 1, time = 0) {
-  const p=motion(who,act,t,side,time)
+function poseAt(who, act, t, side = 1, time = 0, omega = false) {
+  const p=motion(who,act,t,side,time,omega)
   return who.rig ? {...p,rig:who.rig} : p
 }
-function motion(who, act, t, side, time) {
+function motion(who, act, t, side, time, omega) {
   const fh = side > 0, own = hands[who.bh] || hands.you, shot = fh ? film[who.lasso ? 'fhn' : 'fh'] : own, cut = hands.cut
   const breathe = Math.sin(time * 5)
   const ready = { ...q.ready, idle: 1, hy: 1.8 + breathe * 0.5, hx: Math.sin(time * 2.5) * 0.5, ry: 5.4 + breathe * 0.3, ra: -34 + Math.sin(time * 2.5) * 4, ...waits[who.bh]?.(time) }
   if(who.stroke){
     const a=who.stroke
     Object.assign(ready,clubReady(a,time))
-    const stroke=clubPose(a,act,t,fh,ready,shot)
+    const stroke=clubPose(a,act,t,fh,ready,shot,omega && fh && a===strokes.heavy)
     if (stroke) return stroke
     if (act==='pitch'){
       const p=t<.1 ? from(bouncing(who,.3),film.serve.load,t,.1) : motion(who,'toss',t,side,time)
@@ -4463,12 +4604,12 @@ function reachable(chest, shoulder, hand, S) { const a = [chest[0] + shoulder, c
 // Where the racket head was a moment ago, for the streak behind a swing.
 // How much of the correction is in: all of it on the ball, none 60 ms either side.
 const onBall = (e) => 1 - glide(Math.min(1, Math.max(0, e > 0 ? e : -e - 0.018) / 0.06))
-function sweep(who, act, t, side, S, m, near, cut, fix) {
+function sweep(who, act, t, side, S, m, near, cut, fix, omega) {
   if (!['swing', 'lob', 'slice', 'slide', 'chop', 'serve', 'smash', 'dive', 'whiff'].includes(act) || t > 0.2 || t < 0.03) return null
   const pts = []
   for (let k = 9; k > 0; k -= 0.18) {
     const v = t - k * 0.0085, fat = k > 6.5 ? 0 : k > 4 ? 1 : k > 2 ? 2 : 3; if (v < 0) continue
-    const p = poseAt(who, act, v, side)
+    const p = poseAt(who, act, v, side, 0, omega)
     if (cut) { const w = fix ? onBall(-v) : 0, q = w ? strings({ ...struck(p, fix, w) }, S, m) : strings(p, S, m); pts.push([1 - k / 10, q[0] / 2, q[1] / 2, fat]); continue }
     const legs = 13.4 * S + (who.lanky || 0), cx = (p.hx + p.ln) * S, cy = -legs + 1.2 * S + p.hy * S - 7.6 * S - (who.lanky || 0)
     const h = reachable([cx, cy], 4.7 * S, [cx + p.rx * S, cy + (p.ry + 1) * S], S), a = p.ra * D, R = p.rot * D, l = 12.6 * S, x = h[0] + Math.cos(a) * l, y = h[1] + Math.sin(a) * l + 12.4 * S
@@ -4498,9 +4639,10 @@ function sweetSpot(id, act, side, near) {
 }
 // g, who, act, seconds, feet. near: seen from behind and bigger.
 // aim: { act, side, x, y, e } the hit he is about to make or has just made, where the ball is from his feet, and in how many seconds.
-function person(g, id, act, t, x, y, { near = false, side = 1, time = 0, scale = 1, flash = 0, solid = 0.62, backView = false, look = 0, beat = null, setup = 0, off = null, hop = null, way = 1, easy = false, face = false, mirror = 0, size = 0, aim = null } = {}) {
+function person(g, id, act, t, x, y, { near = false, side = 1, time = 0, scale = 1, flash = 0, solid = 0.62, backView = false, look = 0, beat = null, setup = 0, off = null, hop = null, way = 1, easy = false, face = false, mirror = 0, size = 0, aim = null, omega = false, omegaReady = false } = {}) {
   const who = known(id), S = size || (near ? 1.28 : 1), m = facing(who, near, mirror)
-  let p = poseAt(who, act, t, side * m, time)
+  const power = near && (act === 'swing' ? omega : omegaReady)
+  let p = poseAt(who, act, t, side * m, time, power)
   if (hop !== null) {
     const up = Math.sin(Math.min(1, hop / 0.18) * 3.1416), k = hop < 0.18 ? hop / 0.18 : 1, down = hop < 0.12 ? 0 : Math.sin(((hop - 0.12) / 0.22) * 3.1416), stay = hop < 0.18 ? 1 : 1 - (hop - 0.18) / 0.16, wide = lerp(-1.6, 2.4, glide(k)) * stay * Math.min(1, hop / 0.04)
     p = { ...p, fl: p.fl - wide, fr: p.fr + wide, hy: p.hy - up * 0.8 + down * 2.2, ry: p.ry - up * 0.8, ll: p.ll * (1 - stay), lr: p.lr * (1 - stay), hop: p.hop * (1 - stay) }
@@ -4535,7 +4677,7 @@ function person(g, id, act, t, x, y, { near = false, side = 1, time = 0, scale =
     if (aim && (on > 0 || (aim.e < 0 && t < 0.3) || act === 'leap' || act === 'duck')) { p.aim = { w: on }; p.fix = strike({ base: poseAt(who, aim.act, 0, aim.side * m), x: (aim.x / scale) * 2, y: (aim.y / scale) * 2 }, S, m) }
     Object.assign(seen[id + near + size], { hop: p.fix ? p.fix.hop * on : 0, m })
     const { sway, puff } = seen[id + near + size]
-    const c = pose(id, p, { near:near || backView, S, m, time, sway, puff, plain: !!flash, trail: sweep(who, act, t, side * m, S, m, near, true, p.fix) }), k = scale / 2
+    const c = pose(id, p, { near:near || backView, S, m, time, sway, puff, plain: !!flash, trail: sweep(who, act, t, side * m, S, m, near, true, p.fix, power) }), k = scale / 2
     if (flash) frame.tint(flash, solid)
     g.imageSmoothingEnabled = false
     const [x0, y0, x1, y1] = frame.box, w = x1 - x0 + 1, h = y1 - y0 + 1
@@ -4546,7 +4688,7 @@ function person(g, id, act, t, x, y, { near = false, side = 1, time = 0, scale =
     const q = strings(p.fix ? struck(p, p.fix, on) : p, S, m)
     return [x + q[0] * k, y + q[1] * k]
   }
-  build(id, p, { near: backView || (near && !turned), S, m, time, look: look * m, trail: sweep(who, act, t, side * m, S, m, near) })
+  build(id, p, { near: backView || (near && !turned), S, m, time, look: look * m, trail: sweep(who, act, t, side * m, S, m, near, false, null, power) })
   if (flash) { cg.globalCompositeOperation = 'source-atop'; cg.globalAlpha = solid; cg.fillStyle = flash; cg.fillRect(0, 0, N, N); cg.globalAlpha = 1; cg.globalCompositeOperation = 'source-over' }
   g.imageSmoothingEnabled = false
   g.drawImage(cv, Math.round(x) - CX * scale, Math.round(y) - CY * scale, N * scale, N * scale)
@@ -4775,11 +4917,109 @@ function fan(coat, v, dim, f = 0) {
 const seat = { W, H }
 
 M.crowd={judge,umpire,bench,fan,seat}}
+{/* Vendored from d3-ease 3.0.1 (src/quad.js and src/cubic.js).
+Copyright 2010-2021 Mike Bostock
+Copyright 2001 Robert Penner
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright notice, this
+  list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright notice,
+  this list of conditions and the following disclaimer in the documentation
+  and/or other materials provided with the distribution.
+
+* Neither the name of the author nor the names of contributors may be used to
+  endorse or promote products derived from this software without specific prior
+  written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+*/
+function quadIn(t) {
+  return t * t;
+}
+
+function quadOut(t) {
+  return t * (2 - t);
+}
+
+function quadInOut(t) {
+  return ((t *= 2) <= 1 ? t * t : --t * (2 - t) + 1) / 2;
+}
+function cubicIn(t) {
+  return t * t * t;
+}
+
+function cubicOut(t) {
+  return --t * t * t + 1;
+}
+
+function cubicInOut(t) {
+  return ((t *= 2) <= 1 ? t * t * t : (t -= 2) * t * t + 2) / 2;
+}
+
+M.d3ease={quadIn,quadOut,quadInOut,cubicIn,cubicOut,cubicInOut}}
+{const { quadIn, quadOut, cubicIn, cubicOut }=M.d3ease;
+
+// Starting radius, travel time to the band, bias towards a late acceleration.
+// Seconds here affect the cue only. Match supplies both the flight and the grade.
+const profiles = {
+  rally:[36,.56,.18], flat:[28,.37,0], fast:[34,.44,.08],
+  spin:[40,.65,.62], drop:[25,.48,.72], high:[40,.79,.42],
+  kick:[38,.57,.48], slice:[31,.51,.12], serve:[34,.46,0],
+  power:[37,.43,.4], volley:[26,.34,.05]
+}
+function approach(m,e,danger){
+  const b=m.ball||{}, toss=m.phase==='toss'
+  const name=m.powerTiming?'power':toss?'serve':b.kind==='serve'?
+    (b.delivery==='kick'?'kick':b.delivery==='slice'?'slice':'serve'):
+    b.flatRedirect?'flat':b.move==='drop'?'drop':b.volley?'volley':
+    b.overhead||b.over||b.kind==='moon'?'high':
+    b.move==='heavy'||b.bigForehand?'spin':b.kind==='slice'?'slice':
+    b.move==='power'||b.move==='attack'||b.returnPressure?'fast':'rally'
+  const [outer,duration,bias]=profiles[name]
+  const R=11, band=2.25, w=m.perfectWindow, travel=duration*(danger?.5:1)
+  const range=outer-R-band
+  // Preserve the exact first and last perfect samples. Both edges and the
+  // contact centre stay fixed even when the available time changes.
+  let r
+  if(e>w){
+    const v=Math.min(1,(e-w)/travel)
+    const slope=Math.min(2,band*travel/(w*range))
+    const base=slope<1?v*slope+(1-slope)*quadIn(v):v*(2-slope)+(slope-1)*quadOut(v)
+    // The curve changes only on the way in. At the gold edge it joins the
+    // linear section at its true speed, so the final beat never eases out.
+    const curve=base-bias*quadIn(base)*(1-base)
+    r=R+band+range*curve
+  }else if(e>=-w)r=R+band*e/w
+  else {
+    const tail=R-band-1
+    r=R-band-tail*cubicOut(Math.min(1,(-e-w)*band/(3*w*tail)))
+  }
+  const alpha=e<travel+w?1:1-cubicIn(Math.min(1,(e-travel-w)/.15))
+  return {name,R,band,r,alpha,travel,outer}
+}
+
+M.approach={approach}}
 {// One low-resolution picture, blown up by a whole number of real pixels.
 // Court, players, ball and type all sit on the same grid.
+const { approach }=M.approach;
+const { cubicOut }=M.d3ease;
 const { strokes }=M.avatars;
 const { foes }=M.foes;
-const { FAR, NET, SIDE, BOX, GOOD, PERFECT, at }=M.sim;
+const { FAR, NET, SIDE, BOX, at }=M.sim;
 const { editions, finish }=M.editions;
 const { bits }=M.type;
 const { person, bust, sweetSpot, above }=M.people;
@@ -5027,11 +5267,9 @@ class Screen {
     this.g.setTransform(res, 0, 0, res, 0, 0)
     this.g.imageSmoothingEnabled = false
     const tall = this.tall
-    // Practice reserves a strip below the near player. Re-project the court
-    // instead of lifting the toss and lob out of view on a wide phone.
-    const dock=this.practiceView ? this.foot+(tall?40:32)+27 : 0
-    const yN=Math.min(h-dock,Math.round(h*(tall?.79:.875)))
-    const yF=Math.round(tall?Math.max(h*.3,this.top+108):this.practiceView?Math.max(57,yN*.425):Math.max(76,h*.355))
+    // Use the match projection throughout practice, including long lobs.
+    const yN=Math.round(h*(tall?.79:.875))
+    const yF=Math.round(tall?Math.max(h*.3,this.top+108):Math.max(76,h*.355))
     const kf = tall ? 0.66 : 0.6
     const half = Math.min((w - 2*Math.max(this.left||0,this.right||0)) * (tall ? 0.35 : 0.31), (yN - yF) * (tall ? 0.6 : 1.12)) * (this.ed.view || 1)
     const H0 = (yF - yN * kf) / (1 - kf), d = (78 * kf) / (1 - kf)
@@ -5353,7 +5591,10 @@ class Screen {
       (free || act==='toss') && (b.T>=.94 || b.kind==='sitter' || b.kind==='lob' || b.move==='moon')
     const left = tracking ? near ? m.eta : b.meet?.ok ? b.meet.t-b.t : 0 : 0
     const setup = left>.12 ? Math.max(0, Math.min(1, (b.t-.22)/.18, (left-.12)/.16)) : 0
-    const at = person(this.g, id, act, since, s.x, s.y - split, { near, backView, side: p.side, time: m.time, off, hop, look: b ? Math.sign(Math.round((this.pt(b.x, b.z).x - s.x) / 24)) : 0, setup, beat: (free || setup) && p.moving ? m.time * 2.7 : null, way: Math.sign(p.vx), easy: act === 'ready' && b?.by === (near ? 'me' : 'foe'), face: near && (act === 'tween' || act === 'duck' || (act === 'ready' && b?.over && b.by === 'foe' && b.t > 0.5 && !b.gone)), aim })
+    const at = person(this.g, id, act, since, s.x, s.y - split, { near,
+      omega: near && act==='swing' && b?.by==='me' && b.weapon==='BIG FH LEFT' && b.signature && b.q==='perfect' && !b.fault,
+      omegaReady: near && (act==='load'||act==='drop') && m.powerTiming,
+      backView, side: p.side, time: m.time, off, hop, look: b ? Math.sign(Math.round((this.pt(b.x, b.z).x - s.x) / 24)) : 0, setup, beat: (free || setup) && p.moving ? m.time * 2.7 : null, way: Math.sign(p.vx), easy: act === 'ready' && b?.by === (near ? 'me' : 'foe'), face: near && (act === 'tween' || act === 'duck' || (act === 'ready' && b?.over && b.by === 'foe' && b.t > 0.5 && !b.gone)), aim })
     if (near) this.mine = at; else this.his = at
     if (!near && m.phase === 'live') {
       const v = Math.round(s.y - 50)
@@ -5410,7 +5651,7 @@ class Screen {
     } else return
     if (this.den === 2) {
       // Drawn between the dots of the grid, so it glides instead of stepping. Its shadow says how high it is.
-      const n = 6.4 * p.k, h = Math.max(0, floor.y - p.y), u = Math.max(1.5, n * 0.62 - h * 0.03), tap = b && m.phase === 'live' && (Math.abs(b.t - b.T) < 0.02 || b.t < 0.018), c = felt(9, Math.floor(m.time * (b ? 26 : 5)), b?.kind === 'sitter' && b.by === 'foe' && Math.floor(m.time * 12) % 2), k = Math.max(3, n) / 9 / 2, W = c.width * k * (tap ? 1.3 : 1), H = c.height * k * (tap ? 0.74 : 1)
+      const n = 6.4 * p.k, h = Math.max(0, floor.y - p.y), u = Math.max(1.5, n * 0.62 - h * 0.03), tap = b && m.phase === 'live' && (Math.abs(b.t - b.T) < 0.02 || b.t < 0.018), c = felt(9, Math.floor(m.time * (b ? 26 : 5)), false), k = Math.max(3, n) / 9 / 2, W = c.width * k * (tap ? 1.3 : 1), H = c.height * k * (tap ? 0.74 : 1)
       this.oval(floor.x, floor.y, u, Math.max(1, u * 0.3), '#0a1a4cb0')
       g.imageSmoothingEnabled = true
       g.drawImage(c, p.x - W / 2, p.y - H / 2, W, H)
@@ -5423,34 +5664,40 @@ class Screen {
     const flat = b && m.phase === 'live' && (Math.abs(b.t - b.T) < 0.022 || b.t < 0.02)
     if (flat) { this.oval(p.x, p.y, r + 2, r, ink.dark); this.oval(p.x, p.y, r + 1, r - 1, ink.ball); this.at = p; return }
     this.disc(p.x, p.y, r + 1, ink.dark)
-    this.disc(p.x, p.y, r, b?.kind === 'sitter' && b.by === 'foe' && Math.floor(m.time * 12) % 2 ? '#ffffff' : ink.ball)
+    this.disc(p.x, p.y, r, ink.ball)
     // A lit side, and a seam that turns.
     if (r > 1) { g.fillStyle = '#b4c92e'; g.fillRect(Math.round(p.x) - r + 2, Math.round(p.y) + r, 2 * r - 3, 1); g.fillStyle = '#ffffff'; const k = Math.floor(m.time * 18) % 4; g.fillRect(Math.round(p.x) + [-1, 0, 1, 0][k], Math.round(p.y) + [0, -1, 0, 1][k], 1, 1) }
     this.at = p
   }
-  // One full circle, centred on the contact plane. The first touch freezes
-  // its actual radius, so an early swing never looks like perfect contact.
+  // The moving rim's centreline enters the fixed band at the exact grade boundary.
+  // No second animation clock, spring, or easing through the hitting window.
   ring(m) {
+    this.target=null
     const eta=m.eta, toss=m.phase==='toss' && m.serving
     const arm=m.arm || (toss && m.toss?.q && m.toss)
     if (eta==null || m.meId || m.ball?.gone) return
     const e=arm ? (arm.eta ?? arm.off) : eta-(this.lead||0)
     if (!arm && e < -m.cutoff) return
-    const c=toss ? servePoint(m,true,this.lift) : m.spot
+    const c=toss ? servePoint(m,true,this.lift) : m.ball?.from ? at(m.ball,m.crossing(m.ball,m.me.goal.z)) : m.spot
     if (!c) return
-    const {x,y}=this.pt(c.x,c.z,c.h), g=this.g
+    const {x,y}=this.pt(c.x,c.z,c.h),g=this.g
     const danger=!toss && (m.ball.heavyPressure || m.ball.situation==='defence' || m.ball.scouted)
-    const good=Math.abs(e)<=m.window
-    const perfect=arm ? arm.q==='perfect' : good && Math.abs(e)<=m.perfectWindow
-    const color=arm ? quality[arm.q] : perfect ? quality.perfect : good ? quality.good : danger ? '#ff7549' : '#c6e9ff'
-    const speed=(danger?68:34)*(m.powerTiming ? (PERFECT/GOOD)*m.window/m.perfectWindow : 1)
-    const travel=e*speed
-    const radius=7+(travel>27.2?27.2-14*Math.expm1((27.2-travel)/14):travel<0?3*Math.expm1(travel/3):travel)
+    const grade=arm ? arm.q : Math.abs(e)<=m.perfectWindow ? 'perfect' : Math.abs(e)<=m.window ? 'good' : null
+    const dial=approach(m,e,danger),{r,R,band}=dial
+    const alpha=arm?1:dial.alpha
+    if(alpha<=0)return
+    this.target={...dial,x:x-(this.off||0),y,grade,e}
+    const stroke=(radius,width,color)=>{
+      g.beginPath();g.arc(x,y,radius,0,Math.PI*2)
+      g.lineWidth=width;g.strokeStyle=color;g.stroke()
+    }
     g.save()
-    g.beginPath()
-    g.arc(x,y,radius,0,Math.PI*2)
-    g.strokeStyle='#071236d9';g.lineWidth=perfect?3.9:2.6;g.stroke()
-    g.strokeStyle=color;g.lineWidth=perfect?2.4:good||arm?1.65:1.15;g.stroke()
+    const on=grade==='perfect', rim=on?quality.perfect:arm||grade==='good'?quality[grade]:danger?'#ff734b':'#fff'
+    g.globalAlpha=alpha*(on?.91:.72)
+    stroke(R,band*2,on?'#ffdc38':ink.ball)
+    g.globalAlpha=alpha
+    stroke(r,3,'#081538cc')
+    g.lineWidth=1.8;g.strokeStyle=rim;g.stroke()
     g.restore()
   }
   // Only mark a chosen lane. The destination follows the real outgoing
@@ -5476,7 +5723,18 @@ class Screen {
   }
   play(m, fx, time) {
     const b = m.ball, pan = this.off = this.follow(m, time), g = this.g
-    g.save(); g.translate(-pan, 0)
+    g.save()
+    const impact=fx.impact
+    if (impact && !impact.calm && impact.grade==='perfect' && impact.t<.13) {
+      const u=impact.t/.13, power=impact.omega ? 1 : impact.big ? .7 : .35
+      const kick=power*(1-u)**2, zoom=1+.038*kick
+      const dx=3*Math.sin(11*u)*kick, dy=(this.tall?4*Math.cos(11*u):-1.8*(1-Math.cos(11*u)))*kick
+      const anchorY=this.tall?this.h/2:this.h*.94
+      g.translate(this.w/2+dx,anchorY+dy)
+      g.scale(zoom,zoom)
+      g.translate(-this.w/2,-anchorY)
+    }
+    g.translate(-pan, 0)
     this.fansOf = m.foeInfo.id
     this.played = m.points; this.still = m.phase === 'live' || m.phase === 'toss'; this.tense = (m.you === 3 || m.him === 3) && m.phase !== 'over'
     this.backdrop(m.level, time, b ? this.pt(b.x, b.z).x : 0)
@@ -5490,14 +5748,27 @@ class Screen {
       this.oval(s.x, s.y, 5, 1, '#ffffff70')
     }
     this.gap(m)
-    this.body(m, false)
+    if(m.trickFeed){
+      // Two tubes. The decoy bounces beside the machine, the live ball
+      // leaves the other tube. The same flight and timing rules apply.
+      const side=m.trickFeed, p=this.pt(0,79), x=Math.round(p.x),y=Math.round(p.y)
+      g.fillStyle=ink.dark;g.fillRect(x-11,y-16,22,15)
+      g.fillStyle='#e7effc';g.fillRect(x-10,y-15,20,12)
+      g.fillStyle='#2466ad';g.fillRect(x-10,y-6,20,3)
+      for(const k of [-1,1]){
+        this.disc(x+6*k,y-11,3,ink.dark)
+        this.disc(x+7*k,y-1,3,ink.dark)
+      }
+      const t=m.time, toss=this.pt(-side*3,76,.38+Math.abs(Math.sin(t*5))*3.1)
+      this.disc(toss.x,toss.y,2.5,ink.ball)
+    }else this.body(m, false)
     const far = !b || m.phase === 'toss' || m.phase === 'ready' ? !m.serving : b.z > NET
-    if (far) this.ball(m)
+    if (far && (!m.trickFeed||b)) this.ball(m)
     this.net()
     this.body(m, true)
-    if (!far) this.ball(m)
     this.weather(m, time)
     this.ring(m)
+    if (!far) this.ball(m)
     fx.draw(this)
     g.restore()
     this.hawk(m)
@@ -5557,7 +5828,15 @@ class Fx {
   constructor() { this.bits = []; this.words = []; this.rings = [] }
   contact(x, y, d, calm = false) {
     const grade = d.fault ? 'soft' : d.q || 'good'
-    this.impact = { x, y, grade, calm, side: d.off > 0 ? -1 : 1, t: 0, life: grade === 'good' ? .115 : .165 }
+    const big=grade==='perfect' && !!(d.signature||d.trick==='smash')
+    const omega=big && d.style==='fonseca' && d.weapon==='BIG FH LEFT'
+    this.impact={x,y,grade,calm,big,omega,t:0,life:big?.26:.19}
+    this.stop=calm||grade!=='perfect'?0:omega?.075:big?.05:.025
+    if(calm)return
+    if(grade==='perfect'){
+      this.burst(x,y,big?16:11,omega?[ink.gold,'#ff8f3c','#fff']:['#fff',ink.ball,ink.gold],big?120:90)
+      this.ring(x,y,big?ink.gold:ink.ball,omega?36:big?32:27)
+    }else this.burst(x,y,5,[quality[grade]],grade==='soft'?30:45)
   }
   ring(x, y, c, big = 34) { this.rings.push({ x, y, c, big, t: 0 }) }
   burst(x, y, n, colors, speed = 70) {
@@ -5574,36 +5853,19 @@ class Fx {
     if (this.impact && (this.impact.t += dt) >= this.impact.life) this.impact = null
     for (const r of this.rings) r.t += dt
     this.rings = this.rings.filter((r) => r.t < 0.3)
-    for (const b of this.bits) { b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= 0.93; b.vy *= 0.93 }
+    for (const b of this.bits) { b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= 0.93**(dt*60); b.vy *= 0.93**(dt*60) }
     for (const w of this.words) w.t += dt
     this.bits = this.bits.filter((b) => b.t < b.life)
     this.words = this.words.filter((w) => w.t < w.life)
   }
   draw(s) {
-    // Echo the timing circle at impact. Shape carries the grade even without colour.
-    if (this.impact) {
-      const { x, y, grade, calm, side, t, life } = this.impact, g = s.g
-      const clean = grade === 'perfect', frame = grade === 'soft', v = t / life
-      const u=calm?.3:1-(1-v)**3
-      g.save()
-      g.globalAlpha=calm?1:Math.min(1,2*(1-v))
-      // The impact clears immediately behind the departing ball.
-      const n=clean?8:frame?3:4
-      for(let i=0;i<n;i++){
-        const angle=(frame?.7:1.65)*(i/(n-1)-.5),r=5+u*(clean?12:6)
-        const px=x+side*Math.cos(angle)*r,py=y+Math.sin(angle)*r*1.6
-        if(clean&&i%2===0)s.star(px,py,'#fff')
-        else{
-          g.fillStyle=quality[grade]
-          g.fillRect(Math.round(px),Math.round(py),frame?3:2,frame?1:2)
-        }
-      }
-      g.restore()
-    }
     for (const r of this.rings) {
-      const u = 1 - (1 - r.t / 0.3) ** 3, R = 15 + (r.big - 9) * u, n = Math.ceil(R * 6.3)
+      s.g.save()
+      s.g.globalAlpha=Math.min(1,(.3-r.t)*10)
+      const u = cubicOut(r.t/.3), R = 10 + (r.big - 4) * u, n = Math.ceil(R * 6.3)
       for (let i = 0; i < n; i++) { const a = (i / n) * 6.283; if (u > 0.6 && i % 3 === 0) continue; s.g.fillStyle = r.c; s.g.fillRect(Math.round(r.x + Math.cos(a) * R), Math.round(r.y + Math.sin(a) * R), u < 0.5 ? 2 : 1, u < 0.5 ? 2 : 1) }
       for (let k = 0; k < 4; k++) for (let z = -4; z < 5; z++) { const a = 0.785 + k * 1.571 + 0.12, q = R + z * 1.4; s.g.fillStyle = Math.abs(z) < 2 ? '#ffffff' : r.c; s.g.fillRect(Math.round(r.x + Math.cos(a) * q), Math.round(r.y + Math.sin(a) * q), Math.abs(z) < 2 ? 2 : 1, Math.abs(z) < 2 ? 2 : 1) }
+      s.g.restore()
     }
     for (const b of this.bits) {
       s.g.fillStyle = b.c
@@ -5788,7 +6050,8 @@ function reactions() {
 }
 
 M.reactions={reactions}}
-{const { reactions }=M.reactions;
+{const { cubicInOut }=M.d3ease;
+const { reactions }=M.reactions;
 const { forkDraw }=M.browserSave;
 const { lineup }=M.lineup;
 const { players, playerOf }=M.styles;
@@ -5855,30 +6118,30 @@ let entrant = linked || savedPlayer || players[0], preview = 0
 const continuing = () => practice<0 && save.round>0 && save.round<7
 const playerLabel = () => continuing() ? 'CONTINUE' : 'PLAY AS '+players[preview].id.toUpperCase()
 let tiles=[], pickerName=null
-// Use the ball and its actual centre from the last visible title frame.
-// The picker is live underneath, so quick taps and keys need no timer.
-let opening=null, titleBall=null
-function serveTitle(){
-  if(calm.matches || !titleBall || titleBall.key!==s.key)return false
+// Fade the previous painted frame. Rotation invalidates it before it can stretch.
+let opening=null, dissolve=null
+const ballEntry=framed && params.get('entry')==='ball'
+function snapshot(){
+  if(calm.matches || !s.key || !el.width)return null
   const shot=document.createElement('canvas')
-  shot.width=el.width
-  shot.height=el.height
+  shot.width=el.width;shot.height=el.height
   shot.getContext('2d').drawImage(el,0,0)
-  opening={...titleBall,shot}
-  return true
+  return {shot,key:s.key,start:now}
 }
-function revealPlayers(t){
-  if(!opening)return
-  if(calm.matches || opening.key!==s.key || t>=.46){opening=null;return}
-  const g=s.g, b=art.ball, {x,y,shot}=opening
-  const u=Math.min(1,t/.20), drop=Math.max(0,(t-.22)/.24)
-  const size=b.width+(Math.hypot(s.w,s.h)*1.08-b.width)*u**3
+function fade(frame,t,duration){
+  if(!frame || calm.matches || frame.key!==s.key || t>=duration)return null
+  const u=Math.max(0,t/duration),g=s.g
   g.save()
-  g.imageSmoothingEnabled=false
-  if(u<1)g.drawImage(shot,0,0,s.w,s.h)
-  const cx=x+(s.w/2-x)*u,cy=y+(s.h/2-y)*u+drop**2*(s.h+size)/2
-  g.drawImage(b,Math.round(cx-size/2),Math.round(cy-size/2),size,size)
+  g.globalAlpha=1-cubicInOut(u)
+  g.drawImage(frame.shot,0,0,s.w,s.h)
   g.restore()
+  return frame
+}
+function serveTitle(){opening=snapshot();return true}
+function revealPlayers(t){opening=fade(opening,t,.20)}
+function finishPaint(){
+  if(dissolve)dissolve=fade(dissolve,now-dissolve.start,.22)
+  s.end(now)
 }
 function choosePlayer() {
   preview = players.indexOf(entrant)
@@ -5992,18 +6255,14 @@ let bank = 0, story = 0, paused = null, note = null
 const say = (t) => { if (live.textContent !== t) live.textContent = t }
 function go(next, items = null) {
   if(next!=='players')opening=null
-  if(next==='title')titleBall=null
+  if(mode && mode!==next && (mode==='warmup'||next==='warmup'||next==='versus'||mode==='versus'))dissolve=snapshot()
   if(mode==='card' && next!=='card' && next!=='play') films.stop()
   if (mode==='play' && next!=='play' && s.plain) {
     s.plain=false
     s.key=''
   }
   mode = next
-  if(s.practiceView!==(mode==='warmup')){
-    s.practiceView=mode==='warmup'
-    s.key=''
-    fit()
-  }
+
   at = now
   menu = items
   rows=[]; tiles=[]; pickerName=null
@@ -6038,7 +6297,7 @@ function begin() {
   fx.impact = null
   fx.bits = []
   fx.words = []
-  fx.rings = []
+  fx.rings = [];fx.impact=null;fx.stop=0
   bank = 0
   audio.floor = ed.look?.clay ? 'clay' : ed.id === 'grass' ? 'grass' : 'hard'
   go('play')
@@ -6055,7 +6314,8 @@ const mph = (b) => Math.round((Math.hypot(b.to.x - b.from.x, b.to.z - b.from.z) 
 function heard(name, d) {
   if(name==='ahead'){called.ahead=m.time;return}
   if (name === 'hit' || name === 'bounce') d = { ...d, rhythm:rhythm(name, d) }
-  feel.event(name, name==='hit' && d.who==='me' ? { ...d, style:m.style.id } : d)
+  if(name==='hit' && d.who==='me')d={...d,style:m.style.id}
+  feel.event(name,d)
   if (name === 'point' || name === 'ready') {called.contact=null;tellApp()}
   const over = (p, h) => s.pt(p.x, p.z, h)
   // Next to him, on the side the ball is not going: never over his face, never over the ball.
@@ -6069,7 +6329,7 @@ function heard(name, d) {
       const bad=d.q==='soft' || !!d.fault, big=d.signature && !!d.weapon
       const short=d.kind==='drive' && !d.angle && m.ball.to.z<=60 && !m.ball.fault
       const line=bad?(d.off<0?'LATE':'EARLY')+(short?' - SHORT':' - FRAME'):
-        big?(d.weapon==='BIG FH LEFT'?'BIG FH':d.weapon.replace(/ (LEFT|RIGHT|TAP)$/,''))+' '+mph(m.ball)+' MPH':
+        big?(d.weapon==='BIG FH LEFT'?'OMEGA':d.weapon.replace(/ (LEFT|RIGHT|TAP)$/,''))+' '+mph(m.ball)+' MPH':
         judgement(d)+(short?' - SHORT':d.kind==='serve'?' '+mph(m.ball)+' MPH':'')
       called.contact={at:m.time,bad,short,big,line,color:bad||short?'#ff886d':big||d.q==='perfect'?ink.gold:'#fff'}
       sound(d.trick === 'smash' ? 'smash' : d.trick === 'dive' ? 'dive' : 'hit', d)
@@ -6078,7 +6338,7 @@ function heard(name, d) {
       fx.contact(p.x,p.y,d,calm.matches)
       if (d.trick) {
         s.crowd = Math.max(s.crowd, 0.7)
-        fx.say({ smash: 'SMASH', dive: 'DIVE', tween: 'TWEENER' }[d.trick], p.x, y - 62, ink.gold, 0.8)
+        fx.say({ smash: 'OVERHEAD', dive: 'DIVE', tween: 'TWEENER' }[d.trick], p.x, y - 62, ink.gold, 0.8)
         if (d.trick !== 'smash') sound('gasp')
         talk(d.trick, { chance: 0.7 })
       } else if (d.q === 'perfect') {
@@ -6123,8 +6383,6 @@ function heard(name, d) {
   } else if (name === 'fire') {
     sound('fire')
     s.crowd = Math.max(s.crowd, 1)
-    const p = s.pt(m.me.x, m.me.z)
-    fx.burst(p.x, p.y - 20, 22, [ink.red, '#ff8f3c', ink.gold, '#fff0b0'], 120)
     onFire = now
     talk('heat')
   } else if (name === 'bounce') {
@@ -6258,6 +6516,7 @@ function versus() {
   booth.call('intro', { player: id, force: true })
 }
 function title() {
+  if(ballEntry && mode==='players'){parent.postMessage('tennis-close',location.origin);return}
   booth.stop()
   if (shut()) return go('title', [[`WIN ${tour[tour.indexOf(ed) - 1].name}`, () => turn(-1)], [ed.name, () => turn(1)]])
   if (practice>=0) return go('title', [['PLAY',choosePlayer], ['BACK TO TOUR',()=>selectPractice(-1)], [foes[practice].name,()=>turn(1)]])
@@ -6325,6 +6584,7 @@ addEventListener('keydown', (e) => {
   if (d || hit) e.preventDefault()
   if (e.repeat) return
   touch = false
+  if(mode==='champ' && e.code==='KeyT' && now-at>5.3)return otherBall()
   if (mode==='warmup') {
     if (e.code==='Escape' || e.code==='KeyS') return endWarmup()
     if(d)held.add(d)
@@ -6363,6 +6623,7 @@ el.addEventListener('pointerdown', (e) => {
   wake()
   touch = e.pointerType !== 'mouse'
   const [x, y] = spot(e)
+  if(mode==='champ' && now-at>5.3 && prize && Math.abs(x-prize.x)<prize.w/2 && y>prize.y && y<prize.y+prize.h)return otherBall()
   if (mode==='warmup') {
     const d=lessonCourt
     if(x>s.w-s.right-48 && y<s.top+26)return endWarmup()
@@ -6376,9 +6637,9 @@ el.addEventListener('pointerdown', (e) => {
   }
   if (menu) {
     if (mode==='players') {
-      // A second tap on the departing title ball dismisses it. Never
+      // A second tap during the dissolve dismisses it. Never
       // choose a player that the user cannot see yet.
-      if(opening && now-at<.32){opening=null;return}
+      if(opening && now-at<.18){opening=null;return}
       if (pickerName && y>=pickerName.y-6 && y<pickerName.y+15 && Math.abs(x-pickerName.mid)<=pickerName.room/2+3) {
         finger={id:e.pointerId,tile:preview+(x<pickerName.mid?-1:1),start:x}
         return
@@ -6631,8 +6892,6 @@ function poster({ id, color, mood, head, sub, line, t, dark, enter = true, bob =
   const act = gags[id] && gag > -1
   const share = act ? .41 : .27, K = act ? .78 : 1
   const plate = tall ? Math.max(act ? 100 : 78, Math.round((s.h - s.foot) * share)) + s.foot : 0, floor = s.h - plate, x = Math.round(s.left+s.span*(tall?.5:.25)), up = enter ? (1 - mix(t / 0.3)) * 60 : 0
-  const beam = tint(color, dark ? 0.7 : 1.22)
-  for (const [r, a] of [[92, '50'], [74, '60'], [56, '70']]) { g.fillStyle = beam + a; for (let j = -r; j <= r; j += 2) { const u = Math.sqrt(r * r - j * j), v = Math.round(floor - 78 * K + j); if (v < floor) g.fillRect(Math.round(x - u), v, Math.round(2 * u), 2) } }
   const [ax, ay] = calm.matches ? [0, 0] : walk ? walks[id](t) : [0, up]
   const q = Math.round(s.left+s.span*(tall?.5:.74)), room = s.span*(tall?1:.50)-10
   // The biggest letters that fit, a name and a verb on their own rows if they must.
@@ -6727,43 +6986,65 @@ const drills=[
   ['pass','PASS','SWIPE RIGHT','RIGHT + SPACE','drive',1,-3,9,.89,.63],
   ['lob','LOB','SWIPE UP','C TO LOB','lob',0,3,7,.81,.64],
   ['volley','VOLLEY','TAP BEFORE BOUNCE','SPACE BEFORE BOUNCE','drive',0,2,5,.86,.56],
-  ['smash','SMASH','SWIPE LEFT','LEFT + SPACE','drive',-1,0,17,1.42,.58],
-  ['tween','TWEENER','TAP AFTER THE RUN','SPACE AFTER THE RUN','drive',0,0,6,1.82,.74],
+  ['smash','OVERHEAD','SWIPE LEFT','LEFT + SPACE','drive',-1,0,17,1.42,.58],
+  ['tween','TWEENER','TAP AFTER THE RUN','SPACE AFTER THE RUN','drive',0,0,1,1.55,.32],
   ['serve','SERVE T','TAP AT THE TOP','SPACE AT THE TOP','serve',0],
   ['return','RETURN','SWIPE LEFT','LEFT + SPACE','drive',-1,6,20,.44,.66]
 ]
 // Show the swing on this court, then let the player try the identical feed.
-let lessonCourt
-function warmup(done) {
+let lessonCourt,prize
+// A hidden return challenge on the champion shirt, outside the saved draw.
+// The machine plays the Kooyong two-ball fake. First to three, no lives lost.
+function otherBall(){
+  const fromPrize=mode==='champ'
   release()
   go('warmup')
-  lessonCourt={done,quick:done!==pauseMenu&&!params.has('warmup')}
+  lessonCourt={bonus:[0,0],done:()=>{
+    if(!fromPrize)return title()
+    go('champ',champ())
+    at=now-6
+  }}
+  feed(0,false,false)
+}
+function warmup(done,omegaOnly=false) {
+  release()
+  go('warmup')
+  lessonCourt={done,omegaOnly,quick:done!==pauseMenu&&!params.has('warmup')}
   feed(0)
 }
 function endWarmup() {
-  const {done}=lessonCourt
+  const {done,bonus,omegaOnly}=lessonCourt
   lessonCourt=null
-  try { localStorage.setItem('tts-court-129','1') } catch {}
+  if(!bonus&&!omegaOnly)try { localStorage.setItem('tts-court-129','1') } catch {}
   release()
   done()
 }
 function feed(index,retry=false,demo=!retry) {
+  if(lessonCourt.omegaOnly && index>0)return endWarmup()
   if(lessonCourt.quick && index===2)index=5
   if(index>=drills.length || lessonCourt.quick && index>5)return endWarmup()
   release()
-  const [key,title,phone,keys,kind,aim]=drills[index]
+  if(lessonCourt.trial)dissolve=snapshot()
+  const bonus=lessonCourt.bonus
+  const omega=!bonus && index===0 && entrant.id==='fonseca'
+  const [key,title,phone,keys,kind,aim]=bonus ? ['trick','LORD TOMIC','TAP ON GOLD','SPACE ON GOLD','drive',0] : omega ? ['omega','OMEGA','SWIPE LEFT','LEFT + SPACE','drive',-1] : drills[index]
   const trial=new Match(foes.findIndex(f=>f.id==='federer'),{style:entrant.id})
   trial.warmup=true
+  if(bonus)trial.trickFeed=[1,-1,-1,1,-1][index]
   const up=['volley','tween','smash'].includes(key)
   trial.me.x=trial.me.goal.x=0
-  trial.me.z=trial.me.goal.z=up?19:-2
+  trial.me.z=trial.me.goal.z=key==='tween'?26:up?19:-2
   trial.foe.x=trial.foe.goal.x=0
   trial.foe.z=trial.foe.goal.z=['lob','pass'].includes(key)?45:key==='block'?60:79
   trial.serving=key==='serve'
   trial.rule.window=.92
   const d=lessonCourt
-  Object.assign(d,{choice:key==='pass',index,key,title,phone,keys,kind,aim,trial,fast:key==='block',shot:null,demo,delay:demo?(key==='block'?2.05:.84):.83,retry,example:false,result:'',left:0,elapsed:0,effects:new Fx()})
-  say('Practice with Federer. '+title+'. '+(touch?phone:keys)+'. Skip with Escape.')
+  Object.assign(d,{lastTarget:null,choice:key==='pass',index,key,title,phone,keys,kind,aim,trial,fast:key==='block',shot:null,demo,delay:demo?(key==='block'?2.05:.84):.83,retry,example:false,result:'',left:0,elapsed:0,effects:new Fx()})
+  if(bonus){
+    d.delay=[1.74,.66,1.12,.78,.54][index]
+    d.fast=index>=2
+    say('Lord Tomic. Watch the other ball. First to three. Tap on gold.')
+  }else say('Practice with Federer. '+title+'. '+(touch?phone:keys)+'. Skip with Escape.')
   d.intro=d.delay
   trial.emit=(name,data)=>{
     if(name==='bounce')sound('bounce',data)
@@ -6773,11 +7054,12 @@ function feed(index,retry=false,demo=!retry) {
         say('Tap at the top of the toss.')
         return
       }
-      sound('hit',data)
-      feel.event('hit',{...data,style:trial.style.id})
-      const p=s.pt(trial.ball.x,trial.ball.z,trial.ball.h)
+      data={...data,style:trial.style.id}
+      sound(data.trick==='smash'?'smash':'hit',data)
+      feel.event('hit',data)
+      const p=s.pt(trial.ball.x,trial.ball.z,trial.ball.h+(data.kind==='serve'?s.lift:0))
       d.effects.contact(p.x,p.y,data,calm.matches)
-      const correct=d.choice ? data.kind==='lob'||data.kind==='drive'&&data.aim!==0 :
+      const correct=bonus ? !data.fault : omega ? data.weapon==='BIG FH LEFT' : d.choice ? data.kind==='lob'||data.kind==='drive'&&data.aim!==0 :
         data.kind===kind && (kind==='serve'?trial.ball.lane==='T':data.aim===aim)
       d.result=data.q==='soft'?(data.off<0?'LATE':'EARLY'):!correct?'AIM':data.q==='perfect'?'PERFECT':'GOOD'
       d.shot=data
@@ -6801,11 +7083,12 @@ function warmTick(dt){
   const d=lessonCourt,a=d.trial
   if(d.delay>0){
     d.delay-=dt
+    if(!d.example)a.time+=dt
     // A deliberately short feed shows the cause before the faster ball.
     if(d.fast && d.demo && d.delay<1.55){
       if(!d.example){
         d.example=true
-        a.phase='live';a.me.act='swing';a.me.at=0
+        a.phase='live';a.me.act='swing';a.me.at=a.time
         a.send('me',{x:0,z:0,h:3},{x:0,z:54},1.03,.72,.28,.35)
         Object.assign(a.ball,{kind:'drive',q:'soft'})
         sound('hit',{kind:'drive',q:'soft'})
@@ -6818,25 +7101,37 @@ function warmTick(dt){
     }
     if(d.delay>0)return
     const [key,,,,,,x,z,time,spring]=drills[d.index]
-    if(key==='serve'){
+    if(d.bonus){
+      const i=d.index, side=a.trickFeed
+      a.shots=1;a.phase='live'
+      a.send('foe',{x:side*2,z:79,h:4},{x:-side*[4,7,3,5,6][i],z:19},[.83,.69,.61,.78,.56][i],.65,.83,.12)
+      Object.assign(a.ball,{kind:'serve',move:'serve',delivery:i%2?'slice':'flat',hard:d.fast,heavyPressure:d.fast})
+      a.receive()
+      const hit={who:'foe',kind:'serve',hard:d.fast,heavyPressure:d.fast}
+      sound('his',hit);feel.event('hit',hit)
+    }else if(key==='serve'){
       a.age=.3;a.press();sound('toss')
     }else{
       const serve=key==='return',moon=key==='tween',smash=key==='smash'
       a.pressure=d.fast?1:0
       a.phase='live';a.shots=serve?1:2;a.foe.act=serve?'serve':'swing';a.foe.at=a.time
-      a.send('foe',{x:0,z:a.foe.z,h:serve?9:4},{x,z},time,spring,moon ? .60 : .72,moon ? .65 : smash ? .1 : .5)
+      a.send('foe',{x:0,z:a.foe.z,h:serve?9:4},{x,z},time,spring,moon ? .33 : .72,moon ? .65 : smash ? .1 : .5)
       Object.assign(a.ball,{kind:serve?'serve':moon?'moon':smash?'sitter':'drive',move:serve?'serve':moon?'moon':smash?'sitter':key==='angle'?'float':'rally',hard:d.fast,heavyPressure:d.fast,bigForehand:d.fast})
       a.receive()
       const hit={who:'foe',kind:a.ball.kind,hard:d.fast,heavyPressure:d.fast}
       sound('his',{...hit,id:'federer'});feel.event('hit',hit)
     }
   }
-  if(d.demo && a.eta!=null && a.eta<.2 && !d.result && !calm.matches)dt*=.55
+  if(d.demo && a.eta!=null && a.eta<.26 && !d.result && !calm.matches)dt*=1-.56*mix((.26-a.eta)/.24)
+  if(d.effects.stop>0){const held=Math.min(dt,d.effects.stop);d.effects.stop-=held;dt-=held}
   d.effects.tick(dt)
   if(d.result){
     d.left+=dt
     const pass=d.result==='GOOD'||d.result==='PERFECT'
-    if(d.left>=(d.key==='lob'?1.55:d.demo?.92:1.2)){
+    if(d.bonus&&!d.scored){d.bonus[pass?0:1]++;d.scored=true}
+    if(d.bonus?.includes(3)){if(d.left>2.4)return endWarmup()}
+    else if(d.left>=(d.key==='lob'?1.55:d.demo?.92:1.2)){
+      if(d.bonus){d.scored=false;return feed(d.index+1,false,false)}
       if(d.demo)return feed(d.index,false,false)
       return pass || (d.quick&&d.retry)?feed(d.index+1):feed(d.index,true)
     }
@@ -6848,43 +7143,59 @@ function warmTick(dt){
       a.press(d.kind,d.aim)
     }
     if(!d.result || d.shot && a.ball?.by==='me' && !a.ball.reached && !a.ball.bounced)a.tick(STEP)
+    if(d.effects.stop){d.elapsed=0;break}
   }
 }
 const views = {
   warmup() {
-    const d=lessonCourt, g=s.g, x=s.left+s.span/2, bottom=s.h-s.foot
-    const line=(v,y,c='#fff',scale=1,w=s.span-8)=>text(g,v,x,y,c,{align:.5,scale:Math.min(scale,w/wide(v))})
-    const {index,title,trial,phone,keys,fast,result,effects,delay,shot,demo}=d
-    const cue=d.choice&&!demo?(touch?'SIDE OR UP':'AIM OR C'):touch?phone:keys
-    const h=s.tall?40:32, top=bottom-h
-    s.play(trial,effects,now)
-    box(ink.dark,0,top,s.w,s.h-top)
-    const pass=result==='PERFECT'||result==='GOOD'
-    const color=result?(pass?ink.gold:'#ff987b'):fast?'#ff987b':ink.ball
-    const head=demo?(fast && delay>0?'SHORT BALL':'WATCH  '+title):result?(result==='AIM'?judgement(shot)+' - AIM':pass?judgement(shot):result):d.choice?'PASS OR LOB':'YOUR TURN'
-    const help=demo && fast && delay>0?'RED CLOSES 2X FASTER':
-      result==='EARLY'?'WAIT A BEAT':result==='LATE'?'SWING SOONER':
-      !demo&&pass?fast?'DEEP BLOCK':d.choice&&shot?.kind==='lob'?'LOB':title:cue
-    // A fingertip shows where to start a swipe. The first
-    // touch sets the time, then the direction sets the shot.
-    if(demo && !calm.matches && delay<=0 && (trial.eta!=null || shot)){
-      const t=shot?d.left:-trial.eta,dx=d.aim*18,dy=d.kind==='slice'?16:d.kind==='lob'?-19:0
-      if(t>=-.46 && t<.5){
-        const u=mix(t/.19),px=x+(s.tall?1.3:1.6)*Math.min(40,s.span*.23),py=top-32
-        g.save()
-        g.globalAlpha=Math.min(1,(t+.46)*8,(.5-t)*5)
-        g.lineCap='round'
-        const size=5+Math.min(1,Math.abs(t)*6)*2
-        s.disc(px+dx*u,py+dy*u,size+1,ink.dark)
-        s.disc(px+dx*u,py+dy*u,size,t>=0?ink.ball:'#fff')
+    const d=lessonCourt,{trial:a,demo,result,shot,key,fast,delay}=d,g=s.g
+    s.play(a,d.effects,now)
+    const c=s.target, feet=s.pt(a.me.x,a.me.z)
+    if(c)d.lastTarget=c
+    const spot=c || d.lastTarget
+    const passed=result==='PERFECT'||result==='GOOD'
+    const move=touch?({drive:'TAP ANYWHERE',block:'TAP TO BLOCK',volley:'TAP IN AIR',tween:'TAP AFTER RUN',serve:'TAP AT TOP'}[key]||d.phone):d.keys
+    const title=fast&&demo&&delay>0?'SHORT BALL':d.title
+    const aimMiss=result==='AIM'
+    const early=result==='EARLY',late=result==='LATE'
+    const action=d.bonus?.[0]===3?'YOU WIN':d.bonus?.[1]===3?'WRONG BALL':
+      d.bonus&&delay>0?(d.index?'FIRST TO 3':'OTHER BALL'):
+      fast&&demo&&delay>0?'DEFEND':
+      early?'EARLY':late?'LATE':aimMiss&&key==='omega'&&shot?.aim===-1?judgement(shot):
+      passed?(shot?.weapon==='BIG FH LEFT'?'OMEGA':result):
+      d.choice&&!demo?(touch?'SIDE OR UP':'AIM OR C'):move
+    const actionScale=Math.min(s.tall?1.4:1.25,(s.span-14)/wide(action))
+    const header=d.bonus?'LORD TOMIC  '+d.bonus.join('-'):early?'WAIT A BEAT':late?'SWING SOONER':aimMiss?'TRY AGAIN':
+      passed?(key==='omega'?'PERFECT':d.choice && shot?.kind==='lob'?'LOB':title):
+      (key==='drive'?(demo?'WATCH ON GOLD':'YOUR TURN ON GOLD'):(demo?'WATCH  ':'YOUR TURN  ')+title)
+    const half=Math.min(s.span/2,Math.max(wide(header),wide(action)*actionScale)/2+5)
+    const side=!s.tall && s.span>340
+    const tx=side ? s.left+Math.max(half,s.span*.19) :
+      Math.max(s.left+half,Math.min(s.w-s.right-half,feet.x-(s.off||0)))
+    const ty=side ? s.h*.68 : s.tall ? Math.min(s.h-s.foot-31,Math.max(s.h*.77,feet.y+18)) :
+      Math.max(s.top+19,Math.min(feet.y-82,spot?spot.y-65:Infinity))
+    const prev=d.label, u=prev&&prev.key===s.key ? 1-Math.exp(-14*(now-prev.at)):1
+    const x=prev?prev.x+(tx-prev.x)*u:tx,y=prev?prev.y+(ty-prev.y)*u:ty
+    d.label={x,y,at:now,key:s.key}
+    const since=d.intro-delay, left=(d.bonus?.includes(3)?2.4:key==='lob'?1.55:demo?.92:1.2)-d.left
+    g.save()
+    g.globalAlpha=calm.matches?1:Math.min(1,Math.max(0,since/.21),Math.max(0,left/.22))
+    const color=passed?ink.gold:result||fast?'#ff987b':ink.ball
+    const lift=calm.matches?0:Math.max(0,1-left/.22)*6
+    text(g,header,x,y-lift,'#fff',{align:.5,edge:ink.dark,scale:Math.min(1,(s.span-8)/wide(header))})
+    text(g,action,x,y+12-lift,color,{align:.5,scale:actionScale,edge:ink.dark})
+    g.restore()
+    // One gesture, anchored to contact. The ball itself remains visible.
+    if(demo && touch && !calm.matches && spot && delay<=0){
+      const t=shot?d.left:-a.eta
+      if(t>=-.38 && t<.39){
+        const v=mix(t/.23), dx=d.aim*27,dy=d.kind==='slice'?22:d.kind==='lob'?-26:0
+        g.save();g.globalAlpha=Math.min(1,(t+.38)*10,(.39-t)*7)
+        const px=spot.x+dx*v,py=spot.y+dy*v+15
+        s.disc(px,py,t<0?4:3,t<0?'#fff':ink.gold)
         g.restore()
       }
     }
-    const y=Math.round(top+h/2)
-    const offset=shot?.off
-    const delta=!demo && result && result!=='AIM' && offset!=null && result!=='PERFECT'?'  '+Math.round(Math.abs(offset)*1000)+' MS':''
-    line(head+delta,y-10,color)
-    line(help,y+3,'#fff',s.tall?1:1.25)
     text(g,'EXIT',s.w-s.right-5,s.top+7,'#fff',{align:1,edge:ink.dark})
   },
   opponents() {
@@ -6911,16 +7222,11 @@ const views = {
     const [lo,hi]=[[100,355],[69,350],[101,394],[57,358],[58,296],[108,332]][preview]
     const size=Math.max(36,Math.min(high,((split?.48:1)*s.span-6)*300/(hi-lo),206))
     const centerX=cx-(lo+hi-416)*size/600
-    const rise=opening ? 60*(1-mix((t-.20)/.26)) : 22*Math.exp(-t*16)
+    const rise=12*Math.exp(-t*16)
     const bob=calm.matches?0:Math.min(size*.39,rise)
     const top=split?Math.max(s.top+3,Math.floor(s.top+(h-gap-111)/2)):Math.round(s.top+Math.max(8,(high-size)/2+6))
     s.backdrop(Math.min(6,save.round),now,0,true)
     box(color+'d0',0,0,s.w,s.h)
-    const beam=tint(color,1.22)
-    for(const [r,a] of [[.61,'50'],[.49,'60'],[.37,'70']]){
-      g.beginPath();g.arc(cx,floor-size*.52,size*r,0,Math.PI*2)
-      g.fillStyle=beam+a;g.fill()
-    }
     g.save()
     g.beginPath();g.rect(0,0,split?Math.round(mid-room/2):s.w,floor);g.clip()
     cutout(g,f.id,centerX,floor+bob,size)
@@ -6959,7 +7265,6 @@ const views = {
     if (!shut()) s.oval(bx, cy + size / 2 + 6, size * 0.34, 4, '#0a1a4c80')
     g.imageSmoothingEnabled = false
     const locked = shut()
-    titleBall=locked?null:{x:bx,y:cy+hop,key:s.key}
     if (locked) {
       g.fillStyle = '#060b28a8'; g.fillRect(0, 0, s.w, s.h)
       // A padlock where the ball would be. It rattles.
@@ -7125,6 +7430,7 @@ const views = {
     g.drawImage(L, Math.round(q - W / 2), Math.round(ly), W, lh)
     const by = tall ? Math.min(s.h - s.foot - 18 - menu.length * 17, far + c.height * z + 14) : Math.min(s.h - s.foot - 18 - menu.length * 17, Math.round(ly + lh + 22))
     text(g, champLine(), q, by, ink.ball, { align: 0.5, edge: ink.dark })
+    prize={x,y,w:c.width*z,h:c.height*z}
     drawMenu(by + 18, 17, q)
   },
 }
@@ -7251,7 +7557,8 @@ function timingRead() {
   if(m.phase==='point' || note)return false
   const inbound=m.phase==='live' && m.ball?.by==='foe' && !m.ball.fault
   const pressure=inbound && (m.ball.situation==='defence'||m.ball.heavyPressure||m.ball.scouted)
-  const cue=m.opportunity
+  const opportunity=m.opportunity
+  const cue=opportunity==='BIG FH LEFT'?'OMEGA LEFT':opportunity
   const report=called.contact
   const since=report ? m.time-report.at : 10
   const show=since<(report?.big ? .59 : .43) && (!inbound || since<.29) && m.phase==='live'
@@ -7315,7 +7622,14 @@ let last = 0
 // even if neither the viewport size nor device pixel ratio changed.
 function fit() {
   const c = getComputedStyle(probe)
-  if (s.fit(innerWidth, innerHeight, devicePixelRatio || 1, { top: parseFloat(c.paddingTop) || 0, bottom: parseFloat(c.paddingBottom) || 0, left: parseFloat(c.paddingLeft) || 0, right: parseFloat(c.paddingRight) || 0 })) views.paper.sheet = null
+  if (s.fit(innerWidth, innerHeight, devicePixelRatio || 1, { top: parseFloat(c.paddingTop) || 0, bottom: parseFloat(c.paddingBottom) || 0, left: parseFloat(c.paddingLeft) || 0, right: parseFloat(c.paddingRight) || 0 })) {
+    views.paper.sheet=null
+    opening=dissolve=null
+    if(lessonCourt)lessonCourt.lastTarget=lessonCourt.label=null
+    for(const effect of [fx,lessonCourt?.effects])if(effect){
+      effect.bits=[];effect.rings=[];effect.words=[];effect.impact=null
+    }
+  }
 }
 let taps = 0
 // The ball he bounces before a serve, heard as well as seen.
@@ -7330,12 +7644,14 @@ function advance(dt) {
   if (mode==='versus' && now-at>1.65) return begin()
   s.crowd = Math.max(0, s.crowd - dt)
   if (mode === 'play') {
+    if(fx.stop>0){const held=Math.min(dt,fx.stop);fx.stop-=held;dt-=held}
     fx.tick(dt)
     {
       bank += dt * PACE * (ed.rule?.clock || 1)
-      while (bank >= STEP && mode === 'play') {
+      while (bank >= STEP && mode === 'play' && !fx.stop) {
         bank -= STEP
         m.tick(STEP)
+        if(fx.stop)bank=0
       }
       if (mode === 'play') waiting()
     }
@@ -7363,7 +7679,7 @@ function frame(t) {
   const from = performance.now()
   s.begin()
   views[mode](now - at)
-  s.end(now)
+  finishPaint()
   // Adapt during play only. Keep portraits and the result footage sharp.
   if (mode==='play') heavy += (performance.now() - from - heavy) * 0.02
   if (heavy > 10 && !s.plain && mode === 'play') { s.plain = true; s.key = '' }
@@ -7401,15 +7717,24 @@ if (!params.has('credits')) load(assets).then(() => {
   if (params.has('lineup')) { lineup(el); document.documentElement.dataset.ready = '1'; return }
   fit()
   title()
+  if(ballEntry)choosePlayer()
+  else if(params.has('tomic'))otherBall()
+  else if(params.has('omega')){
+    entrant=playerOf('fonseca')
+    warmup(choosePlayer,true)
+  }
   document.documentElement.dataset.ready = '1'
   performance.mark('ready')
   if (!host && (globalThis.TENNIS_BOOTH !== false || globalThis.TENNIS_VOICE)) booth.load(globalThis.TENNIS_VOICE)
   addEventListener('load', faces)
-  requestAnimationFrame((t) => { last = t; frame(t) })
+  requestAnimationFrame((t) => {
+    last = t; frame(t)
+    if(ballEntry)requestAnimationFrame(()=>parent.postMessage('tennis-ready',location.origin))
+  })
 }, (e) => { document.getElementById('fail').hidden = false; console.error(e) })
 if (params.has('test')) globalThis.lab = {
   get drill() { return lessonCourt }, get m() { return m }, get mode() { return mode }, get menu() { return menu }, get save() { return save }, shut, get touch() { return touch }, s, fx, go, choose, versus, begin, title, forward, turn, finish, faces, seek(v) { at = now - v }, champ: () => go('champ', champ()), paper: () => go('paper', [['TO THE FINAL', () => versus()]]),
-  groundDirection, person, get lift(){return s.lift}, get tiles() { return tiles }, get rows() { return rows }, hold(v) { hand0 = v }, advance, set(o) { Object.assign(save, o); keep() }, lesson, paint() { s.begin(); views[mode](now - at); s.end(now) }, get slow() { return PACE }, postcard, get told() { return howItWent() },
+  groundDirection, person, get lift(){return s.lift}, get tiles() { return tiles }, get rows() { return rows }, hold(v) { hand0 = v }, advance, set(o) { Object.assign(save, o); keep() }, lesson, paint() { s.begin(); views[mode](now - at); finishPaint() }, get slow() { return PACE }, postcard, get told() { return howItWent() },
 }
 
 M.main={groundDirection}}

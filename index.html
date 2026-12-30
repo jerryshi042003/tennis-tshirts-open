@@ -183,7 +183,11 @@ function readCourt(m) {
     if (m.volleys || b.move==='pickup') return cue(gap,'PASS')
     return cue('down','AT FEET')
   }
-  if (b.plusOne) return Math.abs(m.foe.x)>3 ? cue(gap,'OPEN COURT') : cue('tap','BLOCK DEEP')
+  if (b.plusOne) {
+    // Predict whether the lane will still be open when the server strikes.
+    const x = m.foeAt?.(Math.max(0,m.eta||0)).x ?? m.foe.x
+    return Math.abs(x)>3 ? cue(x>0?'left':'right','OPEN COURT') : cue('tap','BLOCK DEEP')
+  }
   if (b.bigForehand) return cue('right','BACKHAND')
   if (b.kind==='sitter') return cue(gap,'FINISH')
   if (b.drawIn && m.foe.z>=80 && !b.hard) return cue('down','DRAW IN')
@@ -287,7 +291,12 @@ function rise(id, b, base, style) {
     case 'alcaraz': t*=b.kind==='spin' ? 1.15 : b.kind==='blast' ? .8 : .98; break
     case 'nadal': t*=serve ? 1 : b.kind==='spin' ? 1.22 : 1.2; break
     case 'federer': t*=b.kind==='slice' ? .7 : b.kind==='blast' ? .76 : .79; break
-    case 'djokovic': t*=b.to.z<9 ? .95 : 1.1; break
+    case 'djokovic':
+      // Deep return, compact pickup. Different entrants still take it
+      // at different heights. A short floating return keeps its full arc.
+      if (b.plusOne && b.to.z<4) t=b.to.z<2 ? .12 : .15
+      else t*=b.to.z<9 ? .95 : 1.1
+      break
     case 'mannarino': t*=serve ? 1 : b.kind==='flat' ? .64 : .56; break
   }
   if (style==='tien') t*=.66
@@ -431,6 +440,7 @@ class Match {
   // Where he will be standing in t seconds.
   foeAt(t) {
     const f = this.foe, h = f.home || f, v = this.recover
+    if (this.ball?.plusOne) t = Math.max(0, t - Math.max(0, (f.settle||0)-this.time))
     return { x: near(f.x, h.x, v * t), z: near(f.z, h.z, (h.z < 64 ? 24 : v * 1.4) * t) }
   }
   get recover() {
@@ -711,7 +721,7 @@ class Match {
     const scramble = b.bigForehand || b.kind==='serve' && this.foeInfo.id==='kyrgios' || b.kind==='drop' || b.move==='smash' || b.shortAttack || b.plusOne
     b.situation = scramble || attack || (runLoad>.6 && pick.t<1.1) ? 'defence' :
       b.move==='float' || b.move==='pickup' || b.reset ? 'attack' : 'neutral'
-    const squeeze = b.kind==='drop' ? .55 : b.plusOne ? (b.to.z>=8 ? .83 : .68) : b.shortAttack ? .69 :
+    const squeeze = b.kind==='drop' ? .55 : b.plusOne ? (b.to.z>=8 ? .83 : this.second ? .47 : .61) : b.shortAttack ? .69 :
       b.kind==='serve' && this.foeInfo.id==='kyrgios' ? .81 : b.bigForehand ? .76 : 1
     b.tight = Math.max(.38, Math.min(b.tight,squeeze) * (1-.18*runLoad))
     if (b.situation==='attack') b.tight=Math.max(.97,b.tight)
@@ -747,7 +757,7 @@ class Match {
       b.bounced = true
       // Cracks in the court send it somewhere else, for both of you.
       if (this.rule.wobble && b.by === 'foe') { b.from.x += (this.rnd() - 0.5) * this.rule.wobble; this.receive() }
-      this.emit('bounce', { x:b.to.x, z:b.to.z, by:b.by, kind:b.kind, move:b.move, pressure:this.pressure, reset:!!b.reset, fault:b.fault, after:b.after })
+      this.emit('bounce', { x:b.to.x, z:b.to.z, by:b.by, kind:b.kind, move:b.move, bigForehand:b.bigForehand, pressure:this.pressure, reset:!!b.reset, fault:b.fault, after:b.after })
     }
     this.runMe(dt)
     this.runFoe(dt)
@@ -1372,11 +1382,15 @@ class Match {
     const volley = !!b.atNet && !b.bounced
     if (volley) this.volleys++
     if (move==='return') {
-      // A wide first serve buys room. A second or body serve comes back
-      // through the feet, taking away the usual free serve-plus-one.
-      const pulled = b.lane==='wide' && b.q==='perfect' && !this.second
-      to = {x:pulled ? away*5.7 : .62*mx+side*1.6,z:pulled ? 9 : 4.4}
-      T = pulled ? .88 : this.second ? .695 : .75
+      // Read the flight before the bounce. Wide can open a lane and
+      // still come back deep. Mix in the shorter crosscourt block only
+      // on a well-executed wide first serve. The mix is arcade tuning.
+      const wide = b.lane==='wide'
+      const pulled = wide && !this.second && b.q==='perfect' &&
+        (f.stretch || (this.rallySeed+this.points)%5===0)
+      const deep = this.second ? 1.8 : 2.6
+      to = {x:wide ? -sign(from.x)*5.7 : .62*mx+side*1.6,z:pulled ? 9 : deep}
+      T = pulled ? .88 : this.second ? .90 : b.lane==='body' ? .795 : .81
       kind='flat';spring=.54;skid=.85
       this.pressure = pulled ? .5 : 1
     } else if (move === 'pickup') {
@@ -1501,7 +1515,10 @@ class Match {
     const steady = !cannon && !volley && !this.flurry && !f.stretch && !b.approach && b.kind!=='serve' &&
       ['rally','junk','heavy','wide','power','slice','attack'].includes(move)
     if (cannon) {
-      to = {x:away*(b.short ? 10.9 : 8.8),z:b.short ? 5 : 8}
+      // Wider angles cost depth. A set drive from further back can
+      // still arrive high but gives the receiver longer after the bounce.
+      const angle = b.short && Math.abs(mx)<5 && Math.abs(from.x)>2
+      to = {x:away*(angle ? 12 : b.short ? 10.9 : 8.8),z:angle ? 6 : b.short ? 5 : Math.abs(from.x)>6 ? 11 : 8}
       T = b.short ? .62 : .705
       kind='spin';spring=.68;skid=.825
       from.h=Math.max(from.h,4.4)
@@ -1535,7 +1552,13 @@ class Match {
         T=Math.max(.51,T*.83)
         skid=.88
       }
-      if (b.short && !cannon) T*=move==='wide' ? .8 : .91
+      if (b.short && !cannon) {
+        // The generic short-ball bonus used to make the backhand
+        // as quick as a loaded forehand on the same feed.
+        if (info.id==='alcaraz' && !volley && ['attack','power','wide','rally'].includes(move))
+          T=Math.max(.73,T)
+        else T*=move==='wide' ? .8 : .91
+      }
     }
     if (move==='smash') this.pressure = Math.max(2,this.pressure)
     else if (b.cutBack || move === 'sitter' || move === 'float' || move==='pickup' || (b.to.z>=70 && !b.read && move!=='attack')) this.pressure = 0
@@ -1560,7 +1583,11 @@ class Match {
     Object.assign(this.ball, { kind, move: move === 'sitter' || move === 'rally' ? null : move, fault: fault?.how || null, forced: fault?.forced })
     f.home = this.home(move)
     f.settle = this.time + (f.slid ? .21 : .12) + (f.stretch || b.behind ? .11 : 0)
-    if (move==='block') {
+    if (move==='return' && b.lane==='wide' && b.q==='perfect' && !this.second && Math.abs(from.x)>SIDE) {
+      // A deep crosscourt return still leaves an open lane when
+      // contact was beyond the singles line. Let the server use it.
+      f.settle = this.time + .46
+    } else if (move==='block') {
       // Return of a T serve. Follow the inward momentum, open the old corner.
       f.home.x = this.court * 5.5
       f.settle = this.time + .42
@@ -2122,6 +2149,8 @@ const buzz = {
 function rhythm(name, d = {}) {
   const incoming = name === 'hit' ? d.who === 'foe' : name === 'bounce' && d.by === 'foe'
   if (!incoming || d.volley || d.fault || d.kind === 'serve') return ''
+  // Keep the crack at impact, then make the kick audible and tactile.
+  if (name==='bounce' && d.bigForehand) return 'heavy'
   if (d.pressure >= 2) return 'rushed'
   if (d.move === 'attack') return 'attack'
   if (d.reset && !d.pressure) return 'reset'

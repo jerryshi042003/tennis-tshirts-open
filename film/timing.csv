@@ -1,0 +1,10 @@
+hitter,opponent,shot,source_link,presentation_fps,incoming_bounce_frame,impact_frame,outgoing_bounce_frame,reply_frame,flight_seconds,after_bounce_seconds,contact_to_contact_seconds,interval_uncertainty_seconds_approx
+Alcaraz,Medvedev,forehand,https://www.youtube.com/watch?v=rsw6PqOt5RI&t=49s,25,1280,1289,1308,1316,0.76,0.32,1.08,0.08
+Alcaraz,Medvedev,forehand winner,https://www.youtube.com/watch?v=rsw6PqOt5RI&t=51s,25,1338,1347,1365,,0.72,,,0.08
+Alcaraz,Sinner,forehand,https://www.youtube.com/watch?v=rsw6PqOt5RI&t=139s,25,3529,3541,3562,3567,0.84,0.2,1.04,0.08
+Alcaraz,Sinner,forehand winner,https://www.youtube.com/watch?v=rsw6PqOt5RI&t=142s,25,3592,3601,3622,,0.84,,,0.08
+Alcaraz,Tiafoe,forehand,https://www.youtube.com/watch?v=IC5sLbaYUPE&t=366s,25,9192,9200,9221,9232,0.84,0.44,1.28,0.08
+Djokovic,Sinner,forehand return,https://www.youtube.com/watch?v=SHxqL1gG8v8&t=128s,25,3228,3238,3264,3266,1.04,0.08,1.12,0.08
+Djokovic,Sinner,forehand return,https://www.youtube.com/watch?v=SHxqL1gG8v8&t=175s,25,4394,4403,4429,4431,1.04,0.08,1.12,0.08
+Djokovic,Sinner,backhand return,https://www.youtube.com/watch?v=SHxqL1gG8v8&t=298s,25,7475,7485,7513,7517,1.12,0.16,1.28,0.08
+Djokovic,Sinner,forehand return,https://www.youtube.com/watch?v=SHxqL1gG8v8&t=622s,25,15589,15598,15618,15628,0.8,0.4,1.2,0.08

@@ -179,7 +179,10 @@ const bench = [
 // Win the title and he is waiting. Never in the draw. Where all of it comes from: docs/tomic.md.
 // Slowest ball on tour, then the flat one with the same swing. Long legs, no hurry: move him.
 const lord = { id: 'tomic', at: 7, name: 'LORD TOMIC', flag: 'AUS', serves: true, lefty: false, last: true, under: true, legs: true, offers: true, sly: true,
-  odd: true, beats: [[1700, 1020, 1560, 980], [1040, 1720, 1000, 1640], [1680, 1480, 960, 1740]], reply: 1450, out: 'moon', serve: 0.375, rally: 1.05, big: 0.46, spin: -0.05, take: 0.3, stand: 2.5, returns: 3, ritual: 0.9, prep: 0.3, run: 17.4, hold: 0.74, risk: 0.015, lob: 0.85,
+  // Three balls, always these three, always in this order, always at these speeds, from the top every point (Jerry, December 30: "i need to figure out pattern on how to beat").
+  // Slow, and it bends. Then it lands and jumps sideways. Then he takes yours off the bounce and it is on you. Hit that last one clean and he is stranded. src/sim.mjs: turn
+  loop: [{ move: 'slice', also: 'handle', beat: 1700 }, { move: 'banana', beat: 1400 }, { move: 'early', beat: 1060 }],
+  odd: true, beats: [[1700, 1020, 1560, 980], [1040, 1720, 1000, 1640], [1680, 1480, 960, 1740]], reply: 1450, out: 'moon', serve: 0.42, rally: 1.05, big: 0.46, spin: -0.05, take: 0.3, stand: 2.5, returns: 3, ritual: 0.9, prep: 0.3, run: 18.4, hold: 0.74, risk: 0.015, lob: 0.85,
   tempo: 1.02, sway: 1.7, kick: 0.3, slide: 1, low9: 2.8, hook: 0.6, bend: 1.1, arm: [['flat', 5], ['slice', 5]],
   top: 106, plays: [['junk', 'handle', 'attack'], ['banana', 'junk', 'attack'], ['tween', 'attack'], ['slice', 'banana', 'drop'], ['handle', 'banana'], ['banana', 'flurry'], ['slice', 'handle', 'attack']],
   low: 0.2, groove: 0.4, fist: 0.12, way: [['drive', 'strong', 'FOREHAND'], ['drive', 'weak', 'MOVE HIM'], ['drive', 'open', 'AGAIN']],
@@ -236,7 +239,7 @@ const PERFECT = 0.045, GREAT = 0.06, GOOD = 0.125, EARLY = 0.55, LATE = 0.13
 const TIGHT = 0.6
 // CLOCK: how many seconds either side of the beat is clean, as Codex has it, measured against each man: a rally ball, his attack, and his biggest one or his serve.
 // It starts near a tenth of a second and shrinks to about half that. Everything else you may miss by grows and shrinks with it.
-const CLOCK = { sinner: [0.104, 0.075, 0.044], federer: [0.1, 0.07, 0.042], kyrgios: [0.102, 0.066, 0.034], mannarino: [0.09, 0.06, 0.044], nadal: [0.09, 0.056, 0.04], dellavedova: [0.087, 0.056, 0.042], shelton: [0.074, 0.046, 0.03], alcaraz: [0.069, 0.042, 0.032], djokovic: [0.064, 0.036, 0.028], tomic: [0.05, 0.034, 0.026] }
+const CLOCK = { sinner: [0.104, 0.075, 0.044], federer: [0.1, 0.07, 0.042], kyrgios: [0.102, 0.066, 0.034], mannarino: [0.09, 0.06, 0.044], nadal: [0.09, 0.056, 0.04], dellavedova: [0.087, 0.056, 0.042], shelton: [0.074, 0.046, 0.03], alcaraz: [0.069, 0.042, 0.032], djokovic: [0.064, 0.036, 0.028], tomic: [0.064, 0.054, 0.05] }
 const TOSS = 0.075
 // MERCY: how much of what used to be a straight miss is still one. EDGE: how far on top of him you must be before the short ball comes.
 // HUNT: how often he goes after a ball of yours that was only all right, and how much more each round.
@@ -343,6 +346,7 @@ class Match {
     this.gain = 0 // the same, 0 to 1, as he has felt it so far: it moves when he hits, not when you do
     this.lane = 0 // the side of his court that is open
     this.step = 0 // where he is in his rhythm
+    this.lap = 0 // and in his loop, if he has one: src/foes.mjs, loop. Every point starts it from the top.
     this.beat = this.foeInfo.beats[(this.first + (this.points >> 1)) % this.foeInfo.beats.length] // and which one it is: src/foes.mjs, beats
     this.fled = false // he has had his one way out of this point
     this.ball = null
@@ -598,7 +602,7 @@ class Match {
   // One serve in thirty touches the tape and still drops in. That is a let: nobody plays it, and it is served again.
   clip() { const b = this.ball; if (this.rnd() < 0.034) { b.let = true; b.cord = when(b, (NET - b.from.z) / (b.to.z - b.from.z)) } }
   again(fault) {
-    this.phase = 'ready'; this.age = 0; if (fault) this.second = true; this.ball = this.toss = this.arm = null; this.shots = 0
+    this.phase = 'ready'; this.age = 0; this.lap = 0; if (fault) this.second = true; this.ball = this.toss = this.arm = null; this.shots = 0
     for (const p of [this.me, this.foe]) { p.act = 'ready'; p.at = this.time }
     this.emit(fault ? 'fault' : 'again')
   }
@@ -639,8 +643,10 @@ class Match {
     // Sidespin. It bends in the air and keeps going that way off the court.
     const bend = by === 'me' ? (spin < 0 ? -1.1 : 0) : spin < 0 ? 1.1 * (this.foeInfo.lefty ? -1 : 1) : this.foeInfo.lefty && spin > 0.6 ? 1.5 : 0
     if (by === 'foe' && this.move === 'handle') this.ball.snake = sign(-to.x) * 4.5
-    if (by === 'foe' && this.move === 'banana') this.ball.jump = sign(to.x) * 4.5 * this.rule.skid
-    if (by === 'foe' && this.foeInfo.hook && spin > 0) this.ball.curve = this.foeInfo.hook * (Math.abs(to.x) > 9 ? 0.5 : 1)
+    if (by === 'foe' && this.move === 'banana') this.ball.jump = sign(to.x) * 6 * this.rule.skid
+    // His slice bends in across you, bites, and leaves the other way.
+    if (by === 'foe' && this.foeInfo.loop && this.move === 'slice') this.ball.curve = sign(to.x) * 5.5
+    else if (by === 'foe' && this.foeInfo.hook && spin > 0) this.ball.curve = this.foeInfo.hook * (Math.abs(to.x) > 9 ? 0.5 : 1)
     else if (bend && Math.abs(to.z - from.z) > 30) this.ball.curve = bend * (Math.abs(to.x) > 9 ? 0.5 : 1)
     // Now and then a flat one catches the tape and drops over.
     if (this.shots > 1 && spin > -0.1 && !this.flurry && this.rnd() < 0.032) { const t = when(this.ball, (NET - from.z) / (to.z - from.z)); if (at(this.ball, t).h < 5.2) this.ball.cord = t }
@@ -896,7 +902,7 @@ class Match {
     this.send('me', { x: b.x, z: b.z, h: Math.max(1.2, b.h) }, to, T, spring, skid, fault ? 0 : spin)
     if (!fault && g.lefty && kind === 'drive' && fore) this.ball.curve = 1.9
     if (mega || bang) { this.ball.signature = mega ? 'omega' : 'return'; this.ball.sig = mega ? 2.4 : 0.95 } // the big return puts him under it. The short ball still takes one more good one
-    Object.assign(this.ball, { dead: dead && !fault, kind, q, sitter, trick, fire, angle, free, passing, behind, open: wide, read: again > 2 && !this.lesson, plan, done, second: at0 > 0, aim: free || mid ? 0 : aim, fault: fault ? 'net' : null, shank, saved, loose, off })
+    Object.assign(this.ball, { took: b.move, dead: dead && !fault, kind, q, sitter, trick, fire, angle, free, passing, behind, open: wide, read: again > 2 && !this.lesson, plan, done, second: at0 > 0, aim: free || mid ? 0 : aim, fault: fault ? 'net' : null, shank, saved, loose, off })
     if (shank) this.emit('shank', { off })
     if (saved || (b.final && q === 'perfect')) this.emit('saved')
     this.emit('hit', { who: 'me', signature: this.ball.signature || null, edge: !!b.edge, press: b.press || 0, dead: dead && !fault, streak: this.heat, q, kind, sitter, trick, off, angle, aim, from: b.x, free, move: b.move, passing, volley, wide, fault, z: to.z, side: me.side, over: this.incoming && kind === 'lob', slid: me.slid, behind, plan, open: wide, shank, saved, loose })
@@ -948,8 +954,10 @@ class Match {
   }
   // His real rally, with what makes him different turned up: the real ones are all within a tenth of a second of each other.
   wantBeat(i) { const f = this.foeInfo, v = f.beats.flat(), mid = (this.mean ??= v.reduce((a, b) => a + b, 0) / v.length), raw = this.beat[i % this.beat.length], sway = f.sway ?? 1; return Math.max(700, (mid + (raw - mid) * sway) * (f.tempo || 1) * (this.rule.hard ? QUICK : 1)) / 1000 }
+  // The one he always plays the same way. Two times out of three round it is the plain one; the odd one has the same beat and only looks different.
+  get turn() { const l = this.foeInfo.loop; return l && l[this.lap % l.length] }
   home(move) {
-    const z = FAR + this.foeInfo.stand
+    const z = FAR + (this.turn?.move === 'early' ? -5 : this.foeInfo.stand) // he creeps in before the one he takes early. That is how you know.
     if (this.foe.z < 64 && !this.foe.back && !['float', 'sitter', 'flurry', 'moon'].includes(move)) return { x: clamp((this.me.goal.x || 0) * 0.3, -4, 4), z: 52 }
     if (move === 'rush') return { x: 0, z: 54 }
     if (move === 'drop') return { x: this.foe.x * 0.4, z: 60 }
@@ -988,7 +996,7 @@ class Match {
       }
     }
     // Where he likes it first, then later, then sooner. Failing that, his best chance.
-    const last = b.T + b.hop * 0.95, usual = b.T + clamp(b.hop * 0.55, 0.12, 0.42), easy = kind === 'serve' || kind === 'lob' ? usual : b.T + clamp(info.take ?? 0.42, b.hop * 0.18, b.hop * 0.8)
+    const last = b.T + b.hop * 0.95, usual = b.T + clamp(b.hop * 0.55, 0.12, 0.42), easy = kind === 'serve' || kind === 'lob' ? usual : this.turn?.move === 'early' && b === this.ball ? b.T + 0.15 : b.T + clamp(info.take ?? 0.42, b.hop * 0.18, b.hop * 0.8)
     // How hard you made it for him does not depend on how early he chose to hit it.
     const all = run(usual)
     let pick = run(easy)
@@ -1035,7 +1043,9 @@ class Match {
     if (b.kind === 'serve' && b.sig) this.edge = Math.min(3, this.edge + b.sig)
     if (b.kind !== 'serve') {
       const good = !b.free && !b.read && !b.shank && !b.loose && b.q !== 'soft', won = Math.max((b.done ? 1.1 : b.plan ? 0.45 : 0) * (b.q === 'perfect' ? 1 : 0.8), Math.min(1, (b.behind ? 0.6 : 0) + (dig ? 1.1 : hurt * 0.9)) * (b.q === 'perfect' ? 0.8 : 0.45)) // never all of it from one swing
-      this.edge = b.sig ? Math.min(3, this.edge + b.sig) : clamp(good ? this.edge * 0.85 + won : this.edge - 1, 0, 3)
+      // The one he takes early leaves him up the court with nowhere to go. Clean off that, and only that, the short ball comes.
+      if (info.loop && !b.sig) this.edge = b.took === 'early' && good && b.q === 'perfect' ? 3 : dig ? 1 : Math.min(1, this.edge)
+      else this.edge = b.sig ? Math.min(3, this.edge + b.sig) : clamp(good ? this.edge * 0.85 + won : this.edge - 1, 0, 3)
     }
     if (ok) {
       const forced = this.rnd() < (dig ? 0.72 - info.hold * 0.55 : hurt > 0.3 ? hurt * 0.4 * (1.15 - info.hold) : 0) * MERCY
@@ -1080,7 +1090,7 @@ class Match {
     if (this.edge >= EDGE + (this.stepped ? 0.6 : 0) - Math.max(0, this.shots - 12) * 0.05 && (b.kind !== 'serve' || b.sig) && !(net && b.kind === 'lob')) {
       this.play = null
       // Once a point he gets himself out of it, his own way. You keep most of what you built.
-      if (!net && !b.sig && !b.meet.dig && !this.fled && this.rnd() < 0.2 + 0.06 * this.level) { this.fled = true; this.edge = 1; if (info.gamble && this.rnd() < info.gamble) this.fault = { how: 'long', forced: true }; return info.out }
+      if (!net && !b.sig && !b.meet.dig && !this.fled && !info.loop && this.rnd() < 0.2 + 0.06 * this.level) { this.fled = true; this.edge = 1; if (info.gamble && this.rnd() < info.gamble) this.fault = { how: 'long', forced: true }; return info.out }
       return 'short'
     }
     if (b.meet.dig) return this.rnd() < 0.3 + info.hold * 0.55 ? 'float' : 'sitter'
@@ -1096,6 +1106,8 @@ class Match {
     if ((b.q === 'soft' && b.kind !== 'serve' && (hard || this.rnd() < 0.5)) || (!sure && b.kind === 'slice' && this.shots > 2 && this.rnd() < (b.plan ? 0 : info.low ? 0.15 : 0.6))) { this.play = null; return 'attack' }
     // Put it back down the middle for long enough and he steps in.
     // The same speed over and over is what some of them live on.
+    // A man with a loop never leaves it for a ball you hit on time. Learn the three and you have him.
+    if (info.loop) { const t = this.turn, lap = Math.floor(this.lap / info.loop.length); return t.also && lap % 2 ? t.also : t.move }
     if (info.groove && b.kind === 'drive' && (this.even = (this.even || 0) + 1) > 2 && this.rnd() < info.groove) { this.even = 0; this.play = null; this.caught = 'groove'; return 'attack' }
     if (b.kind !== 'drive') this.even = 0
     // Give him the forehand he is famous for, in his own time, and he uses it.
@@ -1200,6 +1212,8 @@ class Match {
     // Lord Tomic only. The handle: slow, no spin, and it swims all the way over. The banana: an ordinary ball until it lands, then it leaves sideways.
     else if (move === 'handle') { to = { x: side * (2 + this.rnd() * 5), z: 12 }; T = 1.5; spring = 0.42; skid = 0.5; kind = 'flat' }
     else if (move === 'banana') { to = { x: side * (2 + this.rnd() * 4), z: 13 }; T = info.rally; spring = 0.5; skid = 0.8; kind = 'flat' }
+    // Off the bounce, inside the line, while you are still getting back.
+    else if (move === 'early') { from.h = Math.max(from.h, 5.2); to = { x: side * (5 + this.rnd() * 3), z: 15 }; T = 0.7; spring = 0.5; skid = 0.85; kind = 'flat' }
     else if (move === 'junk') { to = { x: side * (3 + this.rnd() * 6), z: 9 }; T = info.rally; spring = 0.52; skid = 0.75; kind = 'flat' }
     else { to = { x: side * (3 + this.rnd() * 5), z: 12 }; T = info.rally * step; spring = 0.58 }
     // Every one of them has his own beat, and you only learn it by playing him.
@@ -1214,8 +1228,13 @@ class Match {
     const set = (s) => { for (let i = 0; i < 10; i++) T = Math.max(0.3, T + (s - fly()) * 0.8) }
     // Some of his beats are too quick for a ball he is digging off his shoelaces: it would never clear the tape. Then it is the next one he can hit.
     const song = () => { const was = T; for (let i = 0; i < this.beat.length; i++) { const want = Math.max(kind === 'slice' ? 0.95 : 0, this.wantBeat(this.step++)); T = was; set(want); if (Math.abs(fly() - want) < 0.025) return } }
-    if (['rally', 'heavy', 'power', 'junk', 'slice', 'wide', 'rush', 'banana'].includes(move)) { if (this.serving && this.shots === 1 && info.reply) set(info.reply / 1000); else song(); if (wild && (move === 'power' || move === 'heavy')) set(ahead = Math.max(0.78, fly() * info.fierce)) }
+    const mine = info.loop?.find((l) => l.move === move || l.also === move)
+    if (mine) this.lap++
+    if (mine) set((mine.beat * (this.rule.hard ? QUICK : 1)) / 1000)
+    else if (info.loop && move === 'rally') set(1.4)
+    else if (['rally', 'heavy', 'power', 'junk', 'slice', 'wide', 'rush', 'banana'].includes(move)) { if (this.serving && this.shots === 1 && info.reply) set(info.reply / 1000); else song(); if (wild && (move === 'power' || move === 'heavy')) set(ahead = Math.max(0.78, fly() * info.fierce)) }
     // His attack keeps the beat but plays it three tenths faster, and faster again each time you let him have another.
+    else if (move === 'attack' && info.loop) set(this.pressure > 2 ? 0.74 : 0.82) // his fast one, and it is never faster than you can see
     else if (move === 'attack' && !late) set(Math.max(0.46, this.wantBeat(this.step++) * (0.52 - 0.08 * Math.floor(Math.max(0, this.pressure - 1)))))
     else if (['pass', 'attack', 'wide'].includes(move) && fly() < 0.6) set(0.6)
     if (move === 'sitter' || move === 'float' || move === 'short') this.pressure = 0
@@ -1228,7 +1247,7 @@ class Match {
       else to = { x: to.x, z: -2.5 - this.rnd() * 2 }
     }
     const save = dig && info.save
-    f.act = save ? (save === 'chop' || kind === 'slice' ? 'slice' : 'swing') : dig ? 'dive' : move === 'smash' || move === 'tween' ? move : info.odd ? (move === 'handle' || move === 'banana' ? move : kind === 'slice' || kind === 'drop' ? 'slice' : 'flick') : kind === 'slice' || (kind === 'drop' && info.id !== 'alcaraz') ? 'slice' : 'swing'
+    f.act = save ? (save === 'chop' || kind === 'slice' ? 'slice' : 'swing') : dig ? 'dive' : move === 'smash' || move === 'tween' ? move : info.odd ? (move === 'handle' || move === 'banana' ? move : kind === 'slice' || kind === 'drop' ? 'slice' : move === 'early' ? 'swing' : 'flick') : kind === 'slice' || (kind === 'drop' && info.id !== 'alcaraz') ? 'slice' : 'swing'
     f.at = this.time
     f.side = sign(b.x - f.x) || f.side
     const fore = f.side === (info.lefty ? 1 : -1) && ['swing'].includes(f.act)
@@ -2685,21 +2704,20 @@ const own = {
   sinner: [46, 0.21, -0.4], // half gone before you have seen it
   federer: [35, 0.3, 0.18], // smooth all the way
   djokovic: [38, 0.26, 0.05], // flat, deep, a machine
-  tomic: [44, 0.36, 0], // nothing, nothing, then there
+  tomic: [36, 0.42, 0], // no trick in this one, and time to see it
   mannarino: [27, 0.23, -0.55], // small, quick to arrive, and then it will not finish
 }
-// Lord Tomic's ring does not close like anybody's. How much of the way is left when this much of the time is left: it stops dead, it dives and then crawls, or it is not coming at all until it is.
+// Lord Tomic's ring lies to you, then tells the truth. How much of the way is left when this much of the time is left: it comes in and backs out again, or it stands and waits for the bounce.
+// All of that is over with four tenths of a second to go. From there it is one straight line at one speed, so you can always time it (Jerry, December 30: "it can be weird. adn pumpfake me.. but it cant be like untimeable").
 const odd = {
-  stall: [[0, 0], [0.16, 0.5], [0.62, 0.56], [1, 1]],
-  crawl: [[0, 0], [0.62, 0.22], [0.8, 0.86], [1, 1]],
-  stutter: [[0, 0], [0.14, 0.3], [0.36, 0.34], [0.5, 0.68], [0.74, 0.72], [1, 1]],
-  none: [[0, 0], [0.42, 0.9], [1, 1]],
+  fake: [[0, 0], [0.5, 0.7], [0.7, 0.36], [1, 1]],
+  hop: [[0, 0], [0.5, 0.66], [0.72, 0.7], [1, 1]],
 }
 const kindOf = (b, m) => b.kind === 'serve' ? 'serve' : b.kind === 'drop' ? 'drop' : b.kind === 'moon' || b.kind === 'sitter' || b.kind === 'lob' || b.move === 'float' ? 'high' : b.move === 'heavy' || b.crush ? 'spin' : b.kind === 'slice' ? 'slice' : b.kind === 'flat' ? 'flat' : b.volley ? 'volley' : b.press || b.bomb || b.kind === 'blast' ? 'fast' : m.primed ? 'power' : 'rally'
 // m: the match. Everything the line needs that does not change while this ball is coming.
 function approach(m) {
   const toss = m.phase === 'toss', b = m.ball, kind = toss ? 'serve' : kindOf(b, m), hot = !toss && !!(b.press || b.bomb), his = hot && b.kind !== 'serve' ? own[m.foeInfo.id] : null, [outer, T, bias] = his || ways[kind]
-  const warp = !toss && b.kind !== 'serve' && m.foeInfo?.odd && b.move !== 'flurry' ? odd[hot ? 'none' : b.move === 'handle' ? 'crawl' : b.move === 'banana' || b.move === 'tween' ? 'stutter' : 'stall'] : null
+  const warp = !toss && b.kind !== 'serve' && m.foeInfo?.odd && b.move !== 'early' ? !hot && odd[b.move === 'banana' || b.move === 'tween' ? 'hop' : 'fake'] : null
   return { kind, outer: hot && !his ? outer + 8 : warp ? 42 : outer, bias, hot, warp, T: hot && !his ? T * 0.5 : warp && !hot ? 0.8 : T }
 }
 // It never opens wider than there is screen for, so you always see the whole of it.
@@ -2732,7 +2750,7 @@ function drawTarget(g, k, alpha = 1) {
   g.restore()
 }
 
-M.mark={TARGET,BAND,BAD,approach,within,ringAt,drawTarget}}
+M.mark={TARGET,BAND,BAD,odd,approach,within,ringAt,drawTarget}}
 {// Every player, drawn joint by joint on the game's own pixel grid.
 // A pose is a handful of numbers, so nothing is a frozen frame: the racket goes
 // back as the ball comes, meets it, and wraps round.
@@ -4475,7 +4493,6 @@ class Screen {
     // Counted from the strike itself and brought all the way back to nothing, or he would snap home when the swing ends.
     const after = m.time - p.at, glide = p.slid && ['swing', 'slice'].includes(p.act) && after >= 0 && after < 0.62 ? p.slid * 2.2 * (after < 0.24 ? 1 - (1 - after / 0.24) ** 2 : (0.5 + 0.5 * Math.cos((after - 0.24) / 0.38 * 3.1416))) : 0
     const off = null
-    if (!near && m.foeInfo.id === 'tomic') this.coins(m)
     const s = this.pt(p.x + glide, p.z), id = near ? m.meId || m.hero?.id || heroes[0].id : m.foeInfo.id, hit = meeting(m, p, near)
     // He sets his feet where his own swing finds the ball, on the way there, and drifts back after it.
     let aim = null
@@ -4550,10 +4567,6 @@ class Screen {
     const p = this.pt(who.x - 1.6, who.z - 1, h + 0.3), f = this.pt(who.x - 1.6, who.z - 1); this.oval(f.x, f.y, 2, 1, '#08144090'); { const c = felt(9, Math.floor(m.time * 9), 0), k = Math.max(3, 6.4 * p.k) / 18; this.g.imageSmoothingEnabled = true; this.g.drawImage(c, p.x - c.width * k / 2, p.y - c.height * k / 2, c.width * k, c.height * k); this.g.imageSmoothingEnabled = false }
   }
   // What he has made so far, stacked up beside his chair. Every point he wins goes on top.
-  coins(m) {
-    const n = 4 + m.him * 4, p = this.pt(-17.5, 79), k = p.k, w = Math.max(3, Math.round(4 * k)), g = this.g
-for (let i = 0; i < n; i++) { const c = i % 2, x = Math.round(p.x) + c * (w * 2 + 1), y = Math.round(p.y) - (i >> 1) * 3; g.fillStyle = '#6b3f08'; g.fillRect(x - w, y, w * 2, 1); g.fillStyle = '#f2b632'; g.fillRect(x - w, y - 2, w * 2, 2); g.fillStyle = '#fff0a8'; g.fillRect(x - w + 1, y - 2, w, 1) }
-  }
   ball(m) {
     const { g } = this, was = m.ball, b = was && this.lead && m.phase === 'live' && was.t + this.lead < was.T + was.hop ? { ...was, t: was.t + this.lead, ...at(was, was.t + this.lead) } : was
     let p, floor, hot = false
@@ -4586,9 +4599,9 @@ for (let i = 0; i < n; i++) { const c = i % 2, x = Math.round(p.x) + c * (w * 2 
       {
         // One solid streak that tapers off, thin for a normal ball and fat for a clean one.
         // And you can tell whose it is by the tail: Nadal's is wound round itself, Sinner's is a ruled line, Mannarino's has none.
-        const big = b.signature, blast = (b.by === 'foe' && (b.hard || b.press)) || (b.angry && b.t > 0.06 && !(b.shank || b.q === 'soft' || b.loose)) || big, his = b.by === 'foe' && b.kind !== 'serve' ? tails[m.foeInfo.id] || {} : {}, slow = b.kind === 'slice' || b.kind === 'drop', wound = b.move === 'heavy' || b.press || b.move === 'power'
-        const len = (big ? 0.18 : b.crush ? 0.2 : b.bomb ? 0.2 : hot || blast ? 0.13 : b.shank || b.q === 'soft' || (b.by === 'me' && b.loose) ? 0.02 : 0.075) * (his.long || 1) * (slow ? 1.3 : 1), n = Math.round((hot || blast ? 22 : 12) * Math.max(1, his.long || 1)), fat = (big ? 4.2 : b.crush ? 5.6 : b.dead || b.bomb ? 4 : hot || blast ? 3 : 1.6) * p.k * (his.fat || 1) * (slow ? 0.6 : 1), wind = slow || !wound ? 0 : his.wind || 0
-        const tones = b.crush ? ['#8a1238', '#ff2d6e', '#ff5a3c', '#ffb03c', '#fff6d0'] : big ? ['#ff5a3c', '#ff8f3c', '#ffc83d', '#fff0b0', '#ffffff'] : b.dead ? ['#ffc83d80', '#ffe08a', '#fff6d0', '#ffffff', '#ffffff'] : blast ? ['#7a2436', '#ff5a3c', '#ff8f3c', '#ffc83d', '#fff6d0'] : hot ? ['#9fc4ff80', '#d8ecff', '#f4ffb0', '#fbffd8', '#ffffff'] : ['#9fc4ff30', '#bcd8ff50', '#d8ecff70', '#e8f4ff90', '#f4ffd0b0']
+        const big = b.signature, blast = (b.by === 'foe' && (b.hard || b.press)) || (b.angry && b.t > 0.06 && !(b.shank || b.q === 'soft' || b.loose)) || big, his = b.by === 'foe' && b.kind !== 'serve' ? tails[m.foeInfo.id] || {} : {}, bent = b.by === 'foe' && !!m.foeInfo.loop && !!(b.snake || b.jump || b.move === 'slice'), slow = !bent && (b.kind === 'slice' || b.kind === 'drop'), wound = bent || b.move === 'heavy' || b.press || b.move === 'power'
+        const len = (bent ? 0.3 : big ? 0.18 : b.crush ? 0.2 : b.bomb ? 0.2 : hot || blast ? 0.13 : b.shank || b.q === 'soft' || (b.by === 'me' && b.loose) ? 0.02 : 0.075) * (his.long || 1) * (slow ? 1.3 : 1), n = Math.round((bent ? 44 : hot || blast ? 22 : 12) * Math.max(1, his.long || 1)), fat = (big ? 4.2 : b.crush ? 5.6 : b.dead || b.bomb ? 4 : bent ? 2.6 : hot || blast ? 3 : 1.6) * p.k * (his.fat || 1) * (slow ? 0.6 : 1), wind = slow || !wound ? 0 : bent ? 2.6 : his.wind || 0 // spin you can see: two threads round each other, long enough to show the bend
+        const tones = b.crush ? ['#8a1238', '#ff2d6e', '#ff5a3c', '#ffb03c', '#fff6d0'] : big ? ['#ff5a3c', '#ff8f3c', '#ffc83d', '#fff0b0', '#ffffff'] : b.dead ? ['#ffc83d80', '#ffe08a', '#fff6d0', '#ffffff', '#ffffff'] : blast ? ['#7a2436', '#ff5a3c', '#ff8f3c', '#ffc83d', '#fff6d0'] : hot || bent ? ['#9fc4ff80', '#d8ecff', '#f4ffb0', '#fbffd8', '#ffffff'] : ['#9fc4ff30', '#bcd8ff50', '#d8ecff70', '#e8f4ff90', '#f4ffd0b0']
         if (m.phase !== 'point') for (let i = n; i > 0; i--) { const t = Math.max(0, b.t - (i / n) * len), o = at(b, t), q = this.pt(o.x, o.z, this.high(b, t, o.h) + lifted({ ...b, t }) + this.loop(b, { t, bounced: t > b.T })), u = 1 - i / n, c = tones[Math.min(4, Math.floor(u * 5))]; if (wind) for (const w of [-1, 1]) this.disc(q.x + Math.sin(t * 95) * w * wind * p.k * (1 - u * 0.5), q.y + Math.cos(t * 95) * w * wind * p.k * 0.6 * (1 - u * 0.5), Math.round(fat * u * 0.6), c); else this.disc(q.x, q.y, Math.round(fat * u), c) }
       }
     } else return
@@ -5146,7 +5159,6 @@ function heard(name, d) {
     tale.why = d.why
     tale.all.push([d.won, d.story])
     tale.hole = Math.max(tale.hole, m.him - m.you)
-    if (!d.won && m.foeInfo.id === 'tomic') { const p = s.pt(-17, 79); sound('combo', 4); fx.burst(p.x, p.y - 8, 12, [ink.gold, '#fff0b0'], 60); if (!called.rich) { called.rich = 1; fx.say('KA-CHING', p.x + 34, p.y - 18, ink.gold, 1) } }
     // The line call, where the ball landed.
     if (d.how && d.how !== 'net') { const q = s.pt(m.ball.x, m.ball.z, 2); fx.say('OUT', q.x, q.y - 6, ink.red, 1) }
     const p = ['0', '15', '30', '40'], call = m.over ? 'GAME' : m.you === 3 && m.him === 3 ? 'LAST POINT' : m.you === 3 ? 'MATCH POINT' : `${p[m.you]}-${p[m.him]}`

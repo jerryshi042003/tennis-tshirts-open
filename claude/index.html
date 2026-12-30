@@ -46,9 +46,9 @@ html.tall{height:auto;overflow:auto;scrollbar-width:none}html.tall::-webkit-scro
 // take: seconds sooner (minus) or later than most that he meets the ball. spin: how much his forehand climbs and dips. sig: his shot, src/sim.mjs.
 const heroes = [
   // A 2026 US Open wild card who won two rounds. Steady when it is going wrong.
-  { id: 'zheng', name: 'ZHENG', does: 'HUGE RETURN', color: '#c93350', gift: { sig: 'return', clean: 1.1, calm: 1.2, take: -0.05, spin: 0.35 } },
+  { id: 'zheng', name: 'ZHENG', does: 'HUGE RETURN', color: '#c93350', gift: { sig: 'return', calm: 1.12, take: -0.05, spin: 0.35 } },
   // Left handed, and takes your pace and gives it back.
-  { id: 'tien', name: 'TIEN', does: 'LEFTY SERVE', color: '#1c8a72', gift: { sig: 'hook', clean: 1.35, counter: 0.8, early: 0.92, lefty: true, take: -0.15, spin: 0.05, pace: 0.97 } },
+  { id: 'tien', name: 'TIEN', does: 'LEFTY SERVE', color: '#1c8a72', gift: { sig: 'hook', clean: 1.25, counter: 0.8, early: 0.92, lefty: true, take: -0.15, spin: 0.05, pace: 0.97 } },
   { id: 'fonseca', name: 'FONSECA', does: 'HUGE FOREHAND', color: '#6a4ad0', gift: { sig: 'omega', clean: 0.95, fore: 0.88, back: 1.06, take: 0.12, spin: 1 } },
   // Six foot four. Free points if you strike it dead on, and a flat, plain game behind it.
   { id: 'michelsen', name: 'MICHELSEN', does: 'BIG SERVE', color: '#2f6fd0', gift: { sig: 'bomb', clean: 0.95, serve: 0.93, take: 0.03, spin: -0.1, fore: 0.96 } },
@@ -157,9 +157,9 @@ const foes = [
 // Win the title and he is waiting. Never in the draw. Where all of it comes from: docs/tomic.md.
 // Slowest ball on tour, then the flat one with the same swing. Long legs, no hurry: move him.
 const lord = { id: 'tomic', name: 'LORD TOMIC', flag: 'AUS', serves: true, lefty: false, last: true, under: true, legs: true, offers: true, sly: true,
-  beats: [[1500, 1620, 1180, 1560], [1640, 1480, 1600, 1150], [1420, 1560, 1700, 1240]], reply: 1450, out: 'moon', serve: 0.375, rally: 1.05, big: 0.46, spin: -0.05, take: 0.3, stand: 2.5, returns: 3, ritual: 0.9, prep: 0.3, run: 17.4, hold: 0.74, risk: 0.015, lob: 0.85,
+  odd: true, beats: [[1700, 1020, 1560, 980], [1040, 1720, 1000, 1640], [1680, 1480, 960, 1740]], reply: 1450, out: 'moon', serve: 0.375, rally: 1.05, big: 0.46, spin: -0.05, take: 0.3, stand: 2.5, returns: 3, ritual: 0.9, prep: 0.3, run: 17.4, hold: 0.74, risk: 0.015, lob: 0.85,
   tempo: 1.02, sway: 1.7, kick: 0.3, slide: 1, low9: 2.8, hook: 0.6, bend: 1.1, arm: [['flat', 5], ['slice', 5]],
-  top: 106, plays: [['slice', 'slice', 'power'], ['junk', 'power'], ['junk', 'slice', 'drop'], ['slice', 'junk', 'wide'], ['junk', 'flurry'], ['slice', 'drop']],
+  top: 106, plays: [['junk', 'handle', 'attack'], ['banana', 'junk', 'attack'], ['tween', 'attack'], ['slice', 'banana', 'drop'], ['handle', 'banana'], ['banana', 'flurry'], ['slice', 'handle', 'attack']],
   low: 0.2, groove: 0.4, fist: 0.12, way: [['drive', 'strong', 'FOREHAND'], ['drive', 'weak', 'MOVE HIM'], ['drive', 'open', 'AGAIN']],
   say: ['MAKE', 'HIM RUN'], show: { from: 0, balls: [[-9, 70], [10, 70], [-10, 70]] },
   kit: '#e8742a' }
@@ -203,18 +203,23 @@ const STEP = 1 / 120
 const NET = 39, FAR = 78, SIDE = 13.5, BOX = 21
 const RUN = 14, SPRINT = 22, STRETCH = 2.4 // feet a second; how far a dive covers
 // Seconds off the beat. As strict as an arcade rhythm game: 46 ms is its best mark, 150 the edge of its second. GREAT is where a ball stops hurting him.
-// LAG: late is worse than early. The ball is already past the strings, so every millisecond after the clean ones counts for more.
-const LAG = 2.2
-const PERFECT = 0.045, GREAT = 0.078, GOOD = 0.125, EARLY = 0.55, LATE = 0.13
+// Early and late cost the same. Jerry's pick, December 30.
+const PERFECT = 0.045, GREAT = 0.06, GOOD = 0.125, EARLY = 0.55, LATE = 0.13
 const TIGHT = 0.6
+// CLOCK: how many seconds either side of the beat is clean, as Codex has it, measured against each man: a rally ball, his attack, and his biggest one or his serve.
+// It starts near a tenth of a second and shrinks to about half that. Everything else you may miss by grows and shrinks with it.
+const CLOCK = { sinner: [0.104, 0.075, 0.044], kyrgios: [0.094, 0.057, 0.03], alcaraz: [0.086, 0.048, 0.036], nadal: [0.078, 0.049, 0.036], federer: [0.07, 0.05, 0.032], djokovic: [0.064, 0.036, 0.028], mannarino: [0.068, 0.045, 0.04], tomic: [0.05, 0.034, 0.026] }
+const TOSS = 0.075
 // MERCY: how much of what used to be a straight miss is still one. EDGE: how far on top of him you must be before the short ball comes.
 // HUNT: how often he goes after a ball of yours that was only all right, and how much more each round.
 const HUNT = [0.44, 0.055]
+// STILL: how often he attacks a clean ball that did not move him, how little it has to have moved him, and how hard.
+const STILL = [0.4, 0.25, 1.5]
 // PATIENT: how much slower your aimed drive is when you have not earned a short one yet.
 // HARD, EASY: how far off the beat still keeps the ball in play, against his big ones and against the rest.
 const HARD = 0.55, EASY = 1.1
-// Off hard mode a mistimed ball mostly still goes back. It just goes back worse.
-const KIND2 = { press: 0.95, bomb: 1.05, hard: 1.2, easy: 1.7 }, LATER = [1, 1, 1, 0.95, 0.86, 0.74, 0.8]
+// Off hard mode a mistimed ball goes back worse, and the one after it comes at you twice as fast. Set against Codex with the same shaky hands, December 30: docs/keep.md
+const KIND2 = { press: 0.5, bomb: 0.9, hard: 0.9, easy: 1.2 }, LATER = [1, 1, 1, 0.95, 0.86, 0.74, 0.8]
 const QUICK = 0.92 // on hard the whole tour is a step faster than it was measured
 const OMEGA = 3 // clean balls before Fonseca's big one is there
 const WORN = [0.035, 0.24] // seconds and arm he loses at the net with each clean one
@@ -252,7 +257,7 @@ const along = (b, t) => (t <= b.T ? Math.log(1 + (b.a * Math.max(0, t)) / b.T) /
 const when = (b, u) => (u <= 1 ? (b.T * (Math.exp(b.L * Math.max(0, u)) - 1)) / b.a : b.T + (u - 1) / b.roll)
 function at(b, t) {
   const u = along(b, t), s = t - b.T
-  return { x: b.from.x + (b.to.x - b.from.x) * u + (b.curve ? b.curve * 4 * u * (u - 1) : 0), z: b.from.z + (b.to.z - b.from.z) * u, h: s <= 0 ? b.from.h + b.v * t - (b.G / 2) * t * t : Math.max(0, b.vb * s - 16 * s * s) }
+  return { x: b.from.x + (b.to.x - b.from.x) * u + (b.curve ? b.curve * 4 * u * (u - 1) : 0) + (b.snake && u < 1 ? b.snake * Math.sin(6.2832 * u) * u : 0) + (b.jump && u > 1 ? b.jump * Math.min(1, (u - 1) * 7) : 0), z: b.from.z + (b.to.z - b.from.z) * u, h: s <= 0 ? b.from.h + b.v * t - (b.G / 2) * t * t : Math.max(0, b.vb * s - 16 * s * s) }
 }
 const rising = (b) => (b.vb - Math.sqrt(Math.max(0, b.vb * b.vb - 64 * 5.2))) / 32 // seconds from the bounce to chest height
 const body = (x, z) => ({ x, z, goal: { x, z }, side: 1, act: 'idle', at: -9, moving: false, vx: 0 })
@@ -337,7 +342,7 @@ class Match {
     this.worn = 0 // how much his weaker side has had to do this point
     this.guess = 0 // under a smash he has to pick a side
     this.saves = 0
-    this.lives = (this.level < 2 ? 2 : 1) + (this.gift.lives || 0) + (this.rule.lives || 0)
+    this.lives = (this.rule.hard && this.level < 2 ? 2 : 1) + (this.gift.lives || 0) + (this.rule.lives || 0)
     this.shanks = 0 // mistimed ones he let you live with
     const w = this.ways; this.wise = w.length > 1 && w.at(-1) === w.at(-2) ? w.at(-1) : null
     this.toss = null
@@ -429,7 +434,7 @@ class Match {
       if (aim) this.toss.aim = aim
       const off = Math.abs(this.age + late - 0.62)
       this.toss.eta = 0.62 - this.age - late; this.toss.sweet = this.sweet
-      this.toss.q = off <= this.sweet ? 'perfect' : off <= GOOD * this.rule.window ? 'good' : 'soft'
+      this.toss.q = off <= this.sweet ? 'perfect' : off <= GOOD * this.rule.window * this.clock ? 'good' : 'soft'
       this.emit('arm')
       return true
     }
@@ -453,25 +458,30 @@ class Match {
   }
   // How many seconds either side of the ring is a clean one, right now. The ring on the court is drawn from this same number, so what looks
   // on time is on time. A steady man's is wide. The big hitter's is a little tighter, and for his one big shot tighter still.
+  get clock() {
+    if (this.phase !== 'live' || !this.ball || this.ball.by !== 'foe') return (TOSS / PERFECT) * (this.rule.hard ? 0.75 : 1)
+    const b = this.ball, c = CLOCK[this.foeInfo.id] || CLOCK.federer
+    return (c[b.crush || b.press >= 1.4 || (b.kind === 'serve' && !this.second) ? 2 : b.press || b.bomb || b.kind === 'serve' ? 1 : 0] / PERFECT) * (this.rule.hard ? 0.75 : 1)
+  }
   get sweet() {
     const g = this.gift, live = this.phase === 'live', big = this.primed ? { omega: 1, bomb: 0.8, hook: 1.4, return: 1.2 }[g.sig] : 1
-    return PERFECT * this.clean * (g.clean || 1) * big * (live ? (this.ball?.tight || 1) * (this.ball?.press ? g.calm || 1 : 1) : 1)
+    return PERFECT * this.clock * this.clean * (g.clean || 1) * big * (live ? (this.ball?.tight || 1) * (this.ball?.press ? g.calm || 1 : 1) : 1)
   }
-  // How bad it really was: early as it is, late as it costs you.
   // 0 clean, 1 near enough, 2 it cost you the shot, 3 it came off the frame.
-  wrong(off, q) { return q === 'perfect' ? 0 : q === 'soft' ? 3 : this.bad(off) > GREAT * this.rule.window ? 2 : 1 }
-  bad(off) { const s = this.sweet; return off >= -s ? Math.abs(off) : s + (-off - s) * LAG }
+  wrong(off, q) { return q === 'perfect' ? 0 : q === 'soft' ? 3 : this.bad(off) > this.great ? 2 : 1 }
+  get great() { return GREAT * this.rule.window * this.clock }
+  bad(off) { return Math.abs(off) }
   // A slice is the easy one to time. That is what it is for.
   // The faster his ball, the less of the clock is right. Speed is the only thing that beats you.
   grade(off, kind) {
-    const w = this.rule.window * (kind === 'slice' ? 1.35 : 1) * (this.ball?.tight || 1) * (kind === 'lob' && this.ball?.press && !this.saves ? 1.45 : 1) * (this.ball?.press ? this.gift.calm || 1 : 1) * (kind === 'drive' && this.primed ? 1.6 : 1)
+    const w = this.rule.window * this.clock * (kind === 'slice' ? 1.35 : 1) * (this.ball?.tight || 1) * (kind === 'lob' && this.ball?.press && !this.saves ? 1.45 : 1) * (this.ball?.press ? this.gift.calm || 1 : 1) * (kind === 'drive' && this.primed ? 1.6 : 1)
     return Math.abs(off) <= this.sweet * (kind === 'slice' ? 1.35 : 1) * (kind === 'lob' && this.ball?.press && !this.saves ? 1.45 : 1) ? 'perfect' : this.bad(off) <= GOOD * w ? 'good' : 'soft'
   }
   // How far off the beat this one still comes back. However hard he hits it, a hand inside 45 ms gets there.
   get room() {
-    const b = this.ball
-    if (!this.rule.hard) return Math.min(0.42 * this.rule.window, GOOD * this.rule.window * (b.press ? KIND2.press : b.bomb ? KIND2.bomb : b.hard ? KIND2.hard : KIND2.easy) * (LATER[this.level] || 1))
-    return Math.max(0.036, Math.min(0.42 * this.rule.window, GOOD * this.rule.window * (b.tight || 1) * (b.press ? HARD : b.bomb ? 0.72 : b.hard ? 0.85 : EASY) * (KIND[this.level] || 1)))
+    const b = this.ball, k = GOOD * this.rule.window * this.clock
+    if (!this.rule.hard) return Math.min(0.42 * this.rule.window, k * (b.press ? KIND2.press : b.bomb ? KIND2.bomb : b.hard ? KIND2.hard : KIND2.easy) * (LATER[this.level] || 1))
+    return Math.max(0.036, Math.min(0.42 * this.rule.window, k * (b.tight || 1) * (b.press ? HARD : b.bomb ? 0.72 : b.hard ? 0.85 : EASY) * (KIND[this.level] || 1)))
   }
   // From his strings to yours: what the ring counts down.
   ring(b) {
@@ -583,7 +593,7 @@ class Match {
     this.ball.move = this.move
     if (k !== 'under') this.clip()
     this.phase = 'live'
-    this.emit('hit', { who: 'foe', move: this.move, kind: this.ball.kind, type: this.ball.type, bomb: this.ball.bomb, mph: Math.round(pace(this.ball)) })
+    this.emit('hit', { who: 'foe', move: this.move, kind: this.ball.kind, type: this.ball.type, bomb: this.ball.bomb, press: 0, mph: Math.round(pace(this.ball)) })
     this.foe.home = k === 'under' ? { x: s * 3, z: 60 } : info.follows && this.points % 2 ? { x: 0, z: 56 } : this.home('rally')
     this.receive()
   }
@@ -598,6 +608,8 @@ class Match {
     this.ball = Object.assign(launch(from, to, T, spring, skid, spin), { by })
     // Sidespin. It bends in the air and keeps going that way off the court.
     const bend = by === 'me' ? (spin < 0 ? -1.1 : 0) : spin < 0 ? 1.1 * (this.foeInfo.lefty ? -1 : 1) : this.foeInfo.lefty && spin > 0.6 ? 1.5 : 0
+    if (by === 'foe' && this.move === 'handle') this.ball.snake = sign(-to.x) * 4.5
+    if (by === 'foe' && this.move === 'banana') this.ball.jump = sign(to.x) * 4.5 * this.rule.skid
     if (by === 'foe' && this.foeInfo.hook && spin > 0) this.ball.curve = this.foeInfo.hook * (Math.abs(to.x) > 9 ? 0.5 : 1)
     else if (bend && Math.abs(to.z - from.z) > 30) this.ball.curve = bend * (Math.abs(to.x) > 9 ? 0.5 : 1)
     // Now and then a flat one catches the tape and drops over.
@@ -698,7 +710,7 @@ class Match {
       b.bounced = true
       // Cracks in the court send it somewhere else, for both of you.
       if (this.rule.wobble && b.by === 'foe') { b.from.x += (this.rnd() - 0.5) * this.rule.wobble; this.receive() }
-      this.emit('bounce', { x: b.to.x, z: b.to.z })
+      this.emit('bounce', { x: b.to.x, z: b.to.z, by: b.by, kind: b.kind, move: b.move, press: b.press || 0, crush: !!b.crush, fault: b.fault || null })
     }
     this.runMe(dt)
     this.runFoe(dt)
@@ -802,14 +814,14 @@ class Match {
     // Swinging at nothing puts it in the net.
     // Off the beat on an ordinary ball only costs you a good shot. On a hard one it costs the point.
     // The one he hits to finish it asks for a good swing. Nothing less goes back.
-    const cost = this.bad(off), fault0 = cost > (b.final ? Math.min(this.room, GREAT * this.rule.window) : this.room) && !sitter
+    const cost = this.bad(off), fault0 = cost > (b.final ? Math.min(this.room, this.great) : this.room) && !sitter
     // The first bad one comes off the frame and floats back short: he steps in, and now you are the one running.
-    // The next bad one, or a bad one when he is already on top of you, is the point.
-    const shank = fault0 && this.shanks < this.lives && (b.press || 0) < 2.5 && !b.final && Math.abs(off) < 0.5
+    // The next bad one is the point. So is missing the fast red one that your first mistake brought.
+    const shank = fault0 && this.shanks < this.lives && (b.press || 0) < (this.rule.hard ? 2.5 : 1.4) && !b.final && Math.abs(off) < 0.5
     const fault = fault0 && !shank
     if (shank) { this.shanks++; T = 1.32; to = { x: clamp(b.x * 0.35, -4, 4), z: 57 }; spring = 0.62; skid = 0.55; spin = 0.1; angle = false }
     // Only just: it goes back, but it does not go where you wanted and he has all day.
-    const loose = !fault && !shank && !sitter && kind === 'drive' && q === 'good' && cost > GREAT * this.rule.window
+    const loose = !fault && !shank && !sitter && kind === 'drive' && q === 'good' && cost > this.great
     // Off a deep one you can move him, not beat him. The ball that beats him is the short one you worked for.
     if (!b.edge && !fault && !shank && !sitter && kind === 'drive' && !free && !loose && !mega && !bang) { T *= (g.pace || 1) * (dead ? 1.03 : PATIENT); to = { x: to.x * 0.93, z: to.z } }
     if (loose) { T *= 1.12; to = { x: to.x * 0.6, z: Math.min(to.z, 66) }; angle = false }
@@ -1030,8 +1042,8 @@ class Match {
     const hard = this.rule.hard
     // Struck clean, it never comes back red. Unless he knew where it was going.
     const sure = b.q === 'perfect' && !b.shank && b.kind !== 'serve'
-    // Off the beat, and he saw it. The first one he goes for. The second he means to finish.
-    if (!hard && this.sloppy && b.kind !== 'serve' && (b.loose || b.shank || b.q === 'soft') && !b.meet.dig) { this.play = null; this.pressure = Math.max(this.sloppy > 1 ? 1.4 : 0.4, this.pressure); return 'attack' }
+    // Off the beat, and he saw it. The first one comes back red and twice as fast. The second he means to finish.
+    if (!hard && this.sloppy && b.kind !== 'serve' && (b.loose || b.shank || b.q === 'soft') && !b.meet.dig) { this.play = null; this.pressure = Math.max(this.sloppy > 1 ? 2.4 : 1.5, this.pressure); return 'attack' }
     if (b.shank && !net && (hard || this.rnd() < 0.5)) { this.play = null; this.pressure = Math.max(hard ? 1.2 : 0.3, this.pressure); return 'attack' }
     // The first high one buys you the point back. Put up another and he is waiting under it.
     if (b.saved && !b.meet.dig) return this.rnd() < [0.1, 0.75, 1][Math.min(2, this.saves++)] ? 'smash' : 'rally'
@@ -1062,13 +1074,15 @@ class Match {
     if (b.plan && b.second && this.rnd() < Math.min(0.6, this.used * READ[0] + this.level * READ[1])) { this.play = null; this.caught = 'read'; this.pressure = Math.max(1, this.pressure); return 'attack' }
     if (b.free && b.kind !== 'serve' && this.rnd() < [0, 0.7, 1, 1][Math.min(3, this.safe)] + this.level * 0.04) { this.play = null; this.caught = 'safe'; return 'attack' }
     // You have to hit it clean to keep him honest. Anything less and he goes for it, and the better he is the more.
-    if (!sure && b.kind !== 'serve' && hurt < 0.45 && this.shots > 2 && this.rnd() < (HUNT[0] + this.level * HUNT[1]) * (hard ? 1 : 0.6) * (b.loose ? 2 : 1)) { this.play = null; return 'attack' }
+    if (!sure && b.kind !== 'serve' && hurt < 0.45 && this.shots > 2 && this.rnd() < (HUNT[0] + this.level * HUNT[1]) * (hard ? 1 : 1.4) * (b.loose ? 2 : 1)) { this.play = null; return 'attack' }
     // The best return there has ever been, and a backhand that does not miss. Serve him anything ordinary, or feed that side, and it comes back harder.
     if (info.wall && !sure && !b.sig && !b.plan && hurt < 0.4 && ((b.kind === 'serve' && b.q !== 'perfect') || (b.kind === 'drive' && b.aim === this.weak && this.shots > 2)) && this.rnd() < info.wall * (hard ? 1 : 0.3)) { this.play = null; this.pressure = Math.max(0.8, this.pressure); return 'attack' }
     // Nobody lets a second serve go by.
     if (b.kind === 'serve' && this.second && this.rnd() < 0.65) return 'attack'
     // Nobody rallies for ever. From about the eighth ball on, somebody goes for it.
     if (!sure && this.shots > 7 && this.rnd() < (this.shots - 7) * 0.075) return 'attack'
+    // Clean, but it did not move him: he is standing there with time, and he takes it on. Move him and he cannot.
+    if (sure && !b.plan && !b.free && b.kind === 'drive' && hurt < STILL[1] && this.shots > 2 && this.rnd() < STILL[0]) { this.play = null; this.pressure = Math.max(STILL[2], this.pressure); return 'attack' }
     // He plays in patterns, the ones he is known for.
     // Every match has at least one good long one in it.
     if (!this.play?.length && !this.grinds && this.points > 1) this.play = ['flurry']
@@ -1153,6 +1167,9 @@ class Match {
     else if (move === 'rush') { to = { x: side * (5 + this.rnd() * 4), z: 13 }; T = info.rally * 1.05; spring = 0.45; kind = 'slice' }
     else if (move === 'slice') { to = { x: side * (4 + this.rnd() * 5), z: 12 }; T = info.rally * 1.12; spring = 0.4; kind = 'slice' }
     else if (move === 'drop') { const sly = info.id === 'alcaraz'; to = { x: side * ((sly ? 7 : 4) + this.rnd() * 4), z: sly ? 29 : 26 }; T = sly ? 1.02 : 1.2; spring = sly ? 0.36 : 0.42; skid = sly ? 0.3 : 0.45; kind = 'drop' }
+    // Lord Tomic only. The handle: slow, no spin, and it swims all the way over. The banana: an ordinary ball until it lands, then it leaves sideways.
+    else if (move === 'handle') { to = { x: side * (2 + this.rnd() * 5), z: 12 }; T = 1.5; spring = 0.42; skid = 0.5; kind = 'flat' }
+    else if (move === 'banana') { to = { x: side * (2 + this.rnd() * 4), z: 13 }; T = info.rally; spring = 0.5; skid = 0.8; kind = 'flat' }
     else if (move === 'junk') { to = { x: side * (3 + this.rnd() * 6), z: 9 }; T = info.rally; spring = 0.52; skid = 0.75; kind = 'flat' }
     else { to = { x: side * (3 + this.rnd() * 5), z: 12 }; T = info.rally * step; spring = 0.58 }
     // Every one of them has his own beat, and you only learn it by playing him.
@@ -1167,7 +1184,7 @@ class Match {
     const set = (s) => { for (let i = 0; i < 10; i++) T = Math.max(0.3, T + (s - fly()) * 0.8) }
     // Some of his beats are too quick for a ball he is digging off his shoelaces: it would never clear the tape. Then it is the next one he can hit.
     const song = () => { const was = T; for (let i = 0; i < this.beat.length; i++) { const want = Math.max(kind === 'slice' ? 0.95 : 0, this.wantBeat(this.step++)); T = was; set(want); if (Math.abs(fly() - want) < 0.025) return } }
-    if (['rally', 'heavy', 'power', 'junk', 'slice', 'wide', 'rush'].includes(move)) { if (this.serving && this.shots === 1 && info.reply) set(info.reply / 1000); else song(); if (wild && (move === 'power' || move === 'heavy')) set(ahead = Math.max(0.78, fly() * info.fierce)) }
+    if (['rally', 'heavy', 'power', 'junk', 'slice', 'wide', 'rush', 'banana'].includes(move)) { if (this.serving && this.shots === 1 && info.reply) set(info.reply / 1000); else song(); if (wild && (move === 'power' || move === 'heavy')) set(ahead = Math.max(0.78, fly() * info.fierce)) }
     // His attack keeps the beat but plays it three tenths faster, and faster again each time you let him have another.
     else if (move === 'attack' && !late) set(Math.max(0.46, this.wantBeat(this.step++) * (0.52 - 0.08 * Math.floor(Math.max(0, this.pressure - 1)))))
     else if (['pass', 'attack', 'wide'].includes(move) && fly() < 0.6) set(0.6)
@@ -1181,7 +1198,7 @@ class Match {
       else to = { x: to.x, z: -2.5 - this.rnd() * 2 }
     }
     const save = dig && info.save
-    f.act = save ? (save === 'chop' || kind === 'slice' ? 'slice' : 'swing') : dig ? 'dive' : move === 'smash' || move === 'tween' ? move : kind === 'slice' || (kind === 'drop' && info.id !== 'alcaraz') ? 'slice' : 'swing'
+    f.act = save ? (save === 'chop' || kind === 'slice' ? 'slice' : 'swing') : dig ? 'dive' : move === 'smash' || move === 'tween' ? move : info.odd ? (move === 'handle' || move === 'banana' ? move : kind === 'slice' || kind === 'drop' ? 'slice' : 'flick') : kind === 'slice' || (kind === 'drop' && info.id !== 'alcaraz') ? 'slice' : 'swing'
     f.at = this.time
     f.side = sign(b.x - f.x) || f.side
     const fore = f.side === (info.lefty ? 1 : -1) && ['swing'].includes(f.act)
@@ -1289,7 +1306,7 @@ class Match {
   }
 }
 
-M.sim={STEP,NET,FAR,SIDE,BOX,LAG,PERFECT,GREAT,GOOD,EARLY,LATE,launch,pace,along,at,calls,Match}}
+M.sim={STEP,NET,FAR,SIDE,BOX,PERFECT,GREAT,GOOD,EARLY,LATE,launch,pace,along,at,calls,Match}}
 {// The tour, and seventeen filters reached by ?v=. Each one changes the picture and one rule.
 // look: colours and stage. rule: numbers the match reads. post: what the
 // finished low-resolution frame goes through before you see it.
@@ -1351,7 +1368,7 @@ function finish(ed, screen, time) {
 }
 
 M.editions={editions,tour,pickEdition,finish}}
-{// Every sound is made here, from the way strings, a frame and a crowd really ring. Nothing to download.
+{// Every sound is made here, from the way strings and a frame really ring. Nothing to download.
 let ctx, out, hiss, clock = -1, seenAt = 0
 // An iPhone has its own idea of what a web page may play. Unless it is told this is playback, the ring switch silences the whole game.
 const claim = () => { try { const a = navigator.audioSession; if (a && a.type !== 'playback') a.type = 'playback' } catch {} }
@@ -1418,69 +1435,6 @@ function noise(len, vol, freq, q = 0.8, wait = 0, swell = 0) {
   s.connect(f).connect(g).connect(out)
   s.start(t, Math.random() * 0.4)
   s.stop(t + len + 0.01)
-}
-// Two dozen people talking at once, none of them making sense. Made once, then looped.
-let babble, room, asked = 0
-function voices() {
-  const R = 12000, n = R * 5, b = ctx.createBuffer(1, n, R), d = b.getChannelData(0)
-  for (let v = 0; v < 24; v++) {
-    const f = 95 + Math.random() * 150, rate = 3 + Math.random() * 2.5, at = Math.random() * 9, form = 380 + Math.random() * 500
-    let y = 0
-    for (let i = 0; i < n; i++) {
-      const t = i / R, say = Math.max(0, Math.sin(6.283 * Math.round(rate * 5) / 5 * t + at)) ** 2 * (Math.sin(6.283 * 0.4 * t + at * 3) > -0.3 ? 1 : 0)
-      y += (Math.random() * 2 - 1 - y) * 0.3
-      if (say > 0.01) d[i] += say * y * 0.03 + say * Math.sin(6.283 * Math.round(form * 5) / 5 * t) * (0.4 + 0.6 * Math.sin(6.283 * Math.round(f * 5) / 5 * t)) * 0.05
-    }
-  }
-  return b
-}
-// Real hands: hundreds of tiny cracks, thick at first and then in ones and twos.
-let hands
-function clap(big) {
-  if (!hands) {
-    const R = 22050, n = R * 3
-    hands = ctx.createBuffer(1, n, R)
-    const d = hands.getChannelData(0)
-    for (let k = 0; k < 520; k++) {
-      const at = Math.floor(Math.random() ** 1.5 * (n - 900)), loud = 0.25 + Math.random() * 0.75, dull = 0.25 + Math.random() * 0.5
-      let y = 0
-      for (let i = 0; i < 500; i++) { y += ((Math.random() * 2 - 1) - y) * dull; d[at + i] += y * loud * Math.exp(-i / 90) }
-    }
-  }
-  const s = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime, len = 0.7 + big * 2.2
-  s.buffer = hands
-  s.playbackRate.value = 0.94 + Math.random() * 0.12
-  g.gain.setValueAtTime(0.001, t)
-  g.gain.linearRampToValueAtTime(0.1 + big * 0.42, t + 0.12)
-  g.gain.linearRampToValueAtTime(0.0001, t + len)
-  s.connect(g).connect(out)
-  s.start(t); s.stop(t + len)
-}
-// A few thousand people, breath and no notes. Falling for a pity, rising for a surprise.
-function ooh(big, up = false) {
-  if (hushed) return
-  const t = ctx.currentTime, len = 0.7 + big * 0.7
-  for (const [f, q, v] of [[430, 2.4, 1], [900, 3, 0.45], [2300, 1.2, 0.12]]) {
-    const s = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = ctx.createGain()
-    s.buffer = hiss; s.loop = true; b.type = 'bandpass'; b.Q.value = q
-    b.frequency.setValueAtTime(up ? f * 0.75 : f * 1.15, t); b.frequency.linearRampToValueAtTime(up ? f * 1.35 : f * 0.62, t + len)
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime((0.16 + big * 0.3) * v, t + len * 0.25); g.gain.linearRampToValueAtTime(0.0001, t + len)
-    s.connect(b).connect(g).connect(out); s.start(t, Math.random() * 0.4); s.stop(t + len)
-  }
-}
-// How loud the stands are, 0 to 1. Called every frame, so it only acts on a change.
-function stands(v) {
-  if (!ctx || ctx.state !== 'running') return
-  if (!audio.on) v = 0
-  if (Math.abs(v - asked) < 0.02 && (v || !asked)) return
-  asked = v
-  if (!room) {
-    const s = ctx.createBufferSource()
-    room = ctx.createGain(); room.gain.value = 0
-    s.buffer = babble ||= voices(); s.loop = true
-    s.connect(room).connect(out); s.start()
-  }
-  room.gain.setTargetAtTime(v * 1.2, ctx.currentTime, 0.18)
 }
 const tune = (notes, step, vol = 0.09, type = 'square') => notes.forEach((n, i) => n && tone(440 * 2 ** (n / 12), 440 * 2 ** (n / 12), step * 1.7, vol, type, i * step))
 const walkOn = {
@@ -1566,15 +1520,15 @@ const sounds = {
   },
   tween: () => tune([10, 15, 19, 22], 0.055, 0.12),
   text: () => { tone(988, 988, 0.05, 0.1, 'triangle'); tone(1318, 1318, 0.09, 0.1, 'triangle', 0.07) },
-  fire: () => { tune([-2, 3, 7, 10, 15, 19], 0.045, 0.13); noise(0.7, 0.35, 800, 0.5, 0, 0.12) },
+  fire: () => tune([3, 7, 10, 15], 0.05, 0.08, 'triangle'),
   counter: () => tune([3, 7, 10, 15], 0.05, 0.12),
   // big: 0 for a quick point, 1 for one they will talk about on the train.
-  win: (big = 0.3) => { tune([3, 7, 10], 0.08); clap(big); if (big > 0.6) noise(1.5, 0.3 * big, 1100, 0.5, 0, 0.2) },
-  lose: (big = 0) => { tune([3, 0, -4], 0.12, 0.08); ooh(big); if (big > 0.5) clap(big * 0.5) },
+  // After a point: two soft notes up, or one down. No crowd and no hiss. On a phone speaker both come out as static.
+  win: () => { tone(523, 523, 0.13, 0.09, 'sine'); tone(784, 784, 0.24, 0.09, 'sine', 0.085) },
+  lose: () => tone(294, 247, 0.26, 0.11, 'sine'),
   heart: () => { for (const [w, v] of [[0, 0.42], [0.17, 0.3]]) { tone(240, 88, 0.12, v, 'triangle', w); noise(0.05, v * 0.4, 420, 0.8, w) } },
-  gasp: () => ooh(0.8, true),
-  game: () => { tune([3, 3, 3, 7, 0, 5, 7, 0, 10, 0, 15], 0.09, 0.12); noise(2.4, 0.26, 1100, 0.5, 0, 0.3); clap(1) },
-  out: () => tune([3, 2, 1, 0, -3, 0, -9], 0.14, 0.1, 'triangle'),
+  game: () => tune([3, 7, 10, 0, 15], 0.11, 0.1, 'sine'),
+  out: () => tune([3, 0, -4, 0, -9], 0.15, 0.1, 'sine'),
   // Two seconds of walk-on music each. A zero is a rest.
   versus: (id) => { const [step, lead, bass, voice] = walkOn[id]; tune(lead, step, voice ? 0.2 : 0.1, voice); tune(bass, step, 0.22, 'triangle') },
   slide: () => noise(0.25, 0.25, 700, 0.6, 0, 0.12),
@@ -1588,7 +1542,7 @@ function play(name, arg) {
   sounds[name]?.(arg)
 }
 
-M.audio={audio,wake,stands,play}}
+M.audio={audio,wake,play}}
 {// The commentary booth. One audio file, one table of where each line sits in it.
 // The words live in art/voice/script.json and art/voice/make.py records them.
 // If the file is missing, or this is a single-file copy, every call does nothing.
@@ -1694,7 +1648,10 @@ M.announcer={booth}}
 // name: [strength, vibrate pattern]. A weaker one never cuts a stronger one short.
 const buzz = {
   touch: [1, 6], bounce: [0, 5], toss: [1, 8], tell: [2, [10, 30, 10]], slide: [1, [6, 14, 6, 14, 6]],
-  his: [2, 12], soft: [2, 14], good: [3, 22], perfect: [4, [34, 24, 14]],
+  // His ball, by what it is. Light, so your own hit is the one you feel. flatBounce and the rest are the count-in on your side.
+  flat: [2, 9], heavy: [2, 27], slice: [2, [6, 18, 5]], reset: [2, 14], attack: [3, [7, 16, 10]], rushed: [4, [10, 12, 18]],
+  flatBounce: [0, 6], heavyBounce: [0, 13], sliceBounce: [0, 4], rushedBounce: [0, 10], attackBounce: [0, 8], resetBounce: [0, 5],
+  his: [2, 12], soft: [3, [12, 22, 8, 26, 11]], good: [3, 14], perfect: [5, [27, 9, 21]],
   // The very middle: a crack, a gap, and one long push. The shot he is known for: the ground going.
   dead: [5, [44, 18, 26, 14, 60]], signature: [7, [90, 16, 60, 16, 140]], bomb: [3, [40, 12, 30]], loaded: [3, [12, 40, 20, 34, 30, 28, 40]],
   // Fonseca: it builds, then goes. Michelsen: one huge crack. Tien: a crack that spins away. Zheng: his pace, then yours.
@@ -1714,7 +1671,9 @@ const buzz = {
   won: [6, [24, 50, 48]], lost: [5, 80], took: [8, [40, 60, 40, 60, 40, 60, 160]], out: [8, [120, 80, 200]],
 }
 function nameOf(name, d = {}) {
-  if (name === 'hit') return d.who === 'foe' ? (d.bomb ? 'bomb' : 'his') : d.trick || (d.signature && ({ omega: 'omega', bomb: 'big', hook: 'hook', return: 'huge' }[d.signature] || 'signature')) || ((d.shank || d.fault) && 'shank') || (d.dead && d.q === 'perfect' && 'dead') || d.q || 'good'
+  const kind = d.rhythm || rhythm(name, d)
+  if (name === 'bounce' && kind) return kind + 'Bounce'
+  if (name === 'hit') return d.who === 'foe' ? (d.crush ? 'crush' : d.bomb ? 'bomb' : kind || 'his') : d.trick || (d.signature && ({ omega: 'omega', bomb: 'big', hook: 'hook', return: 'huge' }[d.signature] || 'signature')) || ((d.shank || d.fault) && 'shank') || (d.dead && d.q === 'perfect' && 'dead') || d.q || 'good'
   if (name === 'point') return d.won ? 'won' : 'lost'
   if (name === 'over') return d.won ? 'took' : 'out'
   if (name === 'menu') return 'touch'
@@ -1839,32 +1798,27 @@ async function awake() {
 }
 if (win.document) document.addEventListener('visibilitychange', awake)
 
-const mine = (trick) => ({ who: 'me', q: 'perfect', kind: 'drive', trick })
-const chains = {
-  signature: [[0, 'hit', mine('smash')], [0.09, 'hit', mine('smash')], [0.2, 'fire'], [0.42, 'hit', mine('smash')]],
-  omega: [[0, 'combo', { n: 3 }], [0.05, 'hit', mine('smash')], [0.12, 'fire'], [0.24, 'hit', mine('smash')]],
-  big: [[0, 'hit', mine('smash')], [0.03, 'hit', mine('smash')], [0.07, 'fire']],
-  hook: [[0, 'hit', mine('smash')], [0.08, 'hit', mine('tween')], [0.16, 'combo', { n: 2 }], [0.23, 'combo', { n: 1 }]],
-  huge: [[0, 'heart'], [0.07, 'hit', mine('smash')], [0.15, 'fire']],
-  dead: [[0, 'hit', mine('smash')], [0.075, 'hit', mine('tween')]],
-  bomb: [[0, 'hit', mine('smash')], [0.11, 'heart']],
-  loaded: [[0, 'combo', { n: 1 }], [0.09, 'combo', { n: 2 }], [0.18, 'combo', { n: 3 }], [0.3, 'fire']],
-  sore: [[0, 'hit', mine('dive')], [0.08, 'heart'], [0.3, 'heart']],
-  shank: [[0, 'hit', mine('tween')], [0.15, 'hit', mine('dive')]],
-  edge: [[0, 'tell'], [0.16, 'combo', { n: 3 }]], hurt: [[0, 'combo', { n: 2 }]], saved: [[0, 'tell'], [0.2, 'fire']], read: [[0, 'heart'], [0.12, 'heart']], wrong: [[0, 'combo', { n: 1 }]],
+// What kind of ball it is, for the hand. His bounce is the count-in, so a flat one, a heavy one and a cut one each land differently. From Codex.
+function rhythm(name, d = {}) {
+  if (!(name === 'hit' ? d.who === 'foe' : name === 'bounce' && d.by === 'foe') || d.fault || d.kind === 'serve') return ''
+  if (d.crush || d.move === 'heavy') return 'heavy'
+  if (d.press >= 1.4) return 'rushed'
+  if (d.press) return 'attack'
+  if (d.kind === 'slice' || d.kind === 'drop') return 'slice'
+  if (d.kind === 'flat' || d.kind === 'blast') return 'flat'
+  return d.kind === 'moon' || d.move === 'float' ? 'reset' : ''
 }
+// One pulse at a time, and the strongest is always your own racket. These come with a hit that is already felt.
+const quiet = ['tell', 'slide', 'combo', 'fire', 'shank', 'sore', 'hurt', 'wrong', 'read', 'crush']
 const feel = {
   on: true,
   // Everything that happens in a match, and event('state', { mode, ... }) when the screen changes.
   event(name, data = {}) {
+    if (name !== 'state' && (!this.on || (quiet.includes(name) && !data.alone))) return
+    if (name === 'hit' || name === 'bounce') data = { ...data, rhythm: rhythm(name, data) }
     const app = native()
     if (app) {
-      const send = (n, d = {}) => { try { app.postMessage({ type: 'feel', name: n, data: d }) } catch {} }
-      if (name === 'state') { try { app.postMessage({ ...data, type: 'state' }) } catch {} return }
-      // The big moments are built out of the knocks the app has, one after the other: [seconds, which one].
-      const run = this.on && chains[nameOf(name, data)]
-      if (!run) return send(name, data)
-      for (const [at, n, d] of run) at ? setTimeout(send, at * 1000, n, d) : send(n, d)
+      try { app.postMessage(name === 'state' ? { ...data, type: 'state' } : { type: 'feel', name, data }) } catch {}
       return
     }
     if (name === 'state') {
@@ -1926,7 +1880,7 @@ const feel = {
   },
 }
 
-M.feel={buzz,nameOf,swings,feel}}
+M.feel={buzz,nameOf,swings,rhythm,feel}}
 {// Press Start 2P, OFL. Made by tools/type.mjs: eight rows of eight bits a letter, from space.
 const bits = '000000000000000038383830300030006c6c6c00000000006cfe6c6c6cfe6c00107cd07c16fc100062a4c810264a8c0070d8d870dacc7e0030303000000000000c18303030180c006030181818306000006c38fe386c00000018187e1818000000000000003030600000007e0000000000000000003030000204081020408000384cc6c6c66438001838181818187e007cc60e3c78e0fe007e0c183c06c67c001c3c6cccfe0c0c00fcc0fc0606c67c003c60c0fcc6c67c00fec60c183030300078c4e4789e867c007cc6c67e060c7800003030003030000000303000303060000c18306030180c000000fe00fe0000006030180c183060007cfec60c380038007c82baaabe807c00386cc6c6fec6c600fcc6c6fcc6c6fc003c66c0c0c0663c00f8ccc6c6c6ccf800fec0c0fcc0c0fe00fec0c0fcc0c0c0003e60c0cec6663e00c6c6c6fec6c6c6007e18181818187e000606060606c67c00c6ccd8f0f8dcce006060606060607e00c6eefed6d6c6c600c6e6f6decec6c6007cc6c6c6c6c67c00fcc6c6c6fcc0c0007cc6c6c6decc7a00fcc6c6cef8dcce007cc6c07c06c67c007e18181818181800c6c6c6c6c6c67c00c6c6c6ee7c381000d6d6d6d6feee4400c6c66c386cc6c6006666663c18181800fe0e1c3870e0fe003c30303030303c0080402010080402007818181818187800386c00000000000000000000000000fe100800000000000000007c067ec67e00c0c0fcc6c6c67c0000007ec0c0c07e0006067ec6c6c67e0000007cc6fec07c000e187e181818180000007ec6c67e067cc0c0fcc6c6c6c6001800381818187e000c001c0c0c0c0c78c0c0c6ccf8ccc6003818181818187e000000fcb6b6b6b6000000fcc6c6c6c60000007cc6c6c67c000000fcc6c6fcc0c000007ec6c67e060600006e706060600000007cc07c06fc0018187e18181818000000c6c6c6c67e0000006666663c18000000d6d6d6d66c000000c66c386cc6000000c6c6c67e067c0000fe1c3870fe000c18183018180c0018181818181818006030301830306000000070ba1c000000'
 
@@ -2667,75 +2621,76 @@ function springTo({ stiffness = 100, damping = 10, mass = 1 } = {}) {
 }
 
 M.motion={cubicBezier,springTo}}
-{const { cubicBezier }=M.motion;
-// When and where to swing. One open target, so you still see the ball, exactly where the ball will be met, always the same size, and one ring that closes on it.
-// The target lights up gold the instant the ring touches it and stays gold for exactly the time a press counts as clean, no more and no less.
-// The ring opens as his ball crosses the net and gets there with the ball, so it takes as long as the ball does. How wide it opens is how hard he hit it, and how it closes is how that ball moves.
-// After you swing it stops where you stopped it: a gap left is early, the ring inside the target is late.
-const TARGET = 8
-// Gold is good. This is not. The ring left outside is early, the ring gone through the middle is late.
+{// When and where to swing. One round band that never moves and never changes size, exactly where the ball will be met, and one thin line that closes on it.
+// The circle is Codex's, chosen by Jerry on December 30: the band waits, the line crosses it, and while the line is in the band the band is gold. Gold is exactly the time a press counts as clean.
+// How the line loads depends on the ball that is coming: a flat one is quick and even, a heavy one hangs and then jumps, a high one falls out of the sky.
+// His attack loads in half the time. That is what red means. And no two men's big shots close alike.
+const TARGET = 11, BAND = 2.25
+// Gold is good. This is not. The line left outside is early, the line gone through the middle is late.
 const BAD = '#ff3348'
-const BAND = 1.7, LINE = 1.4
-// open: how far out it starts. ease: his progress from the net to you. The end of each curve is never flat, so the moment it lands is always sharp.
-const way = (open, ...ease) => ({ open, ease: cubicBezier(...ease), rush: (1 - ease[3]) / (1 - ease[2]) })
+const sq = (v) => v * v, un = (v) => 1 - (1 - v) ** 2
+// outer: how far out it starts. T: seconds from there to the band. bias: how much of the speed it saves for the end.
 const ways = {
-  red: way(44, 0.35, 0.3, 0.7, 0.66), // his attack
-  power: way(38, 0.3, 0.3, 0.7, 0.7), // flat and even
-  serve: way(36, 0.3, 0.38, 0.65, 0.7), // slows off the court
-  rally: way(32, 0.35, 0.3, 0.7, 0.66),
-  heavy: way(36, 0.5, 0.25, 0.78, 0.58), // hangs, then jumps at you
-  low: way(26, 0.25, 0.4, 0.6, 0.68), // skids and holds up
-  drop: way(22, 0.2, 0.4, 0.6, 0.7),
-  high: way(42, 0.5, 0.15, 0.8, 0.5), // falls out of the sky
+  rally: [36, 0.56, 0.18], flat: [28, 0.37, 0], fast: [34, 0.44, 0.08],
+  spin: [40, 0.65, 0.62], drop: [25, 0.48, 0.72], high: [40, 0.79, 0.42],
+  slice: [31, 0.51, 0.12], serve: [34, 0.46, 0], power: [37, 0.43, 0.4], volley: [26, 0.34, 0.05],
 }
-// The big ones belong to the man who hits them. The same shot from the same man always closes the same way, and no two men are alike.
+// The same three numbers, for the big one each man is known for. Below nothing, bias gives most of it away at the start.
 const own = {
-  alcaraz: { ...way(80, 0.58, 0.07, 0.82, 0.5), wide: 3, whole: true }, // enormous. It opens as he hits it, hangs there, then comes down on you all at once
-  kyrgios: { ...way(62, 0.33, 0.33, 0.67, 0.67), wide: 2.4 }, // big, and one speed the whole way. No warning in it at all
-  nadal: { ...way(46, 0.2, 0.55, 0.76, 0.52), wide: 2.2 }, // comes in, hangs as it climbs, and jumps
-  sinner: { ...way(50, 0.12, 0.3, 0.7, 0.68), wide: 1.9 }, // half gone before you have seen it
-  federer: { ...way(36, 0.4, 0.2, 0.7, 0.64), wide: 1.6 }, // smooth all the way
-  djokovic: { ...way(40, 0.3, 0.3, 0.72, 0.72), wide: 1.9 }, // flat, deep, a machine
-  tomic: { ...way(28, 0.55, 0.12, 0.78, 0.55), wide: 1.8 }, // nothing, nothing, then there
-  mannarino: { ...way(17, 0.1, 0.42, 0.5, 0.8), wide: 1.4 }, // tiny, quick to arrive, and then it will not finish
+  alcaraz: [56, 0.34, 0.8], // enormous. It hangs out there, then comes down on you all at once
+  kyrgios: [46, 0.24, 0], // big, and one speed the whole way. No warning in it at all
+  nadal: [40, 0.31, 0.62], // hangs as it climbs, and jumps
+  sinner: [46, 0.21, -0.4], // half gone before you have seen it
+  federer: [35, 0.3, 0.18], // smooth all the way
+  djokovic: [38, 0.26, 0.05], // flat, deep, a machine
+  tomic: [44, 0.36, 0], // nothing, nothing, then there
+  mannarino: [27, 0.23, -0.55], // small, quick to arrive, and then it will not finish
 }
-const kindOf = (b) => b.press || b.bomb ? 'red' : b.kind === 'serve' ? 'serve' : b.kind === 'moon' || b.kind === 'sitter' || b.kind === 'lob' || b.move === 'float' ? 'high' : b.kind === 'drop' ? 'drop' : b.kind === 'slice' || b.kind === 'flat' ? 'low' : b.move === 'heavy' ? 'heavy' : b.kind === 'blast' ? 'power' : 'rally'
-// m: the match. Everything the ring needs that does not change while this ball is coming.
+// Lord Tomic's ring does not close like anybody's. How much of the way is left when this much of the time is left: it stops dead, it dives and then crawls, or it is not coming at all until it is.
+const odd = {
+  stall: [[0, 0], [0.16, 0.5], [0.62, 0.56], [1, 1]],
+  crawl: [[0, 0], [0.62, 0.22], [0.8, 0.86], [1, 1]],
+  stutter: [[0, 0], [0.14, 0.3], [0.36, 0.34], [0.5, 0.68], [0.74, 0.72], [1, 1]],
+  none: [[0, 0], [0.42, 0.9], [1, 1]],
+}
+const kindOf = (b, m) => b.kind === 'serve' ? 'serve' : b.kind === 'drop' ? 'drop' : b.kind === 'moon' || b.kind === 'sitter' || b.kind === 'lob' || b.move === 'float' ? 'high' : b.move === 'heavy' || b.crush ? 'spin' : b.kind === 'slice' ? 'slice' : b.kind === 'flat' ? 'flat' : b.volley ? 'volley' : b.press || b.bomb || b.kind === 'blast' ? 'fast' : m.primed ? 'power' : 'rally'
+// m: the match. Everything the line needs that does not change while this ball is coming.
 function approach(m) {
-  if (m.phase === 'toss') return { ...ways.high, open: 30, T: 0.55, kind: 'toss' }
-  const b = m.ball, kind = kindOf(b), his = (b.kind !== 'serve' && (kind === 'red' || kind === 'power' || kind === 'heavy')) || (m.foeInfo.id === 'mannarino' && ['rally', 'low', 'power'].includes(kind)) || (b.bomb && m.foeInfo.id === 'kyrgios') ? own[m.foeInfo.id] : null, whole = his?.whole && b.fore, net = b.from.z > 40 ? b.T * (b.from.z - 39) / (b.from.z - b.to.z) : 0
-  const T = Math.max(0.2, Math.min(1.3, m.eta + b.t - (whole ? 0 : net)))
-  if (his && (!his.whole || b.fore)) return { ...his, kind, T, id: m.foeInfo.id, open: Math.min(his.open, T * (his.whole ? 125 : 105)) }
-  return { ...ways[kind], kind, T, open: Math.min(ways[kind].open, T * 92) } // up at the net there is less time, so it starts closer, not faster
+  const toss = m.phase === 'toss', b = m.ball, kind = toss ? 'serve' : kindOf(b, m), hot = !toss && !!(b.press || b.bomb), his = hot && b.kind !== 'serve' ? own[m.foeInfo.id] : null, [outer, T, bias] = his || ways[kind]
+  const warp = !toss && b.kind !== 'serve' && m.foeInfo?.odd && b.move !== 'flurry' ? odd[hot ? 'none' : b.move === 'handle' ? 'crawl' : b.move === 'banana' || b.move === 'tween' ? 'stutter' : 'stall'] : null
+  return { kind, outer: hot && !his ? outer + 8 : warp ? 42 : outer, bias, hot, warp, T: hot && !his ? T * 0.5 : warp && !hot ? 0.8 : T }
 }
-// The inner edge of the ring: on the edge of the target when the clean window opens, and straight on in from there.
 // It never opens wider than there is screen for, so you always see the whole of it.
-const within = (k, room) => { k.open = Math.max(8, Math.min(k.open, room - TARGET - (k.wide || BAND) - 1.5)); return k }
-const ringAt = ({ e, W, T, open, ease, rush }) => { const s = (e - W) / Math.max(0.05, T - W); return TARGET + open * (s > 0 ? 1 - ease(1 - Math.min(1, s)) : s * rush) }
+const within = (k, room) => { k.outer = Math.max(TARGET + BAND + 6, Math.min(k.outer, room - 2)); return k }
+// The middle of the line. It touches the band on the first clean instant and leaves it on the last, at a steady speed in between, so it never slows down where it matters.
+function ringAt({ e, W, T, outer, bias, warp }) {
+  const range = outer - TARGET - BAND
+  if (warp && e > W) { const v = Math.min(1, (e - W) / T); let i = 1; while (i < warp.length - 1 && warp[i][0] < v) i++; const [a, p] = warp[i - 1], [b, q] = warp[i]; return TARGET + BAND + range * (p + ((q - p) * (v - a)) / (b - a)) }
+  if (e > W) { const v = Math.min(1, (e - W) / T), slope = Math.min(2, (BAND * T) / (W * range)), base = slope < 1 ? v * slope + (1 - slope) * sq(v) : v * (2 - slope) + (slope - 1) * un(v); return TARGET + BAND + range * (base - bias * sq(base) * (1 - base)) }
+  if (e >= -W) return TARGET + (BAND * e) / W
+  const tail = TARGET - BAND - 1; return TARGET - BAND - tail * (1 - (1 - Math.min(1, ((-e - W) * BAND) / (3 * W * tail))) ** 3)
+}
 // k: x, y, e: seconds to contact, W: half the clean window, q: the grade once you have swung, hot: his attack, big: your own big shot, and the approach.
 function drawTarget(g, k, alpha = 1) {
-  if (!k.q && k.e > k.T) return
-  const low = ringAt(k), B = BAND + ((k.wide || BAND) - BAND) * Math.min(1, Math.max(0, low - TARGET) / 24), clean = k.q ? k.q === 'perfect' : Math.abs(k.e) <= k.W, dark = '#071236', seen = alpha * (k.q ? 1 : Math.min(1, (k.T - k.e) / 0.07))
-  const disc = (r, c) => { g.fillStyle = c; g.beginPath(); g.arc(k.x, k.y, Math.max(0, r), 0, 6.2832); g.fill() }
-  const band = (a, b, c) => { if (b <= 0) return; g.fillStyle = c; g.beginPath(); g.arc(k.x, k.y, b, 0, 6.2832); if (a > 0) g.arc(k.x, k.y, a, 6.2832, 0, true); g.fill() }
-  const side = BAD, off = k.q ? k.wrong ?? (k.q === 'soft' ? 3 : k.q === 'good' ? 1 : 0) : 0
-  // One line, one colour, and a breath of shade so white still reads on white paint. No outline.
-  const line = (a, b, c) => { band(a - 0.7, b + 0.7, '#07123640'); band(a, b, c) }
-  const closing = () => line(low, low + B, off > 1 ? side : k.q && !clean ? '#ffffff' : k.hot ? '#ff3b2f' : k.big ? '#ffc83d' : '#ffffff')
-  g.save(); g.globalAlpha *= seen
-  // Waiting, two thin round lines with the court and the ball showing through. The instant they meet they are one gold circle.
-  if (clean) { const a = g.globalAlpha; g.globalAlpha = a * 0.16; disc(TARGET, '#ffc400'); g.globalAlpha = a; line(TARGET - LINE, TARGET + 1.2, '#ffd21f') }
-  else if (off > 1) {
-    // Mistimed. The gap you left is filled in, so how wrong and which way is one look. Then the target breaks and drops.
-    const a = g.globalAlpha, u = off > 2 ? Math.min(1, (k.age || 0) / 0.5) : 0, w = off > 2 ? 0 : Math.sin((k.age || 0) * 60) * 2.2 * Math.max(0, 1 - (k.age || 0) / 0.22)
-    g.globalAlpha = a * 0.45 * (1 - u); if (low > TARGET) band(TARGET, low, side); else band(Math.max(0, low), TARGET, side); g.globalAlpha = a * (1 - u * 0.6); closing(); g.globalAlpha = a
-    g.translate(k.x + w, k.y + 34 * u * u); g.rotate((k.e > 0 ? -1 : 1) * 0.8 * u); g.lineCap = 'butt'
-    for (const h of [0, 1]) for (const [c, l] of [['#07123640', 3.4], [side, 2]]) { g.strokeStyle = c; g.lineWidth = l; g.beginPath(); g.arc((h ? -1 : 1) * 5 * u, 0, TARGET - 0.5, -1.57 + h * 3.14 + u * 0.35, 1.57 + h * 3.14 - u * 0.35); g.stroke() }
-  } else { const a = g.globalAlpha; g.globalAlpha = a * 0.12; disc(TARGET, dark); g.globalAlpha = a; line(TARGET - LINE, TARGET, '#ffffff'); closing() }
+  const seen = k.q || k.e < k.T + k.W ? 1 : 1 - Math.min(1, (k.e - k.T - k.W) / 0.15) ** 3
+  if (seen <= 0) return
+  const r = ringAt(k), clean = k.q ? k.q === 'perfect' : Math.abs(k.e) <= k.W, off = k.q ? k.wrong ?? (k.q === 'soft' ? 3 : k.q === 'good' ? 1 : 0) : 0, bad = off > 1
+  const line = (R, w, c, x = k.x, y = k.y) => { if (R <= 0) return; g.beginPath(); g.arc(x, y, R, 0, 6.2832); g.lineWidth = w; g.strokeStyle = c; g.stroke() }
+  g.save(); const a = (g.globalAlpha *= alpha * seen), age = k.age || 0
+  // Mistimed: the gap you left fills in red, so how wrong and which way is one look, and the band shakes. A bad one breaks and drops.
+  const u = off > 2 ? Math.min(1, age / 0.5) : 0, w = bad ? Math.sin(age * 60) * 2.2 * Math.max(0, 1 - age / 0.22) : 0
+  if (bad) { const lo = Math.min(r, TARGET), hi = Math.max(r, TARGET); g.globalAlpha = a * 0.42 * (1 - u); if (hi - lo > 0.5) line((lo + hi) / 2, hi - lo, BAD); g.globalAlpha = a }
+  if (u > 0) {
+    g.save(); g.translate(k.x + w, k.y + 34 * u * u); g.rotate((k.e > 0 ? -1 : 1) * 0.8 * u); g.globalAlpha = a * (1 - u * 0.5)
+    for (const h of [0, 1]) { g.strokeStyle = BAD; g.lineWidth = BAND * 1.6; g.beginPath(); g.arc((h ? -1 : 1) * 5 * u, 0, TARGET, -1.57 + h * 3.14 + u * 0.35, 1.57 + h * 3.14 - u * 0.35); g.stroke() }
+    g.restore()
+  } else { g.globalAlpha = a * (clean || bad ? 1 : 0.78); line(TARGET, BAND * 2, clean ? '#ffcf16' : bad ? BAD : '#8fd6ff', k.x + w) }
+  g.globalAlpha = a * (1 - u * 0.6)
+  line(r, 3, '#081538cc'); line(r, 1.8, clean ? '#ffe355' : bad ? '#ffd0d4' : k.hot ? '#ff734b' : '#ffffff')
   g.restore()
 }
 
-M.mark={TARGET,BAD,approach,within,ringAt,drawTarget}}
+M.mark={TARGET,BAND,BAD,approach,within,ringAt,drawTarget}}
 {// Every player, drawn joint by joint on the game's own pixel grid.
 // A pose is a handful of numbers, so nothing is a frozen frame: the racket goes
 // back as the ball comes, meets it, and wraps round.
@@ -3348,6 +3303,15 @@ const launch = smooth([[0, { ...film.fh.hit, two: 0 }], ...[[0.05, 2.4, -5.6, 6.
 launch.free = true
 // Mannarino's forehand: a short push out toward the net, and the racket stops in front of him.
 const push = smooth([[0, film.fh.hit], [0.02, film.fh.hit], ...[[0.07, 10.6, 0.2, -30, -6, 2], [0.12, 8.6, -2, -58, -6.4, 3], [0.18, 5.8, -2.4, -84, -5.6, 4], [0.3, 4.8, 0.4, -72, -4.6, 5]].map(([t, rx, ry, ra, ox, oy]) => [t, { ...film.fh.hit, hy: 3.4, ln: 1.6, tw: -0.1, rx, ry, ra, ox, oy, mood: 0 }])])
+const slouch = { two: 0, hy: 0.4, ln: -1.2, hx: 1.2, fl: -3.6, fr: 5.4, ox: -5.4, oy: 7.6 }
+const idle = {
+  yawn: play([[0, { ...slouch, rx: 6, ry: 7.8, ra: 58, rl: 0.95 }], [0.14, { ox: -2, oy: -5.6, nod: -8, hy: -0.4, mood: 1 }], [0.3, { ox: -0.6, oy: -6.6, nod: -12, hy: -0.8 }], [0.4, { ox: -1.6, oy: -5.4, nod: -8 }]]),
+  flick: play([[0, { ...slouch, ln: -2, rx: 9.4, ry: 4.4, ra: 8, rl: 1, nod: -6 }], [0.02, {}], [0.05, { rx: 8.4, ry: -1.6, ra: -62 }], [0.085, { rx: 5, ry: -6.4, ra: -128 }], [0.13, { rx: 1.4, ry: -8.6, ra: -204, rl: 0.8, nod: -14, ln: -2.6 }], [0.3, { ra: -214, nod: -16 }], [0.5, calm]]),
+  turned: play([[0, { ...slouch, two: 1, gp: 21, rx: 6.4, ry: 5.6, ra: 120, rl: 1, rf: 0.5 }], [0.14, { ra: 182, rx: 7, nod: 6, ln: 0.4 }], [0.4, { rx: 6, ry: 4.8, hx: -0.4 }]]),
+  handle: play([[0, { ...slouch, two: 1, gp: 21, hy: 1.4, ln: 1.6, rx: 12.6, ry: 3.8, ra: 182, rl: 1, rf: 0.5, nod: 8, fl: -4.6, fr: 7 }], [0.02, {}], [0.07, { rx: 14.4, ln: 3, hx: 2.2 }], [0.16, { rx: 11, ry: 4.6, ln: 1 }], [0.36, { rx: 9, ry: 5.4, ra: 160, nod: 2 }], [0.58, calm]]),
+  // All the way round on one heel, arms out.
+  banana: play([[0, { ...slouch, hy: 2.6, tw: 0.2, rx: 10.6, ry: 4.6, ra: 2, rl: 1, ox: -9, oy: 0, fl: -6, fr: 6, mood: 1 }], [0.02, {}], [0.08, { tw: 0.6, rx: 8.4, ry: 0.4, ra: -30, ox: -10, oy: -1, lr: 2.6, fr: 3 }], [0.16, { tw: 0.95, rx: 4.6, ry: 0, ra: -22, ox: -5, lr: 4.6, fr: 1.4, hop: 1.2 }], [0.175, { tw: -0.95, rx: -4.4, ra: -158 }], [0.27, { tw: -0.5, rx: -8.6, ra: -172, ox: 7, lr: 3, fr: 3.4, hop: 0 }], [0.36, { tw: 0, rx: 6, ry: 6, ra: 30, ox: -6, oy: 6, lr: 0, fr: 5, mood: 0 }], [0.6, calm]]),
+}
 // He missed. That is worth a fist, not a jump.
 const fist = play([[0, {}], [0.16, { two: 0, fist: 1, hy: 2.4, rx: 6.6, ry: 7.4, ra: 58, rl: 1, ox: -8.4, oy: 5.6, nod: 3, mood: 2, fl: -5.4, fr: 5.4 }], [0.28, { hy: 1, ox: -7.8, oy: -4.6, nod: -5 }], [0.4, { hy: 2.4, ox: -8.4, oy: 1.6, nod: 3 }], [0.5, { hy: 1.2, ox: -7.8, oy: -4.2, nod: -4 }], [0.64, { hy: 1.6, oy: -2.6, nod: 0 }], [0.9, { hy: 1, ox: -5.8, oy: 7.4 }]])
 const cheering = (who, t) => {
@@ -3422,6 +3386,12 @@ function poseAt(who, act, t, side = 1, time = 0) {
     case 'duck': return mixPose({ ...ready, two: 0, ox: -7, oy: 2 }, moves.tween.keys[0][1], glide(Math.min(1, t / 0.12)))
     // Under a high one: eyes up, a hand up to it, the racket already on its way back.
     case 'watchload': return mixPose(ready, { ...ready, two: 0, hy: 1.2 + breathe * 0.4, hx: 0.6, ln: 0.3, rx: 6.4, ry: 2.6, ra: -74, rl: 0.95, ox: -6, oy: -7.4, nod: -8, fl: -5.4, fr: 5.4 }, glide(Math.min(1, t / 0.28)))
+    // Lord Tomic. He yawns while it comes, then one flick of the wrist and he is already looking somewhere else. Slow or a hundred miles an hour, it is the same flick.
+    case 'yawnload': return mir(mixPose(ready, flow(idle.yawn, t), glide(Math.min(1, t / 0.12))), !fh)
+    case 'flick': return mir(back(ready, idle.flick, t, 0.34, 0.5), !fh)
+    case 'handleload': return mir(mixPose(ready, flow(idle.turned, t), glide(Math.min(1, t / 0.12))), !fh)
+    case 'handle': return mir(back(ready, idle.handle, t, 0.4, 0.58), !fh)
+    case 'banana': return mir(back2(ready, flow(idle.banana, t), t, 0.44, 0.6), !fh)
     case 'offer': return mixPose(ready, { ...ready, two: 1, gp: 21, hy: 0.6, hx: 0, ln: 0.6, rx: 11.6, ry: 4.6, ra: 182, rl: 1, rf: 0.5, nod: 9, fl: -4, fr: 4.8 }, glide(Math.min(1, t / 0.35)))
     case 'swing': if (fh && (who.bh === 'mannarino' || who.bh === 'tomic')) return { ...back(ready, push, t, 0.26, 0.44), mood: t < 0.05 ? 1 : 0 }
       if (fh && who.bh === 'alcaraz') { const p = { ...flow(shot.after, t) }, l = flow(launch, t); for (const c of kick) if (c !== 'hx') p[c] = l[c]; return back2(ready, p, t, 0.34, 0.46) } return back2(ready, manner(who, fh ? 'after' : 'bafter', flow(shot.after, t), t), t, 0.3, 0.46)
@@ -3948,7 +3918,7 @@ function acting(m, p, near) {
   if (m.phase === 'toss' && m.serving === !!near && !near && m.serveKind === 'under') return m.age > 0.73 ? ['cutdrop', m.age - 0.73] : ['cutload', m.age * 0.7]
   if (m.phase === 'toss' && m.serving === !!near) return ['pitch', (m.age / (near ? 0.72 : 0.8)) * 0.66]
   if (m.phase === 'ready' && m.serving === !!near) return ['bounce', m.age]
-  const lasts = { serve: 0.5, smash: 0.6, dive: 0.72, tween: 0.52, omega: 0.68, swing: 0.46, slice: 0.48, whiff: 0.7 }[p.act]
+  const lasts = { serve: 0.5, smash: 0.6, dive: 0.72, tween: 0.52, handle: 0.58, flick: 0.5, banana: 0.6, omega: 0.68, swing: 0.46, slice: 0.48, whiff: 0.7 }[p.act]
   // A long run ends in a slide.
   if (p.slid && (p.act === 'swing' || p.act === 'slice') && t < 0.58) return [p.act === 'swing' ? 'slide' : 'chop', t]
   if (p.act === 'swing' && t < lasts) { if (b?.by === (near ? 'me' : 'foe')) p.up = b.kind === 'lob' || b.kind === 'moon'; if (p.up) return ['lob', t] }
@@ -3970,6 +3940,7 @@ function acting(m, p, near) {
     return slice ? ['cutload', soon - e] : m.arm && e < 0.07 ? ['drop', 0.07 - e] : ['load', soon - e]
   }
   if (p.act !== 'load') return b.by === 'me' && b.kind === 'lob' && !b.fault && b.t > 0.25 ? ['watchload', b.t - 0.25] : ['ready', 0]
+  if (m.foeInfo.odd && m.show !== 'smash' && !cut.includes(m.show)) return m.show === 'handle' ? ['handleload', t] : ['yawnload', t]
   // Two of them hide the drop shot behind a full swing.
   const left = b.meet ? b.meet.t - b.t : 1
   if (m.show === 'smash') return left < 0.12 ? ['leap', 0.12 - left] : ['toss', Math.min(0.5, t * 1.3)]
@@ -3993,7 +3964,7 @@ const shotOf = { omega: 'OMEGA', return: 'HUGE RETURN', hook: 'LEFTY HOOK', bomb
 function meeting(m, p, near) {
   const b = m.ball, me = near ? 'me' : 'foe', since = m.time - p.at, served = near ? { x: m.me.x + 0.6, z: 0, h: 9 + LIFT } : { x: m.foe.x, z: 78, h: m.serveKind === 'under' ? 3 : 9 + LIFT }
   if (m.phase === 'toss' && m.serving === near) return { act: !near && m.serveKind === 'under' ? (m.foeInfo.legs ? 'tween' : 'slice') : 'serve', c: served, e: (near ? 0.72 : 0.8) - m.age }
-  if (['serve', 'swing', 'omega', 'slice', 'smash', 'dive', 'tween'].includes(p.act) && since < 0.5 && since >= 0) {
+  if (['serve', 'swing', 'omega', 'slice', 'smash', 'dive', 'tween', 'handle', 'flick', 'banana'].includes(p.act) && since < 0.5 && since >= 0) {
     if (b?.by === me) p.hit = { at: p.at, c: b.kind === 'serve' || (!near && p.act === 'smash') ? { ...b.from, h: b.from.h + LIFT } : b.from }
     return p.hit?.at === p.at ? { act: p.slid && p.act === 'swing' ? 'slide' : p.slid && p.act === 'slice' ? 'chop' : p.act, c: p.hit.c, e: -since } : null
   }
@@ -4005,7 +3976,7 @@ function meeting(m, p, near) {
   const x = p.x + Math.max(-14 * e, Math.min(14 * e, p.goal.x - p.x)), long = Math.abs(x - (p.began ?? x)) > 5
   // Too far away to hit standing up.
   if (Math.abs(c.x - x) > 5.4) return null
-  return { act: high ? 'smash' : near && b.over ? 'tween' : long && !(near && b.mega) ? (cut ? 'chop' : 'slide') : cut ? 'slice' : near && b.mega && m.arm?.kind !== 'lob' ? 'omega' : 'swing', c, e: Math.max(0, e) }
+  return { act: high ? 'smash' : near && b.over ? 'tween' : long && !(near && b.mega) ? (cut ? 'chop' : 'slide') : cut ? 'slice' : !near && m.foeInfo.odd ? (m.show === 'handle' || m.show === 'banana' ? m.show : 'flick') : near && b.mega && m.arm?.kind !== 'lob' ? 'omega' : 'swing', c, e: Math.max(0, e) }
 }
 
 // ---------- court ----------
@@ -4714,7 +4685,7 @@ const { editions, pickEdition, tour }=M.editions;
 const { booth }=M.announcer;
 const { feel }=M.feel;
 const { BAD }=M.mark;
-const { audio, wake, stands, play:sound }=M.audio;
+const { audio, wake, play:sound }=M.audio;
 
 const { skinned, sharpen, headshot }=M.skin;
 const { heroes, hero }=M.heroes;
@@ -4768,7 +4739,7 @@ const rival = () => foes[save.round] || lord
 // Once you are on your way, picking somebody else is a friendly: your place in the draw is kept for you.
 function turn(step) {
   if (!save.kept && (save.round || save.won || save.lost)) save.kept = { round: save.round, won: save.won, lost: save.lost, fell: save.fell }
-  const all = foes.length + (save.lord || save.round > 6 ? 1 : 0)
+  const all = foes.length + 1
   save.round = (save.round + step + all) % all; save.won = save.lost = save.fell = 0
   if (save.kept?.round === save.round) resume()
   keep()
@@ -4799,7 +4770,6 @@ function go(next, items = null) {
   at = now
   menu = items
   pick = 0
-  if (next !== 'play') stands(0)
   if (items) say(items.map((i) => i[0]).join(', '))
   bars.watch()
   tellApp()
@@ -4857,7 +4827,7 @@ function drilled(name, d) {
   if (now0.bad ? !bad : bad || !now0.did(d)) { if (now0.own) m.load = 3; return }
   if (++reps < now0.n) { sound('step', reps); return }
   passed = { at: now, d: now0 }
-  sound(now0.bad ? 'sore' : 'pass'); feel.event(now0.bad ? 'sore' : 'combo', { n: 3 }); s.crowd = 0.8
+  sound(now0.bad ? 'sore' : 'pass'); feel.event(now0.bad ? 'sore' : 'combo', { n: 3, alone: true }); s.crowd = 0.8
   if (now0.bad) s.sore = m.time
   if (step + 1 < chapters[chapter].drills.length) return drillNo(step + 1)
   const was = chapter; save.learned = { ...save.learned, [was]: 1 }; keep(); step = 99
@@ -4945,8 +4915,8 @@ function heard(name, d) {
       } else {
         const bad = d.q === 'soft' || d.fault || d.shank, side = BAD
         if (bad) { s.shake = d.shank || d.fault ? 7 : 3; fx.burst(p.x, p.y, 9, [side, '#8b93a8', '#5c6478'], 42); s.sore = m.time } else if (d.loose) { s.shake = 2; fx.burst(p.x, p.y, 4, [side, '#8b93a8'], 34) } else fx.burst(p.x, p.y, 6, ['#ffffff'], 45)
-        // On hard a bad one hurts, too: the edges go red and you feel it.
-        if ((bad || d.loose) && save.hard) { s.grip = 1; s.sore = m.time; sound('sore'); feel.event('sore') }
+        // A bad one hurts: the edges go red and you know the next one is coming twice as fast.
+        if (bad || d.loose) { s.grip = 1; s.sore = m.time; sound('sore') }
         // Every ball that was not clean shows why on the ring itself: outside is early, inside is late. A word only when it cost you.
         if (d.off !== undefined && (bad || d.loose)) { const w = d.off > 0 ? 'EARLY' : 'LATE', much = bad ? 2 : d.loose ? 1 : 0; fx.say(['', '', 'TOO '][much] + w, Math.max(34, Math.min(s.w - 34, p.x)), y + 6, '#ff7480', 0.8) }
       }
@@ -4961,12 +4931,12 @@ function heard(name, d) {
       const id = m.foeInfo.id
       if (m.ball.kind === 'serve') speed(mph(m.ball), '#fff')
       sound('his', { id, bomb: d.bomb || d.press >= 1.5, hard: d.bomb || d.hard || d.press, cut: ['slice', 'drop', 'rush'].includes(d.move) })
-      if (d.crush) { sound('crush', Math.max(0.3, m.eta || 0.7)); feel.event('crush'); const q = s.pt(m.foe.x, m.foe.z, 0), a = s.pt(m.ball.x, m.ball.z, m.ball.h); fx.burst(a.x, a.y, 16, ['#ff2d6e', '#ffb03c', '#fff6d0'], 95); fx.burst(q.x, q.y, 9, ['#ffffff', '#bcd8ff'], 50) }
+      if (d.crush) { sound('crush', Math.max(0.3, m.eta || 0.7)); const q = s.pt(m.foe.x, m.foe.z, 0), a = s.pt(m.ball.x, m.ball.z, m.ball.h); fx.burst(a.x, a.y, 16, ['#ff2d6e', '#ffb03c', '#fff6d0'], 95); fx.burst(q.x, q.y, 9, ['#ffffff', '#bcd8ff'], 50) }
       else if (d.press && !d.fault) sound('coming', Math.max(0.2, m.eta || 0.5))
       // On top of you: every ball lands harder than the last, and you hear your heart.
-      if (d.bomb) { s.shake = 7; s.punch = 0.035; feel.event('heart') } else if (d.press) { s.shake = Math.min(12, 4 + d.press * 2); s.punch = Math.min(0.05, 0.02 + d.press * 0.01); if (d.press >= 1.4) { sound('heart'); feel.event('heart') } } else if (d.hard) s.shake = 3
+      if (d.bomb) { s.shake = 7; s.punch = 0.035 } else if (d.press) { s.shake = Math.min(12, 4 + d.press * 2); s.punch = Math.min(0.05, 0.02 + d.press * 0.01); if (d.press >= 1.4) sound('heart') } else if (d.hard) s.shake = 3
       // The shot he is famous for gets its name called, once a match.
-      const known = d.fault ? null : d.move === 'tween' ? 'TWEENER' : d.move === 'smash' ? 'OVERHEAD' : { nadal: { heavy: 'LASSO' }, federer: { rush: m.shots === 2 && 'SNEAK ATTACK' }, alcaraz: { drop: 'DROP SHOT' }, kyrgios: { drop: 'UNDERARM' }, djokovic: m.foe.slid ? { [d.move]: 'THE SPLITS' } : {}, mannarino: { junk: 'BUNT' }, tomic: { drop: m.shots < 2 && 'SECOND BALL', slice: 'YAWN' } }[id]?.[d.move]
+      const known = d.fault ? null : d.move === 'tween' ? 'TWEENER' : d.move === 'smash' ? 'OVERHEAD' : { nadal: { heavy: 'LASSO' }, federer: { rush: m.shots === 2 && 'SNEAK ATTACK' }, alcaraz: { drop: 'DROP SHOT' }, kyrgios: { drop: 'UNDERARM' }, djokovic: m.foe.slid ? { [d.move]: 'THE SPLITS' } : {}, mannarino: { junk: 'BUNT' }, tomic: { drop: m.shots < 2 && 'SECOND BALL', slice: 'YAWN', handle: 'WRONG END', banana: 'BANANA' } }[id]?.[d.move]
       // The big one is called when it is big, and shows how big. Not when he only looked like it.
       const big = d.hard && { sinner: 'LASER', kyrgios: 'BOMB', alcaraz: d.crush && 'ROCKET' }[id]
       if (big && d.mph > (called[big] || 0)) { called[big] = d.mph; const q = beside(`${big} ${d.mph}`); fx.say(`${big} ${d.mph}`, q.x, q.y, '#fff', 0.8); talk('signature', { chance: 0.8 }) }
@@ -5035,7 +5005,7 @@ function heard(name, d) {
   else if (name === 'let') { const q = s.pt(0, NET, 5); sound('net'); fx.say('LET', q.x, q.y, '#fff', 0.9, 2) }
   else if (name === 'fault') { const q = s.pt(0, NET, 5); sound('net'); fx.say('FAULT', q.x, q.y, ink.red, 0.9, 2) }
   else if (name === 'point') {
-    sound(d.won ? 'win' : 'lose', Math.min(1, (d.trick ? 0.45 : 0.1) + d.shots * 0.045 + save.round * 0.05))
+    sound(d.won ? 'win' : 'lose')
     if (d.won) { save.won++; s.crowd = 1.4 } else save.lost++
     tale.why = d.why
     tale.all.push([d.won, d.story])
@@ -5116,8 +5086,10 @@ const next = () => { if (save.round === 7 && !save.lord && !ed.all) return versu
 function forward() { versus(true) }
 // Play as Zheng and the fan page has something to say about it. His own page is one tap away.
 const FAN = 'https://www.instagram.com/michaelzhenglover'
-const then = (go1) => () => (save.hero === 'zheng' ? (cue = -1, 0) || go('meme', [['Next', go1], ['@michaelzhenglover', () => open(FAN, '_blank', 'noopener')]]) : go1())
-// The last word. Every one of them gets a different kind of joke, not the same one with a new name in it.
+// The ones Jerry kept, December 30: four when Zheng wins, and Alcaraz when he does not.
+const funny = () => (lastWon ? ['sinner', 'kyrgios', 'djokovic', 'mannarino'] : ['alcaraz']).includes(m.foeInfo.id)
+const then = (go1) => () => (save.hero === 'zheng' && funny() ? (cue = -1, 0) || go('meme', [['Next', go1], ['@michaelzhenglover', () => open(FAN, '_blank', 'noopener')]]) : go1())
+// The last word. Each one is a different kind of joke, not the same one with a new name in it.
 // o: where to draw, how long it has been up, and who won.
 // A white strip for a line across the top, as deep as the line needs.
 const strip = (o, str) => { const n = para(o, str, -999, 0, o.W - 16, o.small) + 11; fill(o.g, '#ffffff', o.X, o.Y, o.W, n); para(o, str, o.X + 8, o.Y + 5, o.W - 16, o.small); return n }
@@ -5128,7 +5100,7 @@ const para = (o, str, x, y, w, size, { weight = 700, color = '#0f1115', align = 
   return y + lines.length * size * lead
 }
 const fill = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h) }
-const thump = (n, hard = 5) => { at1(n, 'boom', 0, hard); if (thud < n) { feel.event('read'); thud = n } }
+const thump = (n, hard = 5) => { at1(n, 'boom', 0, hard); if (thud < n) { feel.event('read', { alone: true }); thud = n } }
 // His photo filling a box, his face in the middle of it.
 const crop = (g, id, mood, x, y, w, h, back, zoom = 1) => { g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); fill(g, back, x, y, w, h); const k = Math.max(h / FH, (w * 0.92) / FW) * zoom; portrait(g, id, mood, x + w / 2, y + h + (k * FH - h) * 0.4, k); g.restore() }
 const face = (g, x, y, r) => { const k = r / 30; g.save(); g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.clip(); portrait(g, 'zheng', 0, x + 2 * k, y + FH * k * 0.82, k); g.restore() }
@@ -5141,7 +5113,7 @@ const memes = {
     g.fillStyle = '#ffe48a'; g.beginPath(); g.arc(cx, cy, R * 1.08, 0, 6.2832); g.fill(); face(g, cx, cy, R)
     g.fillStyle = '#2f7a4a'; g.beginPath(); g.ellipse(X + W * 0.25, Y + H * 1.05, W * 0.6, H * 0.3, 0, 0, 6.2832); g.fill(); g.fillStyle = '#3c9159'; g.beginPath(); g.ellipse(X + W * 0.85, Y + H * 1.08, W * 0.55, H * 0.28, 0, 0, 6.2832); g.fill()
     portrait(g, 'sinner', won ? 3 : 2, X + W * 0.26, Y + H, H * 0.33 / FH)
-    if (t > 1.5) { thump(1, 3); strip(o, won ? 'Sinner, 7:00 am' : 'Sinner won. Same sun.') }
+    if (t > 1.5) { thump(1, 3); strip(o, 'Sinner, 7:00 am') }
   },
   // Two choices, and which one he takes.
   kyrgios(o) {
@@ -5156,24 +5128,6 @@ const memes = {
     for (const i of [0, 1]) { if (i && t < 1.1) { fill(g, '#0f1115', X + w, Y + top, w, h); continue } if (i) thump(1, 7); crop(g, 'alcaraz', won ? [2, 0][i] : [0, 2][i], X + i * w, Y + top, w, h, i ? '#d8486f' : '#4f7fd0', i ? 1.2 : 1); para(o, i ? 'AFTER' : 'BEFORE', X + i * w + w / 2, Y + top + h - small * 1.9, w, small, { color: '#ffffff', align: 1, weight: 900 }) }
     fill(g, '#ffffff', X + w - 1, Y + top, 2, h)
   },
-  // Stapled to a post outside the club.
-  nadal(o) {
-    const { g, X, Y, W, H, t, won, small } = o, w = Math.min(W * 0.84, H * 0.78), drop = calm.matches ? 0 : (1 - mix(t / 0.22)) * -H
-    fill(g, '#7a5a3c', X, Y, W, H); for (let i = 0; i < W; i += 9) fill(g, i % 2 ? '#6d4f34' : '#84633f', X + i, Y, 1, H)
-    if (t > 0.2) thump(1)
-    g.save(); g.translate(X + W / 2, Y + H / 2 + drop); g.rotate(-0.035); fill(g, '#00000040', -w / 2 + 3, -H * 0.45 + 4, w, H * 0.9); fill(g, '#f6f0df', -w / 2, -H * 0.45, w, H * 0.9)
-    const big = Math.min(w * 0.2, H * 0.13); let y = para(o, won ? 'MISSING' : 'FOUND', 0, -H * 0.43, w, big, { align: 1, weight: 900, color: '#b3201c' }); const ph = H * (o.tall ? 0.36 : 0.32); crop(g, 'nadal', won ? 3 : 2, -w * 0.36, y, w * 0.72, ph, '#cfd8e6'); y += ph + 5
-    y = para(o, 'ONE FOREHAND', 0, y, w - 8, small * 1.05, { align: 1, weight: 900 }); para(o, won ? 'Last seen going into the net against Michael Zheng' : 'It was going past Michael Zheng', 0, y + 1, w - 14, small * 0.85, { align: 1, weight: 500 }); g.restore()
-  },
-  // Hung in a museum.
-  federer(o) {
-    const { g, X, Y, W, H, t, won, small } = o, wall = g.createRadialGradient(X + W / 2, Y + H * 0.3, 10, X + W / 2, Y + H * 0.3, H * 0.9), w = Math.min(W * 0.7, H * 0.8), h = H * (o.tall ? 0.5 : 0.54), x = X + (W - w) / 2, y = Y + H * 0.07
-    wall.addColorStop(0, '#8c2f3c'); wall.addColorStop(1, '#3a0f18'); g.fillStyle = wall; g.fillRect(X, Y, W, H)
-    fill(g, '#00000060', x - 5, y - 1, w + 14, h + 12); const gold = g.createLinearGradient(x, y, x + w, y + h); gold.addColorStop(0, '#f2d67c'); gold.addColorStop(0.5, '#a87a24'); gold.addColorStop(1, '#f0d070'); g.fillStyle = gold; g.fillRect(x - 6, y - 6, w + 12, h + 12); fill(g, '#5c3f10', x - 1.5, y - 1.5, w + 3, h + 3)
-    crop(g, 'federer', won ? 3 : 1, x, y, w, h, '#3c4a3a', 1 + Math.min(0.12, t * 0.02))
-    const pw = Math.min(W * 0.62, w), px = X + W * 0.36, py = y + h + 14; if (t > 0.7) { thump(1, 2); fill(g, '#f5f2ea', px, py, pw, H * 0.97 - (py - Y)); const q = para(o, won ? 'Man Remembering a Backhand' : 'Man Who Got Away With One', px + 5, py + 3, pw - 9, small * 0.86); para(o, won ? 'Gift of Michael Zheng' : 'On loan from Michael Zheng', px + 5, q, pw - 9, small * 0.72, { weight: 400 }) }
-    portrait(g, 'zheng', 0, X + W * 0.17, Y + H, H * 0.36 / FH)
-  },
   // What is on his mind, to scale.
   djokovic(o) {
     const { g, X, Y, W, H, t, won, small } = o, part = won ? 0.97 : 0.5, sweep = mix(t / 1.1), R = Math.min(W * 0.3, H * 0.27), cx = X + W * (o.tall ? 0.36 : 0.3), top = small * 2.4 + 12, cy = Y + top + R + 4
@@ -5181,16 +5135,6 @@ const memes = {
     for (const [a, b, c] of [[0, part, '#c93350'], [part, 1, '#2f6fd0']]) { const e = Math.min(b, sweep); if (e <= a) continue; g.fillStyle = c; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, R, a * 6.2832 - 1.571, e * 6.2832 - 1.571); g.fill() }
     if (sweep >= 1) { thump(1, 4); const y = cy + R + 7; [['#c93350', 'Michael Zheng'], ['#2f6fd0', won ? 'Everything else' : 'Michael Zheng again']].forEach(([c, l], i) => { fill(g, c, X + 10, y + i * small * 1.45, small * 0.8, small * 0.8); para(o, l, X + 14 + small * 0.8, y - 1 + i * small * 1.45, W * 0.6, small * 0.9, { weight: 600 }) }) }
     portrait(g, 'djokovic', won ? 1 : 0, X + W * (o.tall ? 0.74 : 0.76), Y + H, Math.min(H * (o.tall ? 0.28 : 0.5) / FH, W * 0.72 / FW))
-  },
-  // The bill.
-  tomic(o) {
-    const { g, X, Y, W, H, t, won, small } = o, w = Math.min(W * (o.tall ? 0.74 : 0.62), H * 0.62), x = X + W * 0.05, all = won ? [['SECOND BALL', '0'], ['RACKET HANDLE', '0'], ['YAWNING', '3']] : [['EFFORT', '12%'], ['YAWNING', '3'], ['SECOND BALL', '1']], n = Math.min(5, Math.floor(t / 0.28)), len = Math.min(H, small * (3.4 + (o.tall ? 1.45 : 1.6) * n)), q = small * (o.tall ? 0.74 : 0.8)
-    fill(g, '#e8742a', X, Y, W, H); portrait(g, 'tomic', won ? 3 : 2, X + W * (o.tall ? 0.6 : 0.72), Y + H, Math.min(H * (o.tall ? 0.5 : 0.62) / FH, W * 0.95 / FW))
-    if (n) { at1(Math.min(n, 4), 'step', n, 0); if (n > 4) thump(5, 5) }
-    g.save(); g.beginPath(); g.rect(x - 2, Y, w + 8, len); g.clip(); fill(g, '#00000030', x + 3, Y, w, H); fill(g, '#fbfaf5', x, Y, w, len)
-    let y = para(o, 'LORD TOMIC', x + w / 2, Y + 8, w, small, { align: 1, weight: 900 }); y = para(o, 'vs Michael Zheng', x + w / 2, y, w - 6, q, { align: 1, weight: 500 }) + 5
-    for (const [a, b] of all) { o.font(q, 500); g.fillStyle = '#0f1115'; g.fillText(a, x + 7, y + q); g.textAlign = 'right'; g.fillText(b, x + w - 7, y + q); g.textAlign = 'left'; y += q * 1.7 }
-    fill(g, '#0f1115', x + 7, y, w - 14, 1); o.font(small, 900); g.fillText('TOTAL', x + 7, y + small * 1.4); g.textAlign = 'right'; g.fillText(won ? '1 LOSS' : '1 WIN', x + w - 7, y + small * 1.4); g.textAlign = 'left'; g.restore()
   },
   // Cut in on his face, and in again. Zheng does not move.
   mannarino(o) {
@@ -5411,6 +5355,17 @@ function drawMenu(y, gap = 15, mid = s.w / 2) {
   })
 }
 const mix = (t) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3
+// Beat Lord Tomic and he strolls off without his money. It lands in stacks where he stood.
+function loot(t, floor) {
+  const g = s.g, w = 9, across = s.tall ? s.w * 0.5 : s.w * 0.27, high = [5, 9, 13, 10, 14, 8, 4]
+  let i = 0
+  for (let row = 0; row < 14; row++) for (let c = 0; c < 7; c++) {
+    if (row >= high[c]) continue
+    const u = t - i++ * 0.028; if (u < 0) return
+    const x = Math.round(across + (c - 3) * (w * 2 + 3)), end = floor - 6 - row * 5, y = Math.round(end - Math.max(0, 1 - u / 0.22) ** 2 * end)
+    fill(g, '#6b3f08', x - w, y, w * 2, 5); fill(g, '#f5b921', x - w, y, w * 2, 4); fill(g, '#fff0a8', x - w + 2, y, w * 2 - 6, 1)
+  }
+}
 const tint = (c, k) => '#' + [1, 3, 5].map((i) => Math.max(0, Math.min(255, Math.round(parseInt(c.slice(i, i + 2), 16) * k))).toString(16).padStart(2, '0')).join('')
 const bald = foes.find((f) => f.id === 'mannarino')
 const bandColor = (f) => (f.id === 'mannarino' ? '#8c96ad' : f.kit)
@@ -5509,6 +5464,7 @@ const walks = {
   federer: (t) => [-(1 - mix(t / 0.7)) * 180, 0], // glides
   djokovic: (t) => (t < 0.24 ? [200 - (t / 0.24) * 226, 0] : [-26 * (1 - mix((t - 0.24) / 0.3)), 0]), // slides too far and comes back
   tomic: (t) => [(1 - mix(t / 1.1)) * 190, 0], // in his own time
+  leave: (t) => [Math.max(0, t - 0.9) ** 1.5 * 60, 0], // and out of it, no hurry
   mannarino: (t) => [0, 150 - 58 * mix(t / 0.25) - 92 * mix((t - 0.7) / 0.25)], // has a look first
 }
 const fits2 = (l, room) => (wide(l) * 2 <= room + 6 ? 2 : s.den === 2 && wide(l) * 1.5 <= room + 6 ? 1.5 : 1)
@@ -5524,7 +5480,7 @@ function poster({ id, color, mood, head, sub, line, t, dark, enter = true, bob =
   const act = !!plan, K = act ? 0.78 : 1
   // The plan gets the room and he makes way for it.
   const plate = tall ? Math.max(act ? 118 : 78, Math.round((s.h - s.foot) * (act ? 0.52 : 0.27))) + s.foot : 0, floor = s.h - plate, x = !tall && !act && ((id === 'alcaraz' && mood === 1) || (id === 'djokovic' && mood === 3)) ? FW / 2 - (id === 'djokovic' ? 20 : 6) : Math.round(s.w * (tall ? 0.5 : 0.27)), up = enter ? (1 - mix(t / 0.3)) * 60 : 0
-  const [ax, ay] = calm.matches ? [0, 0] : walk ? walks[id](t) : [0, up]
+  const [ax, ay] = calm.matches ? [0, 0] : walk ? walks[walk === true ? id : walk](t) : [0, up]
   const room = tall || plan ? (tall ? s.w : s.w * 0.52) - 10 : side(), q = tall ? s.w / 2 : plan || !s.right ? Math.round(s.w * 0.72) : middle()
   // The biggest letters that fit, a name and a verb on their own rows if they must.
   const heads = biggest(head, room) > 1 || !head.includes(' ') ? [head] : head.split(' '), k = Math.min(...heads.map((h) => biggest(h, room + 6)))
@@ -5652,9 +5608,6 @@ const views = {
   },
   play() {
     s.play(m, fx, now)
-    // They chat between points, stop when somebody serves, and forget themselves in a long rally.
-    const full = ed.look?.bare ? 0.12 : 0.3 + save.round * 0.11
-    stands(full * (m.phase === 'ready' && m.age < 0.9 ? 0.8 : m.phase === 'point' ? 1 : m.phase === 'live' ? Math.min(0.7, 0.05 + Math.max(0, m.shots - 5) * 0.05) : 0.04))
     coach()
     if (now - onFire < 0.8 && !note && m.phase === 'live' && !fx.words.length) text(s.g, 'ON FIRE', s.w / 2, s.h - s.foot - 26, Math.floor(now * 14) % 2 ? ink.gold : '#ff8f3c', { scale: 2, align: 0.5, edge: ink.dark })
     for (const x of [0, 5]) { s.g.fillStyle = ink.dark; s.g.fillRect(s.w - s.right - 16 + x, s.top + 8, 4, 10); s.g.fillStyle = '#fff'; s.g.fillRect(s.w - s.right - 15 + x, s.top + 9, 2, 8) }
@@ -5685,7 +5638,8 @@ const views = {
     // Only the two who really do it break a racket, and only now and then: the first time, then one in three.
     if (film?.ok && !(film.smash && save.snaps % 3 !== 1) && !(id === 'mannarino' && !lastWon)) return this.reel(t, film, info)
     const roar = !lastWon && !calm.matches && t > 0.3 && t < 1.1 ? Math.round(Math.sin(t * 60)) : 0
-    const { q, y, floor } = poster({ id, color: lastWon ? '#1f7a4d' : bandColor(info), mood: lastWon ? (id === 'alcaraz' ? 1 : 3) : 2, walk: id === 'alcaraz' && !!lastWon, head: lastWon ? 'YOU WIN' : `${info.name} WINS`, line: lastWon ? '' : why(), t, bob: roar, walk: id === 'mannarino' && !lastWon })
+    const { q, y, floor } = poster({ id, color: lastWon ? '#1f7a4d' : bandColor(info), mood: lastWon ? (id === 'alcaraz' ? 1 : 3) : 2, head: lastWon ? 'YOU WIN' : `${info.name} WINS`, line: lastWon ? '' : why(), t, bob: roar, walk: id === 'tomic' && lastWon ? 'leave' : (id === 'alcaraz' && !!lastWon) || (id === 'mannarino' && !lastWon) })
+    if (id === 'tomic' && lastWon) loot(calm.matches ? 9 : t - 1.2, floor)
     drawMenu(s.tall ? Math.min(s.h - s.foot - 18, y + 10) : y + 12, 18, q)
   },
   // The joke, in whatever shape suits him, and the account under it. Real type, real photos.
@@ -5714,7 +5668,7 @@ const views = {
     g.imageSmoothingEnabled = false
     g.fillStyle = tint(color, 1.25); tall ? g.fillRect(0, H, s.w, 2) : g.fillRect(W, 0, 2, s.h)
     // You feel the racket go.
-    if (film.smash && !calm.matches) { const now0 = v.currentTime; if (film.was < film.hit && now0 >= film.hit) { sound('smash'); s.shake = 9; feel.event('shank') } film.was = now0 }
+    if (film.smash && !calm.matches) { const now0 = v.currentTime; if (film.was < film.hit && now0 >= film.hit) { sound('smash'); s.shake = 9; feel.event('shank', { alone: true }) } film.was = now0 }
     const q = tall ? s.w / 2 : Math.round(W + (s.w - s.right - W) / 2), y = tall ? H + Math.max(14, Math.round((s.h - s.foot - H - need) / 2) + 14) : Math.round((s.h - need) / 2) + 4
     heads.forEach((h, i) => text(g, h, q, y + i * 20, '#fff', { align: 0.5, scale: k, edge: ink.dark, drop: ink.dark }))
     lines.forEach((l, i) => text(g, l, q, y + heads.length * 20 + 3 + i * 11 * size, ink.ball, { align: 0.5, scale: size, edge: ink.dark }))

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tennis T-Shirts Open in a shop page</title>
+<link rel="icon" href="data:,">
+<style>
+body{margin:0;font:16px/1.4 system-ui,sans-serif;color:#222;background:#fff}
+header{position:sticky;top:0;z-index:50;display:flex;justify-content:space-between;padding:18px 20px;background:#fff;border-bottom:1px solid #ddd}
+main>h2{margin:32px 20px 12px;font-size:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(45%,240px),1fr));gap:16px;padding:0 20px 32px}
+.grid i{display:block;aspect-ratio:4/5;background:#e4e4e4}
+.grid p{margin:8px 0 0}
+/* What a theme does to a section: rough global styles, a clip and a transform. */
+div:empty{display:none}
+button{background:#c00;color:#fff;padding:20px;border-radius:30px;text-transform:uppercase;min-height:60px}
+iframe,img{max-width:100%;height:auto}
+.section{overflow:hidden;transform:translateY(0)}
+</style>
+</head>
+<body>
+<header><b>DEMO STORE</b><span>Cart 0</span></header>
+<main>
+<h2>Sample products</h2><div class="grid"></div>
+<div class="section"><div data-tennis-open data-shop="#products" style="height:min(82svh,760px)"><noscript><a href="#products">Shop</a></noscript></div></div>
+<h2 id="products">More sample products</h2><div class="grid"></div>
+</main>
+<script>
+document.querySelectorAll('.grid').forEach((g) => { g.innerHTML = Array.from({ length: 4 }, (_, i) => `<div><i></i><p>Sample item ${i + 1}<br>$00</p></div>`).join('') })
+{
+  const q = new URLSearchParams(location.search), el = document.querySelector('[data-tennis-open]')
+  el.style.height = { small: 'min(62svh,480px)', large: '100svh' }[q.get('size')] || el.style.height
+  el.dataset.base = q.get('base') || '../'
+}
+</script>
+<script src="../tennis-open.js" defer></script>
+</body>
+</html>

@@ -1454,7 +1454,7 @@ function wake() {
 // The racket sounds take a moment to work out, so they are all made in the gaps before the first ball, one at a time.
 let warmed = false, hushed = false
 function warm() {
-  const jobs = [...['perfect', 'good', 'soft'].flatMap((q) => ['drive', 'serve', 'slice', 'lob'].map((kind) => ['hit', { q, kind }])), ['hit', { q: 'good', kind: 'drive', volley: true }], ['hit', { shank: true }], ['hit', { signature: 'omega' }], ...['sinner', 'kyrgios', 'alcaraz', 'nadal', 'federer', 'djokovic', 'mannarino', 'shelton', 'dellavedova'].map((id) => ['his', { id }]), ['his', { id: 'sinner', cut: true }], ['bounce'], ['net']]
+  const jobs = [...['perfect', 'good', 'soft'].flatMap((q) => ['drive', 'serve', 'slice', 'lob'].map((kind) => ['hit', { q, kind }])), ['hit', { q: 'good', kind: 'drive', volley: true }], ['hit', { shank: true }], ...['omega', 'return', 'hook', 'bomb'].map((signature) => ['hit', { signature }]), ...['sinner', 'kyrgios', 'alcaraz', 'nadal', 'federer', 'djokovic', 'mannarino', 'shelton', 'dellavedova'].map((id) => ['his', { id }]), ['his', { id: 'sinner', cut: true }], ['bounce'], ['net']]
   const next = () => { const j = jobs.shift(); if (!j) return; hushed = true; try { sounds[j[0]](j[1]) } catch {} hushed = false; setTimeout(next, 25) }
   setTimeout(next, 60)
 }
@@ -1524,12 +1524,22 @@ const sounds = {
     // A clean one rings. Each one in a row rings a step higher, and stays at the top.
     if (p) { const k = 2 ** ([0, 2, 4, 7, 9, 12][Math.min(5, Math.max(0, run - 1))] / 12); tone(660, 330, 0.04, 0.08, 'triangle'); tone(1320 * k, 1760 * k, 0.09, k > 1.7 ? 0.05 : 0.07, 'square', 0.02) }
   },
-  // The one he is known for. The ground goes first, then the crack comes back off the far stand.
+  // The one he is known for, and no two alike. Notes, not hiss: a phone speaker has no bottom and turns noise into static, so all of it sits where a phone can play it.
   huge: (id) => {
-    sounds.smash(); sounds.boom(); noise(id === 'omega' ? 1.1 : 0.7, 0.3, 700, 0.4, 0.04, 0.05)
+    sounds.boom(); noise(0.07, 0.6, 2500, 0.7); tone(1500, 320, 0.09, 0.42, 'triangle')
+    ;({
+      // Fonseca: the crack, a chord that opens upwards, and the ball whistling away under it.
+      omega: () => { tone(620, 150, 0.34, 0.5, 'triangle'); [392, 587, 784, 1175].forEach((f, i) => tone(f, f * 1.06, 0.85 - i * 0.08, 0.16 - i * 0.015, 'triangle', 0.04 + i * 0.035)); tone(196, 208, 0.7, 0.13, 'square', 0.04); tone(1760, 560, 0.7, 0.12, 'sine', 0.14) },
+      // Michelsen: one crack, one deep kick behind it, and it is over.
+      bomb: () => { tone(900, 170, 0.26, 0.5, 'triangle'); tone(660, 220, 0.2, 0.34, 'triangle', 0.075) },
+      // Tien: a crack that spins away.
+      hook: () => [1320, 1100, 920, 770, 640].forEach((f, i) => tone(f, f * 0.8, 0.075, 0.3 - i * 0.045, 'triangle', 0.02 + i * 0.05)),
+      // Zheng: his pace, then yours.
+      return: () => { tone(430, 260, 0.05, 0.3, 'triangle'); tone(740, 190, 0.28, 0.5, 'triangle', 0.055); tone(988, 1318, 0.26, 0.15, 'triangle', 0.09) },
+    })[id]?.()
   },
   // It is there. A low hum that opens up, under everything else.
-  loaded: () => { for (const k of [1, 1.5, 2]) tone(98 * k, 131 * k, 0.55, 0.16 / k, 'triangle'); noise(0.5, 0.14, 900, 0.8, 0, 0.35) },
+  loaded: () => { for (const k of [1, 2, 4, 6]) tone(98 * k, 131 * k, 0.55, k < 3 ? 0.16 / k : 0.09, 'triangle') },
   // His first serve or his forehand on the way at you: it goes past your ear.
   // Yours, and it was bad: the strings buzz and something goes in your stomach.
   sore: () => { tone(196, 62, 0.34, 0.42, 'sawtooth'); tone(98, 41, 0.42, 0.5, 'sine'); noise(0.12, 0.3, 380, 0.9) },
@@ -4574,7 +4584,7 @@ class Screen {
     if (m.phase === 'toss') {
       const who = this.place(m, m.serving), len = m.serving ? 0.72 : 0.8, u = Math.min(1, m.age / len)
       const under = !m.serving && m.serveKind === 'under'
-      const foot = this.pt(who.x, who.z), room = (foot.y - this.lid) / (this.unit * foot.k * 1.05), end = 9 + LIFT, up = Math.min(9, Math.max(1.5, (room - end) * 1.15))
+      const foot = this.pt(who.x, who.z), room = (foot.y - this.lid) / (this.unit * foot.k * 1.05), end = 9 + LIFT, up = Math.min(this.tall ? 9 : end * 0.5 + 0.5, Math.max(1.5, (room - end) * 1.15)) // sideways it goes two and a half feet over where he hits it, like a real one
       const h = under ? 3 : 4 + up * 4 * u * (1 - u) * (1.05 - 0.1 * u) + (end - 4) * u
       // It is let go beside him and comes down exactly where the serve starts.
       p = this.pt(who.x + (m.serving ? 0.5 + 0.1 * u : -0.5 * (1 - u)), who.z + ((m.serving ? 0 : 78) - who.z) * u * u, h)
@@ -5208,7 +5218,7 @@ function finish(won) {
   if (save.kept) {
     const at0 = save.round, him = save.vs
     resume(); keep(); sound(won ? 'game' : 'out'); talk(won ? 'yourMatch' : 'hisMatch', { force: true })
-    return go('card', [['AGAIN', () => { save.kept = place(); save.round = at0; save.vs = him; save.won = save.lost = save.fell = 0; versus() }], ['BACK TO TOUR', () => title()]])
+    return go('card', [['AGAIN', then(() => { save.kept = place(); save.round = at0; save.vs = him; save.won = save.lost = save.fell = 0; versus() })], ['BACK TO TOUR', () => title()]])
   }
   if (won) {
     save.round++
@@ -5236,8 +5246,9 @@ function forward() { versus(true) }
 const FAN = 'https://www.instagram.com/michaelzhenglover'
 // The others' pages, for when you have won the whole thing with him. Nobody runs a joke page as good as Zheng's.
 const fans = { tien: ['TIEN FANS', 'https://x.com/LearnerTienNews'], fonseca: ['FONSECA FANS', 'https://www.instagram.com/joaofonseca.updates/'], michelsen: ['MICHELSEN FANS', 'https://www.instagram.com/alex_michelsen_fan/'] }
-// The ones Jerry kept, December 30: four when Zheng wins, and Alcaraz when he does not.
-const funny = () => (lastWon ? ['sinner', 'kyrgios', 'djokovic', 'mannarino'] : ['alcaraz']).includes(m.foeInfo.id)
+// Every man you beat as Zheng gets one, so the whole road has them (Jerry, December 30: "why zheng comedy not in tour"). Lose, and only Alcaraz has anything to say: his pick.
+// Sinner, Kyrgios, Djokovic and Mannarino are the ones he kept. The old Federer, Nadal and Alcaraz ones he turned down, so theirs are new.
+const funny = () => (lastWon ? m.foeInfo.id !== 'tomic' : m.foeInfo.id === 'alcaraz')
 const then = (go1) => () => (save.hero === 'zheng' && funny() ? (cue = -1, 0) || go('meme', [['Next', go1], ['@michaelzhenglover', () => open(FAN, '_blank', 'noopener')]]) : go1())
 // The last word. Each one is a different kind of joke, not the same one with a new name in it.
 // o: where to draw, how long it has been up, and who won.
@@ -5272,8 +5283,47 @@ const memes = {
     ;[[won ? 3 : 0, '#f0b43c'], [won ? 1 : 2, '#f0b43c']].forEach(([mood, c], i) => { if (i && t < 1) return; if (i) thump(1); const y = Y + i * h; crop(g, 'kyrgios', mood, X, y, P, h, c, i ? 1 + 0.25 * (1 - mix((t - 1) / 0.12)) : 1); para(o, say[i], X + P + 8, y + h * 0.2, W - P - 14, small) })
     fill(g, '#0f1115', X, Y + h - 0.5, W, 1); fill(g, '#0f1115', X + P - 0.5, Y, 1, H)
   },
-  // Before and after.
+  // His bottles, in their places, and one more thing that has its place.
+  nadal(o) {
+    const { g, X, Y, W, H, t, small } = o; fill(g, '#ffffff', X, Y, W, H); const top = strip(o, 'Nadal has added one thing to the routine'), y = Y + top, h = H - top, floor = y + h * 0.93, n = 5, k = Math.min(W / 150, h / 150)
+    fill(g, '#c8623a', X, y, W, h); fill(g, '#b2522e', X, floor - 2, W, h); fill(g, '#ffffff', X, floor - h * 0.1, W, 2)
+    portrait(g, 'nadal', 0, X + W * 0.5, floor - h * 0.1, Math.min(h * 0.5 / FH, W * 0.6 / FW))
+    for (let i = 0; i < n; i++) { const at = 0.35 + i * 0.3, u = mix((t - at) / 0.16); if (t < at) continue; const x = X + W * (0.12 + 0.19 * i), b = floor - (1 - u) * 14 * k; if (i === 3) { thump(1, 5); face(g, x, b - 17 * k, 15 * k) } else { fill(g, i % 2 ? '#8fd0f0' : '#f4f8fb', x - 5 * k, b - 26 * k, 10 * k, 26 * k); fill(g, '#ffffff90', x - 3.5 * k, b - 24 * k, 2 * k, 22 * k); fill(g, '#2f6fd0', x - 5 * k, b - 17 * k, 10 * k, 7 * k); fill(g, '#22304a', x - 2.5 * k, b - 30 * k, 5 * k, 4 * k) } }
+  },
+  // He never stops running. The phone has been counting.
+  dellavedova(o) {
+    const { g, X, Y, W, H, t, small } = o, rows = [['Chasing Michael Zheng', 41206, '#c93350'], ['Rest of his career', 9114, '#2f6fd0'], ['To the coffee', 12, '#7a5a3c']]; fill(g, '#ffffff', X, Y, W, H)
+    let y = para(o, "Dellavedova's steps today", X + 8, Y + 6, W - 14, small) + 8
+    rows.forEach(([l, n, c], i) => { const u = mix((t - 0.2 - i * 0.55) / 0.6); if (t < 0.2 + i * 0.55) return; if (i) thump(i, 3); para(o, l, X + 10, y, W - 20, small * 0.9, { weight: 600 }); const w = Math.max(3, (W - 20) * 0.72 * (n / rows[0][1]) * u); fill(g, c, X + 10, y + small * 1.3, w, small * 1.1); para(o, Math.round(n * u).toLocaleString('en-US'), X + 15 + w, y + small * 1.28, W, small * 0.9); y += small * 3.1 })
+    portrait(g, 'dellavedova', 2, X + W * (o.tall ? 0.5 : 0.8), Y + H, Math.min((Y + H - (o.tall ? y : Y + H * 0.42)) / FH, W * (o.tall ? 0.95 : 0.4) / FW))
+  },
+  // The man who hangs up on everybody, and who is calling.
+  shelton(o) {
+    const { g, X, Y, W, H, t, small } = o; fill(g, '#ffffff', X, Y, W, H); const top = strip(o, 'Ben Shelton cannot hang up on this one'), y = Y + top, h = H - top
+    fill(g, '#f0b43c', X, y, W, h); portrait(g, 'shelton', 2, X + W * (o.tall ? 0.27 : 0.26), Y + H, Math.min(h * 0.62 / FH, W * 0.62 / FW))
+    const ph = Math.min(h * 0.86, W * 0.86), pw = ph * 0.52, ring = !calm.matches && t % 1.4 < 0.5 ? Math.sin(t * 70) * 1.4 : 0, px = X + W * (o.tall ? 0.7 : 0.68) - pw / 2 + ring, py = y + (h - ph) / 2, cx = px + pw / 2
+    g.fillStyle = '#0b0c10'; g.beginPath(); g.roundRect(px, py, pw, ph, pw * 0.14); g.fill(); const sky = g.createLinearGradient(0, py, 0, py + ph); sky.addColorStop(0, '#4a5f86'); sky.addColorStop(1, '#1b2338'); g.fillStyle = sky; g.beginPath(); g.roundRect(px + 3, py + 3, pw - 6, ph - 6, pw * 0.11); g.fill()
+    const n = Math.min(47, 1 + Math.floor(Math.max(0, t - 0.5) * 32)); face(g, cx, py + ph * 0.3, pw * 0.27); para(o, 'Michael Zheng', cx, py + ph * 0.5, pw - 8, pw * 0.115, { color: '#ffffff', align: 1 }); para(o, n > 1 ? `calling (${n})` : 'calling', cx, py + ph * 0.6, pw, pw * 0.09, { color: '#c8d2e6', align: 1, weight: 500 })
+    if (n === 47) thump(1, 5)
+    for (const [q, c] of [[-1, '#ff453a'], [1, '#34c759']]) { g.fillStyle = c; g.beginPath(); g.arc(cx + q * pw * 0.24, py + ph * 0.83, pw * 0.115, 0, 6.2832); g.fill() }
+  },
+  // Third hour in front of the same picture.
+  federer(o) {
+    const { g, X, Y, W, H, t, small } = o; fill(g, '#ffffff', X, Y, W, H); const top = strip(o, 'Federer, third hour at the museum'), y = Y + top, h = H - top, floor = y + h * 0.86
+    fill(g, '#7a2f34', X, y, W, h); fill(g, '#8c3a3f', X, y, W, h * 0.08); fill(g, '#5b3a22', X, floor, W, h * 0.14); fill(g, '#e8dcc0', X, floor - 3, W, 3)
+    const z = 1 + 0.12 * mix(t / 4), a = Math.min(W * (o.tall ? 0.56 : 0.34), h * 0.5) * z, cx = X + W * (o.tall ? 0.6 : 0.62), cy = y + h * (o.tall ? 0.33 : 0.4), b = a * 1.12
+    fill(g, '#00000040', cx - a / 2 + 4, cy - b / 2 + 5, a, b); for (const [q, c] of [[0, '#a8772a'], [3, '#e9c063'], [7, '#8a5f1e'], [9, '#d8c7a0']]) fill(g, c, cx - a / 2 + q, cy - b / 2 + q, a - q * 2, b - q * 2)
+    face(g, cx, cy, a * 0.36); portrait(g, 'federer', 1, X + W * 0.27, Y + H, Math.min(h * 0.52 / FH, W * 0.62 / FW))
+  },
+  // Win: what he looked up on the way home. Lose: before and after.
   alcaraz(o) {
+    if (o.won) {
+      const { g, X, Y, W, H, t, small } = o, q = 'how to return', all = ["zheng's serve", "zheng's forehand", "zheng's anything", 'a t-shirt'], n = Math.min(q.length, Math.floor(t * 16)), e = small * 1.5; fill(g, '#ffffff', X, Y, W, H)
+      let y = Y + 10; g.strokeStyle = '#c4c9d2'; g.lineWidth = 1; g.beginPath(); g.roundRect(X + 8, y, W - 16, e * 1.5, e * 0.75); g.stroke(); para(o, q.slice(0, n) + (t % 0.8 < 0.45 ? '|' : ''), X + 18, y + e * 0.38, W, small, { weight: 500 }); y += e * 1.9
+      o.font(small, 800); const fit = small * Math.min(1, (W - 30) / g.measureText(`${q} ${all[1]}`).width)
+      if (n === q.length) all.forEach((l, i) => { const at = q.length / 16 + 0.25 + i * 0.4; if (t < at) return; if (i === 3) thump(1, 4); o.font(fit, 400); g.fillStyle = '#5c6370'; g.textAlign = 'left'; g.fillText(q, X + 18, y + small * 0.9 + i * e * 1.25); const w = g.measureText(q + ' ').width; o.font(fit, 800); g.fillStyle = '#0f1115'; g.fillText(l, X + 18 + w, y + small * 0.9 + i * e * 1.25) })
+      const low = y + e * 5.2; portrait(g, 'alcaraz', 2, X + W * (o.tall ? 0.5 : 0.82), Y + H, Math.min((Y + H - (o.tall ? low : Y + H * 0.45)) / FH, W * (o.tall ? 0.95 : 0.4) / FW)); return
+    }
     const { g, X, Y, W, H, t, won, small } = o, w = W / 2; fill(g, '#ffffff', X, Y, W, H); const top = strip(o, won ? 'One set with Michael Zheng' : 'One game off Michael Zheng'), h = H - top
     for (const i of [0, 1]) { if (i && t < 1.1) { fill(g, '#0f1115', X + w, Y + top, w, h); continue } if (i) thump(1, 7); crop(g, 'alcaraz', won ? [2, 0][i] : [0, 2][i], X + i * w, Y + top, w, h, i ? '#d8486f' : '#4f7fd0', i ? 1.2 : 1); para(o, i ? 'AFTER' : 'BEFORE', X + i * w + w / 2, Y + top + h - small * 1.9, w, small, { color: '#ffffff', align: 1, weight: 900 }) }
     fill(g, '#ffffff', X + w - 1, Y + top, 2, h)

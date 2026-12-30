@@ -86,7 +86,7 @@ M.practice={chapters}}
 {// Seven matches, like a real Slam. Each man plays his own tennis.
 // Measured from match video where it could be: docs/player-timing.md.
 // serve, rally, big: seconds from his racket to the bounce. stand: feet behind his baseline.
-// take: seconds after the bounce he likes to hit it. Mannarino and Federer take it on the way up, Nadal lets it climb and drop. When he is rushed he takes what he can get.
+// take: seconds after the bounce he likes to hit it. Alcaraz, Mannarino and Federer take it on the way up, Nadal lets it climb and drop. When he is rushed he takes what he can get.
 // run: feet a second. hold: how often he digs out a ball at full stretch. risk: unforced errors.
 // way: how he is beaten, one ball after another: which shot, where, and the word for it. weak is his backhand, strong his forehand, mid straight at him. Who said so: docs/tactics.md.
 // say, show: how he is beaten, in a coach's words and as balls on a court (docs/tactics.md). back, high, low, mix: how much he hates one there.
@@ -2675,7 +2675,7 @@ M.motion={cubicBezier,springTo}}
 const TARGET = 8
 // Gold is good. This is not. The ring left outside is early, the ring gone through the middle is late.
 const BAD = '#ff3348'
-const BAND = 2.6
+const BAND = 1.7, LINE = 1.4
 // open: how far out it starts. ease: his progress from the net to you. The end of each curve is never flat, so the moment it lands is always sharp.
 const way = (open, ...ease) => ({ open, ease: cubicBezier(...ease), rush: (1 - ease[3]) / (1 - ease[2]) })
 const ways = {
@@ -2690,14 +2690,14 @@ const ways = {
 }
 // The big ones belong to the man who hits them. The same shot from the same man always closes the same way, and no two men are alike.
 const own = {
-  alcaraz: { ...way(80, 0.58, 0.07, 0.82, 0.5), wide: 5.4, whole: true }, // enormous. It opens as he hits it, hangs there, then comes down on you all at once
-  kyrgios: { ...way(62, 0.33, 0.33, 0.67, 0.67), wide: 3.6 }, // big, and one speed the whole way. No warning in it at all
-  nadal: { ...way(46, 0.2, 0.55, 0.76, 0.52), wide: 3.4 }, // comes in, hangs as it climbs, and jumps
-  sinner: { ...way(50, 0.12, 0.3, 0.7, 0.68), wide: 2.6 }, // half gone before you have seen it
-  federer: { ...way(36, 0.4, 0.2, 0.7, 0.64), wide: 2.2 }, // smooth all the way
-  djokovic: { ...way(40, 0.3, 0.3, 0.72, 0.72), wide: 2.6 }, // flat, deep, a machine
-  tomic: { ...way(28, 0.55, 0.12, 0.78, 0.55), wide: 2.4 }, // nothing, nothing, then there
-  mannarino: { ...way(17, 0.1, 0.42, 0.5, 0.8), wide: 1.8 }, // tiny, quick to arrive, and then it will not finish
+  alcaraz: { ...way(80, 0.58, 0.07, 0.82, 0.5), wide: 3, whole: true }, // enormous. It opens as he hits it, hangs there, then comes down on you all at once
+  kyrgios: { ...way(62, 0.33, 0.33, 0.67, 0.67), wide: 2.4 }, // big, and one speed the whole way. No warning in it at all
+  nadal: { ...way(46, 0.2, 0.55, 0.76, 0.52), wide: 2.2 }, // comes in, hangs as it climbs, and jumps
+  sinner: { ...way(50, 0.12, 0.3, 0.7, 0.68), wide: 1.9 }, // half gone before you have seen it
+  federer: { ...way(36, 0.4, 0.2, 0.7, 0.64), wide: 1.6 }, // smooth all the way
+  djokovic: { ...way(40, 0.3, 0.3, 0.72, 0.72), wide: 1.9 }, // flat, deep, a machine
+  tomic: { ...way(28, 0.55, 0.12, 0.78, 0.55), wide: 1.8 }, // nothing, nothing, then there
+  mannarino: { ...way(17, 0.1, 0.42, 0.5, 0.8), wide: 1.4 }, // tiny, quick to arrive, and then it will not finish
 }
 const kindOf = (b) => b.press || b.bomb ? 'red' : b.kind === 'serve' ? 'serve' : b.kind === 'moon' || b.kind === 'sitter' || b.kind === 'lob' || b.move === 'float' ? 'high' : b.kind === 'drop' ? 'drop' : b.kind === 'slice' || b.kind === 'flat' ? 'low' : b.move === 'heavy' ? 'heavy' : b.kind === 'blast' ? 'power' : 'rally'
 // m: the match. Everything the ring needs that does not change while this ball is coming.
@@ -2719,18 +2719,19 @@ function drawTarget(g, k, alpha = 1) {
   const disc = (r, c) => { g.fillStyle = c; g.beginPath(); g.arc(k.x, k.y, Math.max(0, r), 0, 6.2832); g.fill() }
   const band = (a, b, c) => { if (b <= 0) return; g.fillStyle = c; g.beginPath(); g.arc(k.x, k.y, b, 0, 6.2832); if (a > 0) g.arc(k.x, k.y, a, 6.2832, 0, true); g.fill() }
   const side = BAD, off = k.q ? k.wrong ?? (k.q === 'soft' ? 3 : k.q === 'good' ? 1 : 0) : 0
-  const closing = () => { band(low - 0.9, low + B + 0.9, dark); band(low, low + B, off > 1 ? side : k.q && !clean ? '#ffffff' : k.hot ? '#ff3b2f' : k.big ? '#ffc83d' : '#ffffff') }
+  // One line, one colour, and a breath of shade so white still reads on white paint. No outline.
+  const line = (a, b, c) => { band(a - 0.7, b + 0.7, '#07123640'); band(a, b, c) }
+  const closing = () => line(low, low + B, off > 1 ? side : k.q && !clean ? '#ffffff' : k.hot ? '#ff3b2f' : k.big ? '#ffc83d' : '#ffffff')
   g.save(); g.globalAlpha *= seen
-  // Lit, the target is on top and whole. Unlit and late, you can see how far in the ring got.
-  // Waiting, it is a thin round line with the court and the ball showing through. Lit, it fills with gold light.
-  if (clean) { closing(); const a = g.globalAlpha; g.globalAlpha = a * 0.55; disc(TARGET, '#ffc400'); g.globalAlpha = a; band(TARGET - 2.6, TARGET + 0.9, '#8a5a00'); band(TARGET - 2.2, TARGET + 0.5, '#ffd21f') }
+  // Waiting, two thin round lines with the court and the ball showing through. The instant they meet they are one gold circle.
+  if (clean) { const a = g.globalAlpha; g.globalAlpha = a * 0.16; disc(TARGET, '#ffc400'); g.globalAlpha = a; line(TARGET - LINE, TARGET + 1.2, '#ffd21f') }
   else if (off > 1) {
     // Mistimed. The gap you left is filled in, so how wrong and which way is one look. Then the target breaks and drops.
     const a = g.globalAlpha, u = off > 2 ? Math.min(1, (k.age || 0) / 0.5) : 0, w = off > 2 ? 0 : Math.sin((k.age || 0) * 60) * 2.2 * Math.max(0, 1 - (k.age || 0) / 0.22)
     g.globalAlpha = a * 0.45 * (1 - u); if (low > TARGET) band(TARGET, low, side); else band(Math.max(0, low), TARGET, side); g.globalAlpha = a * (1 - u * 0.6); closing(); g.globalAlpha = a
     g.translate(k.x + w, k.y + 34 * u * u); g.rotate((k.e > 0 ? -1 : 1) * 0.8 * u); g.lineCap = 'butt'
-    for (const h of [0, 1]) for (const [c, l] of [[dark, 5], [side, 3]]) { g.strokeStyle = c; g.lineWidth = l; g.beginPath(); g.arc((h ? -1 : 1) * 5 * u, 0, TARGET - 0.5, -1.57 + h * 3.14 + u * 0.35, 1.57 + h * 3.14 - u * 0.35); g.stroke() }
-  } else { const a = g.globalAlpha; g.globalAlpha = a * 0.22; disc(TARGET, dark); g.globalAlpha = a; band(TARGET - 1.9, TARGET + 0.7, dark); band(TARGET - 1.3, TARGET, '#e6f24a'); closing() }
+    for (const h of [0, 1]) for (const [c, l] of [['#07123640', 3.4], [side, 2]]) { g.strokeStyle = c; g.lineWidth = l; g.beginPath(); g.arc((h ? -1 : 1) * 5 * u, 0, TARGET - 0.5, -1.57 + h * 3.14 + u * 0.35, 1.57 + h * 3.14 - u * 0.35); g.stroke() }
+  } else { const a = g.globalAlpha; g.globalAlpha = a * 0.12; disc(TARGET, dark); g.globalAlpha = a; line(TARGET - LINE, TARGET, '#ffffff'); closing() }
   g.restore()
 }
 
@@ -5453,8 +5454,9 @@ function portrait(g, id, mood, x, y, k = 1, dark = null, more = 0) {
   const n = heroes.findIndex((q) => q.id === id), r = n < 0 ? order.indexOf(id) : 7 + (n >> 2), w = FW * k, h = FH * k
   if (n >= 0) mood = n & 3
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'
+  // The top sliver is left out: the man above him on the sheet bleeds into it, and on a flat colour it shows as a line.
   // Off the ground, his shirt goes on down to the floor.
-  const put = (from, u, v) => { g.drawImage(from, u * Z, v * Z, FW * Z, FH * Z, Math.round(x - w / 2), Math.round(y - h), w, h); if (more > 0) g.drawImage(from, u * Z, (v + FH) * Z - 2, FW * Z, 1, Math.round(x - w / 2), Math.round(y) - 0.5, w, more + 0.5); g.imageSmoothingEnabled = false }
+  const put = (from, u, v) => { const c = 3 / Z; g.drawImage(from, u * Z, (v + c) * Z, FW * Z, (FH - c) * Z, Math.round(x - w / 2), Math.round(y - h) + c * k, w, h - c * k); if (more > 0) g.drawImage(from, u * Z, (v + FH) * Z - 2, FW * Z, 1, Math.round(x - w / 2), Math.round(y) - 0.5, w, more + 0.5); g.imageSmoothingEnabled = false }
   if (!dark) return put(sheet, mood * FW, r * FH)
   shade ||= Object.assign(document.createElement('canvas'), { width: FW * Z, height: FH * Z })
   const c = shade.getContext('2d')
@@ -5491,7 +5493,7 @@ function board(f, id, u, b) {
   let x = last ? run(run(n ? was[0] : from, home(n), v / 0.4), bx, (v - 0.55) / 1.15) : run(run(n ? was[0] : from, home(n), v / 0.3), meet, (v - 0.3) / 0.5), z = run(deep(was[1]), last ? 80 : deep(bz), v / 0.8)
   const [px, py] = at(x, z), way = last ? (v < 0.5 ? Math.sign(home(n) - was[0]) : Math.sign(bx - x)) || 1 : Math.sign(bx - x) || 1, hit = !last && v > 0.86, late = last && v > 1.05
   const fly = Math.min(1, v / 0.62), [sx, sy] = [b.x + (n ? -Math.sign(bx) * half * 0.4 : half * 0.25), low + 3], [ex, ey] = at(bx, bz), on = Math.min(1.6, v / 0.62)
-  for (let i = 0; i <= n; i++) { if (i === n && v < 0.62) break; const [a, c] = at(balls[i][0], balls[i][1]); g.strokeStyle = ink.ball; g.lineWidth = 1; g.beginPath(); g.ellipse(a, c, 6, 2.4, 0, 0, 6.2832); g.stroke(); text(g, String(i + 1), a + ((balls[i][0] > 0) !== balls.slice(0, i).some((o) => Math.hypot(o[0] - balls[i][0], (o[1] - balls[i][1]) / 2) < 5) ? 9 : -15), c - 4, ink.ball, { edge: ink.dark }) }
+  for (let i = 0; i <= n; i++) { if (i === n && v < 0.62) break; const [a, c] = at(balls[i][0], balls[i][1]); g.strokeStyle = ink.ball; g.lineWidth = 1; if (!balls.slice(0, i).some((o) => Math.hypot(o[0] - balls[i][0], (o[1] - balls[i][1]) / 2) < 5)) { g.beginPath(); g.ellipse(a, c, 6, 2.4, 0, 0, 6.2832); g.stroke() } text(g, String(i + 1), a + ((balls[i][0] > 0) !== balls.slice(0, i).some((o) => Math.hypot(o[0] - balls[i][0], (o[1] - balls[i][1]) / 2) < 5) ? 9 : -17), c - 4, ink.ball, { edge: ink.dark }) }
   if (v > 0.62) at1(n + 1, 'bounce', 0.7)
   person(g, id, late ? 'whiff' : hit ? (kind === 'slice' ? 'slice' : 'swing') : 'ready', late ? (v - 1.05) * beat0 : hit ? (v - 0.86) * beat0 : 0, px, py, { side: way, time: now, beat: hit || late || Math.abs(x - boardAt[0]) + Math.abs(z - boardAt[1]) < 0.02 ? null : now * 2.7, way })
   boardAt = [x, z]
@@ -5516,17 +5518,12 @@ const side = () => Math.min(s.w * 0.52, s.w * 0.53 - s.right) - 10, middle = () 
 // Upright he stands on a dark plate that holds the words. Sideways the words are beside him.
 function poster({ id, color, mood, head, sub, line, t, dark, enter = true, bob = 0, roomy = false, walk = false, plan = null, u = 0 }) {
   const g = s.g, tall = s.tall
-  s.backdrop(Math.min(6, save.round), now, 0, true)
-  g.fillStyle = color + 'c0'
+  // One flat colour and him. No court showing through, no lamp, no ring.
+  g.fillStyle = color
   g.fillRect(0, 0, s.w, s.h)
-  // Light behind his head.
   const act = !!plan, K = act ? 0.78 : 1
   // The plan gets the room and he makes way for it.
   const plate = tall ? Math.max(act ? 118 : 78, Math.round((s.h - s.foot) * (act ? 0.52 : 0.27))) + s.foot : 0, floor = s.h - plate, x = !tall && !act && ((id === 'alcaraz' && mood === 1) || (id === 'djokovic' && mood === 3)) ? FW / 2 - (id === 'djokovic' ? 20 : 6) : Math.round(s.w * (tall ? 0.5 : 0.27)), up = enter ? (1 - mix(t / 0.3)) * 60 : 0
-  const beam = tint(color, dark ? 0.7 : 1.22)
-  // One lamp over him that falls away into the dark of the stands, and one thin white line round his head.
-  { const cy = floor - 78 * K, far = Math.max(s.w, s.h) * 0.75, lamp = g.createRadialGradient(x, cy, 10, x, cy, far); lamp.addColorStop(0, beam + 'e0'); lamp.addColorStop(0.32, beam + '60'); lamp.addColorStop(0.6, '#04081c30'); lamp.addColorStop(1, '#04081cd0'); g.fillStyle = lamp; g.fillRect(0, 0, s.w, s.h)
-    g.strokeStyle = '#ffffffb0'; g.lineWidth = 1; g.beginPath(); g.arc(x, cy, 74 * (calm.matches ? 1 : 0.6 + 0.4 * mix(t / 0.35)), 0, 6.2832); g.stroke() }
   const [ax, ay] = calm.matches ? [0, 0] : walk ? walks[id](t) : [0, up]
   const room = tall || plan ? (tall ? s.w : s.w * 0.52) - 10 : side(), q = tall ? s.w / 2 : plan || !s.right ? Math.round(s.w * 0.72) : middle()
   // The biggest letters that fit, a name and a verb on their own rows if they must.

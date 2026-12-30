@@ -70,7 +70,7 @@ const foes = [
     serve: 0.395, rally: 0.9, big: 0.63, spin: 0.85, stand: 5, returns: 5.5, ritual: 0.6, prep: 0.6, run: 16.1, hold: 0.5, risk: 0.04, lob: 0.75,
     sly: true,
     top: 103, plays: [['heavy', 'drop'], ['power', 'wide'], ['rally', 'flurry'], ['wide', 'power'], ['heavy', 'power', 'rush'], ['slice', 'heavy', 'power']],
-    tip: 'DEEP THEN SHORT', kit: '#ef5a8c' },
+    tip: 'PIN HIS BACKHAND', kit: '#ef5a8c' },
   { id: 'nadal', name: 'NADAL', flag: 'ESP', serves: true, lefty: true,
     serve: 0.41, rally: 0.94, big: 0.72, spin: 1, stand: 8, returns: 12, ritual: 1.5, prep: 0.6, run: 16.3, hold: 0.65, risk: 0.015, lob: 0.4,
     top: 112, plays: [['heavy', 'heavy', 'wide'], ['heavy', 'heavy', 'power'], ['heavy', 'slice', 'heavy', 'wide'], ['heavy', 'flurry'], ['heavy', 'power', 'rush'], ['heavy', 'heavy', 'drop']],
@@ -1168,11 +1168,13 @@ class Match {
       to={x:aim*12.6,z:60}
       T=.58;spin=.74;spring=.57
     }
-    // Swinging at nothing puts it in the net.
+    // Carlos can finish a short reply under sustained pressure. The first
+    // scramble stays playable. Use the visible grade, never an extra roll.
+    const putaway = this.foeInfo.id==='alcaraz' && b.shortAttack && this.pressure>=3
     const rushed = q === 'soft' && (b.heavyPressure
       ? Math.abs(off) > (this.pressure>=2 ? .18 : .25)*this.rule.window
       : this.pressure >= 2 || (b.hard && Math.abs(off) > .28*this.rule.window))
-    const fault = (rushed || Math.abs(off) > .36*this.rule.window) && !sitter
+    const fault = (rushed || (putaway && q==='soft') || Math.abs(off) > .36*this.rule.window) && !sitter
     if (fault) { T = 0.5; to = { x: b.x * 0.6, z: NET - 0.4 }; spring = 0.25; skid = 0.02 }
     this.gassed = spent || (!angle && !free && !b.over && q!=='soft' && b.to.z>=14 && b.z>2 && !b.hard)
     const tween = b.over && !fault
@@ -1492,10 +1494,11 @@ class Match {
       const loose = !forced && this.shots>1 && this.rnd() < risk && !(info.id==='alcaraz' && !net && hurt<.25 && slack>.12)
       if (forced || jam || loose || slack < 0) { const r = this.rnd(); this.fault = { how: r < 0.5 ? 'net' : r < 0.8 ? 'wide' : 'long', forced: forced || jam || slack < 0 } }
       b.short = !!(rally && !b.behind && !b.angle && b.kind==='drive' && b.to.z<68 && hurt<.35)
-      // Right-handed opponent faces us. A central sitter gives him
-      // room to run around the backhand. A stretched player cannot.
-      b.windUp = info.id==='alcaraz' && rally && !b.behind && !b.angle && hurt<.29 &&
-        b.kind==='drive' && (b.to.x<f.x-1 || b.short && b.to.x<3)
+      // A first deep block buys time. Leave it central again and Carlos
+      // can circle the ball. Pin his backhand or brake him to stop the load.
+      const central = Math.abs(b.to.x)<3 && (b.short || (b.to.z<70 && b.q!=='perfect') || repeats)
+      b.windUp = info.id==='alcaraz' && rally && !b.behind && !b.angle && !b.pin &&
+        !b.trick && hurt<.29 && b.kind==='drive' && (central || b.to.x<f.x-1)
       if (b.windUp) {
         // A central short ball only becomes an inside-out forehand if
         // there's actually space and time to set the feet to its right.
@@ -1860,7 +1863,7 @@ class Match {
     // The neutral rhythm only advances on a playable baseline exchange.
     // Breaking it buys real time, never a pause or a scripted point.
     const broken = b.reset || b.cutBack || b.behind || (b.kind==='slice' && b.to.z>=70 && !b.read)
-    const cannon = b.windUp && !volley && ['attack','power','heavy','rally','wide'].includes(move)
+    const cannon = b.windUp && !volley && b.x < f.x && ['attack','power','heavy','rally','wide'].includes(move)
     const steady = !cannon && !volley && !this.flurry && !f.stretch && !b.approach && b.kind!=='serve' &&
       ['rally','junk','heavy','wide','power','slice','attack'].includes(move)
     if (cannon) {
@@ -1868,8 +1871,10 @@ class Match {
       // still arrive high but gives the receiver longer after the bounce.
       const angle = b.short && Math.abs(mx)<5 && Math.abs(from.x)>2
       to = {x:away*(angle ? 12 : b.short ? 10.9 : 8.8),z:angle ? 6 : b.short ? 5 : Math.abs(from.x)>6 ? 11 : 8}
-      T = b.short ? .59 : .66
-      kind='spin';spring=.72;skid=.87
+      // Drive through the bounce. The launch solver still enforces
+      // net clearance and his speed limit, including down the line.
+      T = b.short ? .53 : .57
+      kind='spin';spring=.75;skid=.94
     }
     // The far player's backhand is on our right. Determine the wing
     // relative to his feet. Sliding, wrong-footed and retreating balls
@@ -1877,7 +1882,7 @@ class Match {
     const backhand = info.id==='djokovic' && !broken && !volley && !this.flurry &&
       !f.stretch && !b.pin && b.x-f.x>.8 && b.kind==='drive' &&
       ['attack','power','wide','rally'].includes(move)
-    const spin = backhand ? .54 : move==='return' && to.z<4 ? .44 : cannon ? 1.31 : { slice: -0.25, drop: -0.2, spin: Math.max(0.5, info.spin), moon: 0.4, sitter: 0, flat: 0, blast: 0.35 * (0.5 + info.spin) }[kind] ?? info.spin
+    const spin = backhand ? .54 : move==='return' && to.z<4 ? .44 : cannon ? 1.48 : { slice: -0.25, drop: -0.2, spin: Math.max(0.5, info.spin), moon: 0.4, sitter: 0, flat: 0, blast: 0.35 * (0.5 + info.spin) }[kind] ?? info.spin
     if (steady && !broken) {
       // Aim at racket time, never at bounce time. Fit the neutral player's
       // contact first. The chosen entrant and surface still change the cue.
@@ -2000,12 +2005,12 @@ class Match {
       n.repeats = b.repeats
       this.pressure=Math.max(this.pressure,2)
     }
-    n.reset = !n.scouted && move==='rally' && (b.cutBack || b.reset)
+    n.reset = !n.bigForehand && !n.scouted && move==='rally' && (b.cutBack || b.reset)
     n.volley = volley
     n.approach = !volley && f.home.z < 64
     n.hard = !fault && mph > (rallyMph[info.id] || 70) * 1.15
     n.after = b.bounced ? Math.max(0, b.t - b.T) : null
-    this.emit('hit', { who: 'foe', move, kind, volley, trick:move==='tween' || move==='smash' ? move : undefined, backhand:n.backhand, flatRedirect:n.flatRedirect, returnPressure:n.returnPressure, heavyPressure:n.heavyPressure, reset:!!n.reset, after:n.after, pressure:this.pressure, approach:n.approach, fault: fault?.how || null, mph: Math.round(mph), hard: n.hard })
+    this.emit('hit', { who: 'foe', move, kind, volley, trick:move==='tween' || move==='smash' ? move : undefined, bigForehand:n.bigForehand, backhand:n.backhand, flatRedirect:n.flatRedirect, returnPressure:n.returnPressure, heavyPressure:n.heavyPressure, reset:!!n.reset, after:n.after, pressure:this.pressure, approach:n.approach, fault: fault?.how || null, mph: Math.round(mph), hard: n.hard })
     this.receive()
   }
   finish(won, why) {
@@ -2410,7 +2415,12 @@ const sounds = {
   },
   // Use one thud and one string sound per incoming stroke. Vary their
   // strength and duration instead of adding tones on top of the attack.
-  his: ({ id, hard, cut, volley, pickup, rhythm, heavyPressure, delivery }) => {
+  his: ({ id, hard, cut, volley, pickup, rhythm, heavyPressure, delivery, bigForehand }) => {
+    if (bigForehand && id==='alcaraz') {
+      tone(315,54,.13,.49,'triangle')
+      noise(.036,.57,3500,.95)
+      return noise(.185,.22,1470,.7,.021,.043)
+    }
     const [f, to, len, crack] = strings[id] || [200, 80, .07, 1300]
     if (volley) {
       tone(f * 1.2, to, pickup ? .068 : .032, pickup ? .16 : .28, 'triangle')
@@ -2493,6 +2503,12 @@ const sounds = {
   versus: (id) => { const [step, lead, bass, voice] = walkOn[id]; tune(lead, step, voice ? 0.2 : 0.1, voice); tune(bass, step, 0.22, 'triangle') },
   slide: () => noise(0.25, 0.25, 700, 0.6, 0, 0.12),
   pick: () => { tone(660, 660, 0.04, 0.09); tone(990, 990, 0.07, 0.09, 'square', 0.04) },
+  roster: i => {
+    const hz=330*2**([0,3,5,7,10,12][i]/12)
+    tone(hz,105,.058,.18,'triangle')
+    noise(.027,.17,2450)
+    tone(hz*2,hz*2,.104,.065,'triangle',.012)
+  },
   move: () => tone(520, 520, 0.03, 0.07),
   toss: () => tone(300, 420, 0.06, 0.05, 'triangle'),
   spin: () => noise(0.5, 0.2, 1800, 1.4, 0, 0.4),
@@ -2527,6 +2543,8 @@ M.audio={audio,wake,stands,omegaHit,play}}
 // Native playback and the OfflineAudioContext renderer share this exact list.
 const opponents = ['sinner','kyrgios','alcaraz','nadal','federer','djokovic','mannarino']
 function soundKey(name, arg, floor) {
+  if (name==='roster' && Number.isInteger(arg) && arg>=0 && arg<6) return 'roster-'+arg
+  if (name==='his' && arg?.id==='alcaraz' && arg.bigForehand) return 'his-alcaraz-forehand'
   if (name === 'hit') {
     const kind = ['serve','lob','slice'].includes(arg?.kind) ? arg.kind : 'drive'
     const grade = arg?.fault || arg?.q === 'soft' ? 'soft' : arg?.q === 'perfect' ? 'perfect' : 'good'
@@ -5268,8 +5286,10 @@ class Screen {
     this.g.imageSmoothingEnabled = false
     const tall = this.tall
     // Use the match projection throughout practice, including long lobs.
-    const yN=Math.round(h*(tall?.79:.875))
-    const yF=Math.round(tall?Math.max(h*.3,this.top+108):Math.max(76,h*.355))
+    // A landscape tab can lose almost a third of its height to Safari.
+    // Reserve the entire closing ring and the home indicator, even on return.
+    const yN=tall?Math.round(h*.79):Math.min(Math.round(h*.875),h-this.foot-44)
+    const yF=Math.round(tall?Math.max(h*.3,this.top+108):Math.max(68,h*.33))
     const kf = tall ? 0.66 : 0.6
     const half = Math.min((w - 2*Math.max(this.left||0,this.right||0)) * (tall ? 0.35 : 0.31), (yN - yF) * (tall ? 0.6 : 1.12)) * (this.ed.view || 1)
     const H0 = (yF - yN * kf) / (1 - kf), d = (78 * kf) / (1 - kf)
@@ -5693,8 +5713,9 @@ class Screen {
     }
     g.save()
     const on=grade==='perfect', rim=on?quality.perfect:arm||grade==='good'?quality[grade]:danger?'#ff734b':'#fff'
-    g.globalAlpha=alpha*(on?.91:.72)
-    stroke(R,band*2,on?'#ffdc38':ink.ball)
+    // Keep gold exclusive to clean timing, including under red pressure.
+    g.globalAlpha=alpha*(on?1:.78)
+    stroke(R,band*2,on?'#ffcf16':ink.sky)
     g.globalAlpha=alpha
     stroke(r,3,'#081538cc')
     g.lineWidth=1.8;g.strokeStyle=rim;g.stroke()
@@ -6102,8 +6123,8 @@ const here = () => (host ? parent.location : location).href.split(/[?#]/)[0]
 // ---------- what this browser remembers ----------
 const blank = () => ({ round: 0, won: 0, lost: 0, fell: 0, tips: {}, taught: {}, best: null, titles: 0, sound: true })
 // Practice has its own in-memory draw. Preserve even a partly played tournament.
-// The test harness also allows direct links to individual opponents.
-let practice = params.has('test') ? foes.findIndex(f=>f.id===params.get('practice')) : -1
+// Reopen the same one-off opponent when a match link is shared or reloaded.
+let practice = foes.findIndex(f=>f.id===params.get('practice'))
 // Keep links and preferences from 112 working. Practice never writes a tour pick.
 const linked = playerOf(params.get('player') || params.get('style'))
 // The installed app already has an isolated WKWebView and native backup.
@@ -6225,7 +6246,7 @@ function turn(step) {
     menu[0][0]=playerLabel()
     at=now
     pick=0
-    sound('move')
+    if(step)sound('roster',preview)
     announcePlayer()
     return
   }
@@ -6255,7 +6276,7 @@ let bank = 0, story = 0, paused = null, note = null
 const say = (t) => { if (live.textContent !== t) live.textContent = t }
 function go(next, items = null) {
   if(next!=='players')opening=null
-  if(mode && mode!==next && (mode==='warmup'||next==='warmup'||next==='versus'||mode==='versus'))dissolve=snapshot()
+  if(mode && mode!==next && (mode==='warmup'||next==='warmup'||next==='versus'||mode==='versus'||next==='card'))dissolve=snapshot()
   if(mode==='card' && next!=='card' && next!=='play') films.stop()
   if (mode==='play' && next!=='play' && s.plain) {
     s.plain=false
@@ -6329,7 +6350,7 @@ function heard(name, d) {
       const bad=d.q==='soft' || !!d.fault, big=d.signature && !!d.weapon
       const short=d.kind==='drive' && !d.angle && m.ball.to.z<=60 && !m.ball.fault
       const line=bad?(d.off<0?'LATE':'EARLY')+(short?' - SHORT':' - FRAME'):
-        big?(d.weapon==='BIG FH LEFT'?'OMEGA':d.weapon.replace(/ (LEFT|RIGHT|TAP)$/,''))+' '+mph(m.ball)+' MPH':
+        big?(d.weapon==='BIG FH LEFT'?'OMEGA':d.weapon.startsWith('STEP ')?'ZHENG STEP':d.weapon.replace(/ (LEFT|RIGHT|TAP)$/,''))+' '+mph(m.ball)+' MPH':
         judgement(d)+(short?' - SHORT':d.kind==='serve'?' '+mph(m.ball)+' MPH':'')
       called.contact={at:m.time,bad,short,big,line,color:bad||short?'#ff886d':big||d.q==='perfect'?ink.gold:'#fff'}
       sound(d.trick === 'smash' ? 'smash' : d.trick === 'dive' ? 'dive' : 'hit', d)
@@ -6357,7 +6378,7 @@ function heard(name, d) {
     } else {
       const id = m.foeInfo.id
       if (m.ball.kind === 'serve' && !m.ball.heavyPressure && !m.opportunity && m.ball.situation!=='defence') speed(mph(m.ball), '#fff')
-      sound('his', { id, delivery:d.delivery, heavyPressure:d.heavyPressure, rhythm:d.rhythm, volley:d.volley, pickup:d.move==='pickup', pressure:d.pressure, hard: d.kind === 'serve' || d.hard, cut: ['slice', 'drop', 'rush'].includes(d.move) })
+      sound('his', { id, bigForehand:d.bigForehand && !d.fault, delivery:d.delivery, heavyPressure:d.heavyPressure, rhythm:d.rhythm, volley:d.volley, pickup:d.move==='pickup', pressure:d.pressure, hard: d.kind === 'serve' || d.hard, cut: ['slice', 'drop', 'rush'].includes(d.move) })
       const teaching = called.point!==m.points && !(called.cues>=2) && readCourt(m)
       if (!teaching && m.ball.reset && !d.fault && !called.reset) {
         called.reset=true
@@ -6367,7 +6388,7 @@ function heard(name, d) {
       // The shot he is famous for gets its name called, once a match.
       const known = teaching || d.fault ? null : { nadal: { heavy: 'LASSO' }, federer: { rush: m.shots === 2 && 'SNEAK ATTACK' }, alcaraz: { drop: 'DROP SHOT' }, kyrgios: { drop: 'UNDERARM' }, djokovic: m.foe.slid ? { [d.move]: 'THE SPLITS' } : {} }[id]?.[d.move]
       // The big one is called when it is big, and shows how big. Not when he only looked like it.
-      const big = !teaching && d.hard && { sinner: 'LASER', kyrgios: 'BOMB' }[id]
+      const big = !d.fault && d.hard && (d.bigForehand ? 'FOREHAND' : !teaching && { sinner: 'LASER', kyrgios: 'BOMB' }[id])
       if (big && !called[big]) { called[big] = d.mph; const q = beside(`${big} ${d.mph}`); fx.say(`${big} ${d.mph}`, q.x, q.y, '#fff', 0.8); talk('signature', { chance: 0.8 }) }
       if (known && !called[known] && !(known === 'UNDERARM' && m.shots > 1)) { called[known] = 1; const q = beside(known); fx.say(known, q.x, q.y, '#fff', 0.8); talk('signature', { chance: 0.8 }) }
       else if (d.move === 'drop') talk('drop', { chance: 0.4 })
@@ -6443,7 +6464,13 @@ let called = {}, tale = {}
 function howItWent() {
   const { why, shot, hole, mine, his } = tale, n = m.stats.longest, all = m.rule.target > 3
   if (m.style.id==='zheng' && lastWon && hole>=3) return 'NEVER IN DOUBT'
-  if (!lastWon) return all && !m.you ? 'NOT ONE POINT' : all && m.you > 2 ? 'YOU HAD GAME POINT' : why === 'ace' ? `HIS ACE. ${his} MPH` : n > 17 ? `IT TOOK ${n} SHOTS` : why === 'error' ? 'IN THE NET' : why === 'late' ? 'YOU WERE LATE' : 'DOUBLE FAULT'
+  if (!lastWon) {
+    if (why==='ace') return his ? `HIS ACE. ${his} MPH` : 'HIS ACE'
+    if (why==='double') return 'DOUBLE FAULT'
+    if (why==='error') return 'IN THE NET'
+    if (why==='late') return 'TOO LATE'
+    return all && m.you>2 ? 'YOU HAD GAME POINT' : ''
+  }
   return hole > 2 ? 'FROM 0-40 DOWN' : all && !m.him ? 'NO POINTS LOST' : why === 'ace' ? `ACE. ${mine} MPH` : n > 17 ? `${n} SHOT RALLY` : why === 'unforced' ? 'HE GAVE IT AWAY' : { CLEAN: 'CLEAN WINNER', SLIDING: 'SLIDING WINNER', KNIFED: 'KNIFED SLICE', ANGLE: 'WHAT AN ANGLE', LOB: 'OVER HIS HEAD' }[shot] || shot
 }
 function groundDirection(from,aim,side,lefty){
@@ -6511,6 +6538,7 @@ function versus() {
   if (save.round >= 7) return go('champ', champ())
   const id = foes[drawIndex()].id
   save.seen = { ...save.seen, [id]: (save.seen?.[id] ?? -1) + 1 }
+  cue=-1
   sound('versus', ed.all || id)
   go('versus')
   booth.call('intro', { player: id, force: true })
@@ -6702,6 +6730,12 @@ function lift(e) {
     }
     return
   }
+  // Only a deliberate Play tap may expand a top-level mobile browser.
+  if(e.type==='pointerup' && touch && mode==='title' && f.menu===0 && menu[0]?.[1]===choosePlayer &&
+     self===top && !globalThis.tennisApp && !navigator.standalone && document.fullscreenEnabled &&
+     !document.fullscreenElement && document.documentElement.requestFullscreen){
+    document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{})
+  }
   if (f.back) return e.type==='pointerup' && turn(-1)
   if (f.menu !== undefined) { if (e.type === 'pointerup' && (mode==='title' || mode==='players' || mode==='opponents' || mode==='pause' || now-at>.2)) choose(f.menu); return }
   if (e.type === 'pointerup' && mode === 'play' && m.phase === 'ready' && !f.sent) m.press('drive', f.aim)
@@ -6723,8 +6757,8 @@ function skip() {
 }
 function drawMenu(y, gap = 15, mid = s.w / 2) {
   const g = s.g, w = Math.max(...menu.map((i) => wide(i[0])))
-  const x = Math.max(13,Math.round(mid - w / 2))
   rows = menu.map((item, i) => {
+    const x = Math.max(13, Math.round(mid - (mode==='card' ? wide(item[0]) : w) / 2))
     const v = y + i * gap, on = i === pick, turns = mode === 'title' && i === menu.length - 1
     text(g, item[0], turns ? mid - wide(item[0]) / 2 : x, v, on ? ink.ball : '#fff', { edge: ink.dark })
     if (on && !turns && Math.floor((now - at) * 3) % 3 !== 2) for (let k = 0; k < 4; k++) { g.fillStyle = ink.ball; g.fillRect(x - 12 + k, v + k, 1, 8 - 2 * k) }
@@ -6803,25 +6837,29 @@ const plays = {
   nadal:     ['HIGH BALL LEFT', [24,11], [-29,5], [16,3], [-2,4]],
   mannarino: ['CUT THEN DRIVE', [25,6], [-28,8], [0,3], [22,5]],
   kyrgios:   ['VARY THE DEPTH', [19,13], [30,4], [-8,4], [24,4]],
-  alcaraz:   ['DEEP THEN SHORT', [-29,5], [0,33], [-26,1], [-5,24]],
+  alcaraz:   ['PIN HIS BACKHAND', [27,6], [32,3], [0,5], [23,4]],
   federer:   ['LOW THEN LOB', [6,34], [-10,5], [14,5], [0,34]],
   djokovic:  ['KEEP IT DEEP', [3,7], [-28,6], [0,4], [-19,4]],
 }
 for (const [id, [caption, a, b, start, end]] of Object.entries(plays)) diagrams[id] = (t, area) => {
   const g=s.g, k=Math.min(1.65,(area.h-31)/61,(area.w-12)/92)
   const mid=area.x, y=area.y+(area.h-61*k-20)/2
-  const u=mix((t-.13)/.67), v=mix((t-.94)/.58)
+  const u=Math.min(1,Math.max(0,(t-.13)/.67)), v=Math.min(1,Math.max(0,(t-.94)/.58))
   g.save()
   g.translate(Math.round(mid),Math.round(y+4));g.scale(k,k)
   box('#164fa4',-40,0,80,46)
   for(const x of [-40,39]) box('#bed8fa',x,0,1,46)
   for(const row of [0,26,45]) box('#bed8fa',-40,row,80,1)
   box('#bed8fa',0,26,1,19);box('#fff',-42,44,84,2)
-  const path=(target,phase,c)=>{
-    const [x,z]=target
-    g.beginPath();g.moveTo(8,54)
-    g.lineTo(8+(x-8)*phase,54+(z-54)*phase);g.strokeStyle=c;g.lineWidth=1.6;g.stroke()
-    s.disc(8+(x-8)*phase,54+(z-54)*phase,2.8,c)
+  const path=([x,z],phase,c)=>{
+    const px=8+(x-8)*phase,py=54+(z-54)*phase
+    const height=Math.sin(phase*Math.PI)*7
+    s.disc(px,py,2.5,ink.night)
+    s.disc(px,py-height,phase===1?3.4:2.8,c)
+  }
+  if (!calm.matches) {
+    if(t>=1.52) at1(2,'bounce',.58)
+    else if(t>=.80) at1(1,'bounce',.58)
   }
   const slide=mix((t-.34)/1.03)
   const x=start[0]+(end[0]-start[0])*slide, z=start[1]+(end[1]-start[1])*slide
@@ -6919,8 +6957,8 @@ function poster({ id, color, mood, head, sub, line, t, dark, enter = true, bob =
   if (tall) { g.fillStyle = ink.dark; g.fillRect(0, floor, s.w, plate) }
   if (sub) text(g, sub, q, top, '#fff', { align: 0.5, edge: ink.dark })
   heads.forEach((h, i) => text(g, h, q, top + (sub ? 13 : 0) + i * 20, '#fff', { align: 0.5, scale: k, edge: ink.dark, drop: ink.dark }))
-  const scene = practice>=0 || save.tips[id] || save.seen?.[id]>0 ? diagrams[id] : gags[id]
-  if (act) scene(calm.matches ? 99 : gag, tall ? { x: q, y: floor + 2, w: s.w, h: plate - 2 - s.foot, floor, face: floor + sink } : { x: q, y: top + high + 6, w: room, h: s.h - top - high - 12, floor, face: floor })
+  const scene = walk || practice>=0 || save.tips[id] || save.seen?.[id]>0 ? diagrams[id] : gags[id]
+  if (act) scene(calm.matches ? 99 : gag, tall ? { x: q, y: floor + 2, w: s.w, h: plate - 2 - s.foot, floor, face: floor + sink } : { x: q, y: top + high + 6, w: room, h: s.h - s.foot - top - high - 12, floor, face: floor })
   let y = tall ? floor + 13 : top + high + 14
   if (line) {
     const most = tall ? (roomy ? 3 : 2) : 3, big = wrap(line, Math.floor(room / 2)), fits = (k) => big.length <= most && big.every((l) => wide(l) * k <= room + 6), two = fits(2) || (s.den === 2 && fits(1.5)), rowsOf = two ? big : wrap(line, room - (tall ? 6 : 14))
@@ -6936,7 +6974,8 @@ function cutout(g,id,cx,base,size,head=false){
   const original=document.getElementById('photo-'+id)
   const W=head?112:416,H=head?96:300
   if(!im?.naturalWidth){
-    if(original?.naturalWidth)playerPhoto(g,id,cx-size/2,base-size,size)
+    // The first HTML chunk already includes the six print previews.
+    playerPhoto(g,id,cx-size/2,base-size,size)
     return
   }
   const u=head||alex?0:n%4*416,v=alex?0:head?96*(7+n):n===4?2400:2100
@@ -7303,7 +7342,7 @@ const views = {
   versus(t) {
     const f=foes[drawIndex()],id=ed.all||f.id,info=ed.all?foes.find(o=>o.id===id):f
     poster({id,color:bandColor(info),mood:0,head:info.name,sub:entrant.id.toUpperCase()+' VS',
-      line:info.tip,t,dark:null,walk:true})
+      line:null,t,dark:null,walk:true,gag:t})
   },
   // The prize, once at the start.
   rail(t) {
@@ -7363,29 +7402,37 @@ const views = {
   },
   card(t) {
     const g=s.g, w=s.w, h=s.h-s.top-s.foot, split=!s.tall && s.span>=262
-    const q=Math.round(s.left+s.span*(split ? .73 : .5)), room=Math.floor((split?s.span*.54:s.span)-10)
+    const room=Math.floor(split ? Math.min(206,s.span*.54-10) : s.span-24)
     const f=m.foeInfo, name=(lastWon?m.meName:f.name)+' WINS'
     const next=practice>=0?'PRACTICE':save.round===7?'CHAMPION':save.round===6?'FINAL NEXT':'ROUND '+(save.round+1)+' NEXT'
     const hint=lastWon && practice>=0 ? [] : wrap(lastWon?next:tale.fix || f.tip,room)
     const summary=wrap(howItWent() || (m.you+'-'+m.him),room)
-    const panel=42+11*(summary.length+hint.length)+20*menu.length
-    const width=Math.floor(Math.min(split?s.span*.43:s.span-12,(split?h-12:h-panel-8)*1.4,216))
-    const height=Math.round(width/1.4), x=Math.round((split?s.left+s.span*.225:q)-width/2)
-    const top=Math.round(s.top+(h-height-(split?0:panel))/2)
+    // Size the whole result together. Video is fit, never stretched or cropped.
+    const scale=Math.min(2,Math.floor(room*4/wide(name))/4)
+    const heading=Math.ceil(8*scale)+7
+    const panel=heading+11*(summary.length+hint.length)+12+20*(menu.length-1)+8
+    const gap=split?20:15
+    const height=Math.max(1,Math.floor(Math.min(split?h*.68:h-panel-gap-10,
+      split?s.span-room-gap-20:s.span*.62,(split?332:238)/s.px)))
+    const width=Math.floor(Math.min(height*(split?1.12:1.4),split?s.span-room-gap-16:s.span-18))
+    const mid=s.left+s.span/2
+    const q=Math.round(mid+(split?(width+gap)/2:0))
+    const x=Math.round(mid-width/2-(split?(room+gap)/2:0))
+    const top=Math.round(s.top+(h-height-(split?0:panel+gap))/2)
     s.backdrop(Math.min(6,save.round),now,0,true)
-    box('#081444df',0,0,w,s.h)
+    box('#070e2bf5',0,0,w,s.h)
     const playing=!calm.matches && films.paint(s.g,f.id,lastWon,x,top,width,height)
     if (!playing && (calm.matches || t>=.16 || !films.expected(f.id,lastWon))) {
-      portrait(g,f.id,lastWon?3:2,x+width/2,top+height,height/FH)
+      portrait(g,f.id,lastWon?3:2,x+width/2,top+height,Math.min(height/FH,width/FW))
     }
-    let y=split?Math.round(s.top+(h-panel)/2)+5:top+height+12
+    let y=split?Math.round(s.top+(h-panel)/2):top+height+gap
     const center=(a,c='#fff',scale=1)=>text(g,a,q,y,c,{align:.5,scale,edge:ink.dark})
-    center(name,ink.ball,biggest(name,room))
-    y+=22
+    center(name,'#fff',scale)
+    y+=heading
     for(const a of summary){center(a); y+=11}
     y+=3
-    for(const a of hint){center(a,ink.sky); y+=11}
-    drawMenu(y+8,20,q)
+    for(const a of hint){center(a,lastWon?ink.sky:ink.ball); y+=11}
+    drawMenu(y+9,20,q)
   },
   // The one cutscene: the wrong man is in the final.
   paper(t) {
@@ -7569,7 +7616,7 @@ function timingRead() {
   const wait=inbound && !m.arm && m.time-called.ahead<.35
   const caption=wait?'WAIT':show?report.line:cue || (pressure&&(report?.short||report?.bad||m.ball.scouted)?warning:null)
   if(!caption)return false
-  const g=s.g, pos=s.left+s.span*.5, y=s.h-s.foot-(s.tall?23:12)
+  const g=s.g, pos=cueX(wide(caption)), y=s.h-s.foot-(s.tall?23:12)
   const unit=Math.min(1,(s.span-12)/wide(caption))
   // Keep the call below the contact target, in the original outlined type.
   const color=show?report.color:cue?ink.ball:'#fff'
@@ -7577,14 +7624,20 @@ function timingRead() {
   return true
 }
 
+// On a shallow court keep the gesture and timing text out of the swing.
+function cueX(width) {
+  const mid=s.left+s.span/2
+  if(s.tall || s.span<260)return mid
+  const edge=Math.max(s.span*.16,width/2+6)
+  const contact=s.target?.x ?? s.pt(m.me.x,m.me.z).x-(s.off||0)
+  return contact>=mid?s.left+edge:s.w-s.right-edge
+}
 function coach() {
   if(timingRead())return
   const l = lesson()
   if (!l) return
   const g = s.g, y = Math.min(s.h - s.foot - (touch ? 25 : 14), Math.round(s.yN) + (s.tall ? 50 : 10))
-  // Put the serve prompt in the empty half of the baseline, outside the toss.
-  const lane = !s.tall && m.phase==='ready' && s.span>=252 ? (m.me.x>0 ? .29 : .71) : .5
-  const x = Math.round(s.left+s.span*lane)
+  const x=Math.round(cueX(wide(l.word)+(touch?0:70)))
   if (!touch) {
     const cap = (cx, w, t, arrow) => {
       g.fillStyle = ink.dark; g.fillRect(cx, y - 3, w, 14); g.fillStyle = '#fff'; g.fillRect(cx + 1, y - 2, w - 2, 11)
@@ -7622,7 +7675,9 @@ let last = 0
 // even if neither the viewport size nor device pixel ratio changed.
 function fit() {
   const c = getComputedStyle(probe)
-  if (s.fit(innerWidth, innerHeight, devicePixelRatio || 1, { top: parseFloat(c.paddingTop) || 0, bottom: parseFloat(c.paddingBottom) || 0, left: parseFloat(c.paddingLeft) || 0, right: parseFloat(c.paddingRight) || 0 })) {
+  const vv=globalThis.visualViewport
+  const height=vv && vv.scale===1 && vv.height>0 ? Math.min(innerHeight,Math.round(vv.height)) : innerHeight
+  if (s.fit(innerWidth, height, devicePixelRatio || 1, { top: parseFloat(c.paddingTop) || 0, bottom: parseFloat(c.paddingBottom) || 0, left: parseFloat(c.paddingLeft) || 0, right: parseFloat(c.paddingRight) || 0 })) {
     views.paper.sheet=null
     opening=dissolve=null
     if(lessonCourt)lessonCourt.lastTarget=lessonCourt.label=null

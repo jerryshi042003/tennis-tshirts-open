@@ -28,11 +28,12 @@
 [data-tennis-open]>button.tto-play{inset:0;display:grid;place-items:center;touch-action:manipulation}
 [data-tennis-open]>iframe.tto-ready~button.tto-play svg{display:none}
 [data-tennis-open]>button.tto-play:focus-visible{outline:3px solid #e6f94a;outline-offset:-3px}
-[data-tennis-open]>button.tto-close{display:none;top:env(safe-area-inset-top);left:env(safe-area-inset-left);width:48px;height:48px;color:#fff}
+[data-tennis-open]>button.tto-close{display:none;top:env(safe-area-inset-top);right:env(safe-area-inset-right);width:48px;height:48px;color:#fff}
 [data-tennis-open]>button.tto-close:focus-visible{outline:3px solid #e6f94a;outline-offset:-6px}
 [data-tennis-open] svg{display:block;margin:auto}
 [data-tennis-open][data-tennis-open].tto-full{position:fixed!important;inset:0!important;width:100%!important;height:100dvh!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;transform:none!important;z-index:2147483000!important;overscroll-behavior:contain}
-[data-tennis-open].tto-full>button.tto-close{display:grid}`
+[data-tennis-open].tto-full>button.tto-close{display:grid}
+[data-tennis-open].tto-full>iframe.tto-playing~button.tto-close{display:none}`
   const boot = (root) => {
     if (root.tennisOpen) return
     root.tennisOpen = true

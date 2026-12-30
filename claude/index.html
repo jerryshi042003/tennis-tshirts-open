@@ -5502,6 +5502,8 @@ function frame(t) {
   if (served) flying()
   sweep()
   s.end(now)
+  // In a shop page the X is in the corner the pause mark needs during a point, so it waits for the pause.
+  if (host) frameElement.classList.toggle('tto-playing', mode === 'play')
   // A phone that cannot keep up gets the plainer picture, once, for good.
   heavy += (performance.now() - from - heavy) * 0.02
   if (heavy > 10 && !s.plain && mode === 'play') { s.plain = true; s.key = '' }

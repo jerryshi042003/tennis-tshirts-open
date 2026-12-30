@@ -4973,8 +4973,67 @@ function approach(m,e,danger){
 }
 
 M.approach={approach}}
+{const { at, STEP }=M.sim;
+
+// Read-only match presentation. No clock, random draws or changes to the ball.
+// Use the same eligibility flags as the fast approach, including wide chases.
+function doubleTime(b) {
+  return b.heavyPressure || b.situation==='defence' || b.scouted
+}
+
+function warningFor(m, contact) {
+  const b=m.ball
+  if(m.phase!=='live' || b?.by!=='foe' || b.gone || b.fault || b.let || !doubleTime(b))return null
+  if(b.kind==='serve')return b.delivery==='slice'?'SLICE SERVE':b.heavyPressure?'BIG SERVE':'WIDE SERVE'
+  if(contact?.bad)return 'MISHIT'
+  if(b.scouted)return 'HE READ IT'
+  if(b.shortAttack)return contact?.middle?'TOO SAFE':'SHORT BALL'
+  if(b.plusOne)return 'FAST RETURN'
+  if(b.move==='smash')return 'SMASH'
+  if(b.kind==='drop')return 'DROP SHOT'
+  if(b.over)return 'LOB'
+  if(b.bigForehand)return 'BIG FOREHAND'
+  if(b.backhand)return 'BIG BACKHAND'
+  if(b.volley)return 'VOLLEY'
+  if(b.move==='pass')return 'PASS'
+  if(b.move==='attack' || b.heavyPressure)return 'ATTACK'
+  return 'WIDE'
+}
+
+const names={
+  RETURN:'HUGE RETURN', STEP:'ZHENG STEP', LEFTY:'LEFTY HOOK', LINE:'DOWN THE LINE',
+  'BIG FH':'OMEGA', 'BIG SERVE':'BIG SERVE', SERVE:'FIRST STRIKE',
+  'PLUS ONE':'PLUS ONE', 'LOW BH':'LOW BACKHAND', BLOCK:'BLOCK'
+}
+function ability(weapon) {
+  return weapon && names[weapon.replace(/ (LEFT|RIGHT|TAP|T)$/,'')]
+}
+
+// The three bars earn Claude's spotlight. Codex still awards every valid
+// signature, even at zero bars. Only a converted special spends the meter.
+function chargeAfter(charge,hit,ball) {
+  if(ball.let)return charge
+  if(hit.fault || ball.fault || hit.q==='soft')return Math.max(0,charge-1)
+  if(hit.q!=='perfect')return charge
+  return charge===3 && hit.signature && ability(hit.weapon) ? 0 : Math.min(3,charge+1)
+}
+
+function available(m) {
+  const weapon=m.opportunity
+  if(m.toss?.aim && (weapon==='SERVE T'||weapon==='BIG SERVE T'))return null
+  if(!weapon || m.phase!=='live')return weapon
+  // A crossing may fall between simulation ticks. Never promise an ability
+  // on a ball that will already be too low or too close at the next strike.
+  const b=m.ball, p=at(b,b.t+Math.max(1,Math.ceil(m.eta/STEP))*STEP)
+  const aim=weapon.endsWith('LEFT')?-1:weapon.endsWith('RIGHT')?1:0
+  const hit=m.shot('drive',aim,'perfect',{...b,x:p.x,h:p.h},p,aim===0)
+  return hit.weapon===weapon ? weapon : null
+}
+
+M.rallyCues={doubleTime,warningFor,ability,chargeAfter,available}}
 {// One low-resolution picture, blown up by a whole number of real pixels.
 // Court, players, ball and type all sit on the same grid.
+const { doubleTime, ability }=M.rallyCues;
 const { approach }=M.approach;
 const { cubicOut }=M.d3ease;
 const { strokes }=M.avatars;
@@ -5643,7 +5702,7 @@ class Screen {
     const c=toss ? servePoint(m,true,this.lift) : m.ball?.from ? at(m.ball,m.crossing(m.ball,m.me.goal.z)) : m.spot
     if (!c) return
     const {x,y}=this.pt(c.x,c.z,c.h),g=this.g
-    const danger=!toss && (m.ball.heavyPressure || m.ball.situation==='defence' || m.ball.scouted)
+    const danger=!toss && doubleTime(m.ball)
     const grade=arm ? arm.q : Math.abs(e)<=m.perfectWindow ? 'perfect' : Math.abs(e)<=m.window ? 'good' : null
     const dial=approach(m,e,danger),{r,R,band}=dial
     const alpha=arm?1:dial.alpha
@@ -5684,7 +5743,42 @@ class Screen {
     this.pan = (this.pan || 0) + (goal - (this.pan || 0)) * (1 - Math.exp(-dt * 9))
     return Math.round(this.pan * this.den) / this.den
   }
-  play(m, fx, time) {
+  // Claude's stage and red squeeze sit behind the athletes, ball and rim.
+  // Use ball time, so repeated paints, pause and rotation never advance them.
+  courtLights(m, cues) {
+    const {g,w,h,off}=this, {warning,ready,calm}=cues
+    if(!warning && !ready)return
+    const elapsed=m.phase==='toss'?m.age:m.ball.t
+    const fade=calm?1:Math.min(1,elapsed/.105)
+    g.save()
+    if(ready) {
+      const p=this.pt(m.me.x,m.me.z)
+      const color=({zheng:'#c93350',tien:'#1c8a72',fonseca:'#6a4ad0',michelsen:'#2f6fd0',jodar:'#035c87',mensik:'#a65016'})[m.style.id]
+      g.globalAlpha=fade*.28
+      g.fillStyle='#050820'
+      g.fillRect(off,0,w,h)
+      g.globalAlpha=fade*.55
+      this.oval(p.x,p.y,36,8,color)
+      g.globalAlpha=fade
+      this.oval(p.x,p.y,26,6,ink.gold)
+      this.oval(p.x,p.y,24,5,color)
+    }
+    if(warning) {
+      const deep=Math.ceil(Math.min(w,h)*.18)
+      const beat=calm?1:.9+.1*Math.sin(elapsed*8.5)
+      g.fillStyle='#c0122e'
+      for(let i=0;i<deep;i++){
+        g.globalAlpha=fade*beat*.82*(1-i/deep)**2
+        g.fillRect(off+i,0,1,h)
+        g.fillRect(off+w-1-i,0,1,h)
+        g.globalAlpha*=.72
+        g.fillRect(off,h-1-i,w,1)
+        g.fillRect(off,i,w,1)
+      }
+    }
+    g.restore()
+  }
+  play(m, fx, time, cues) {
     const b = m.ball, pan = this.off = this.follow(m, time), g = this.g
     g.save()
     const impact=fx.impact
@@ -5705,6 +5799,7 @@ class Screen {
     for (const [x, z] of this.marks || []) { const p = this.pt(x, z), a = Math.round(p.x), y = Math.round(p.y); if (this.ed.look?.clay) { this.g.fillStyle = '#7d351a90'; this.g.fillRect(a - 2, y + 0.5, 4.5, 1); this.g.fillStyle = '#efb088b0'; this.g.fillRect(a - 1.5, y, 3.5, 0.5) } else { this.g.fillStyle = '#0a1a4c50'; this.g.fillRect(a - 1, y, 3, 1) } }
     // Two streaks where he slid. On clay they stay.
     for (const k of this.skids || []) { const age = m.time - k.time; if (age < 0) continue; const a = this.pt(k.x, k.z), e = this.pt(k.to, k.z), f = this.ed.look?.clay ? 0.6 : Math.max(0, 0.42 - age * 0.14); this.g.globalAlpha = f; this.g.fillStyle = this.ed.look?.clay ? '#8f3f1f' : '#0a1a4c'; const l = Math.min(a.x, e.x), n = Math.abs(e.x - a.x) + 7; this.g.fillRect(l - 9, a.y - 1, n, 1); this.g.fillRect(l + 5, a.y + 1, n, 1); this.g.globalAlpha = 1 }
+    if(cues)this.courtLights(m,cues)
     this.staff(m)
     if (b && m.phase === 'live' && b.by === 'foe' && !b.bounced) {
       const s = this.pt(b.to.x, b.to.z)
@@ -5736,7 +5831,7 @@ class Screen {
     g.restore()
     this.hawk(m)
     // Who is playing who stays in front of everything.
-    if (!m.warmup) this.scoreboard(m)
+    if (!m.warmup) this.scoreboard(m,cues)
   }
   // The close-up every crowd claps along to. Small, and only when it was really close.
   hawk(m) {
@@ -5761,7 +5856,7 @@ class Screen {
     if (L.sand || L.snow) for (let i = 0; i < 46; i++) { const f = L.sand ? 90 : 14, d = L.sand ? m.gust : 0.4; g.fillStyle = L.sand ? '#f3dfae' : '#ffffff'; const x = (((i * 71 + time * f * d * (1 + (i % 4) * 0.3)) % w) + w) % w; g.fillRect(Math.round(x), Math.round((i * 47 + time * (L.sand ? 9 : 34)) % h), L.sand ? 4 : 2, L.sand ? 1 : 2) }
     if (L.heads) for (let i = 0; i * 19 < w + 20; i++) { const y = h - 9 - ((i * 7) % 5) - (this.crowd > 0 ? Math.round(Math.abs(Math.sin(time * 9 + i)) * 4) : 0); this.disc(i * 19, y, 8, ['#2a1c18', '#6b4630', '#c9a35e', '#101428'][i % 4]); g.fillRect(i * 19 - 11, y + 8, 23, 20) }
   }
-  scoreboard(m) {
+  scoreboard(m,cues) {
     const { g } = this, names = [m.foeInfo.name, 'YOU'], pts = [m.him, m.you].map((n) => ['0', '15', '30', '40', 'W'][n])
     const w = 9 * 8 + 32, badge = !!crops[m.style?.id] && (!this.tall || this.w>=160)
     const x = this.tall ? Math.round((this.w-w+(badge?24:0))/2) : this.left+(badge?42:16), y = this.board = this.top + (this.tall ? 6 : 4)
@@ -5779,7 +5874,17 @@ class Screen {
       text(g, n, x + 4, y + 2 + i * 12, i ? ink.ball : '#fff')
       text(g, pts[i], x + w - 3, y + 2 + i * 12, i ? ink.ball : '#fff', { align: 1 })
     })
-    text(g,'CODEX',x+35,y+14,'#9eb4db')
+    text(g,'CODEX',x+31,y+14,'#9eb4db')
+    if(cues && m.style.id!=='classic'){
+      for(let i=0;i<3;i++){
+        g.fillStyle=i<cues.charge?ink.gold:'#ffffff40'
+        g.fillRect(x+73+i*4,y+14,3,7)
+      }
+      if(cues.ready){
+        const label=ability(cues.ready)
+        text(g,label,x+w/2,y+29,ink.gold,{align:.5,edge:ink.dark,drop:ink.dark})
+      }
+    }
     const s = m.serving ? 1 : 0
     this.disc(x - 7, y + 5 + s * 12, 2, ink.dark)
     this.disc(x - 7, y + 5 + s * 12, 1, ink.ball)
@@ -5993,7 +6098,7 @@ function reactions() {
     document.addEventListener('visibilitychange', resume, { signal: active.signal })
     await resume()
   }
-  function paint(g,id,won,x,y,w,h){
+  function paint(g,id,won,x,y,w,h,focus){
     const v=chosen
     if (!v || v.paused || v.readyState < 2 || !v.videoWidth || !v.videoHeight ||
         v.dataset.reaction !== id + (won ? '-l' : '-w') || w <= 0 || h <= 0) return false
@@ -6005,7 +6110,11 @@ function reactions() {
     g.save()
     g.imageSmoothingEnabled = true
     g.imageSmoothingQuality = 'high'
-    g.drawImage(v, x + (w - width) / 2, y + (h - height) / 2, width, height)
+    if (focus) {
+      const fit = Math.max(w / v.videoWidth, h / v.videoHeight)
+      const cw = w / fit, ch = h / fit
+      g.drawImage(v, (v.videoWidth - cw) * focus.x, (v.videoHeight - ch) * focus.y, cw, ch, x, y, w, h)
+    } else g.drawImage(v, x + (w - width) / 2, y + (h - height) / 2, width, height)
     g.restore()
     return true
   }
@@ -6013,8 +6122,145 @@ function reactions() {
 }
 
 M.reactions={reactions}}
-{const { cubicInOut }=M.d3ease;
+{// Five selected Zheng endings from Claude 119. Keep the drawing in the
+// existing result panel so Next and Rematch stay live throughout.
+const wins = { djokovic: mind, mannarino: search, kyrgios: choice, sinner: sunrise }
+function zhengJoke(id, won) {
+  return won ? wins[id] : id === 'alcaraz' ? beforeAfter : undefined
+}
+
+const ease = t => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3
+function fill(g, color, x, y, w, h) {
+  g.fillStyle = color
+  g.fillRect(x, y, w, h)
+}
+function label(g, str, x, y, w, size = 10, center = false) {
+  g.font = (center ? '900 ' : '700 ') + size + 'px -apple-system, "Helvetica Neue", Arial, sans-serif'
+  g.fillStyle = center ? '#fff' : '#0f1115'
+  g.textAlign = center ? 'center' : 'left'
+  let line = ''
+  for (const word of str.split(' ')) {
+    if (line && g.measureText(line + ' ' + word).width > w) {
+      g.fillText(line, x, y + size * .9)
+      line = ''
+      y += size * 1.2
+    }
+    line += (line ? ' ' : '') + word
+  }
+  g.fillText(line, x, y + size * .9)
+  return y + size * 1.2
+}
+function crop({g, photo}, id, mood, x, y, w, h, color, zoom = 1) {
+  g.save()
+  g.beginPath(); g.rect(x, y, w, h); g.clip()
+  fill(g, color, x, y, w, h)
+  const size = Math.max(h, w * .92 * 150 / 208) * zoom
+  photo(id, mood, x + w / 2, y + h + (size - h) * .4, size)
+  g.restore()
+}
+
+function paintJoke(g, joke, photo, x, y, width, height, t) {
+  const w = 160, h = height * w / width
+  g.save()
+  g.translate(x,y)
+  g.scale(width / w, width / w)
+  g.beginPath(); g.rect(0,0,w,h); g.clip()
+  g.textBaseline = 'alphabetic'
+  fill(g,'#fff',0,0,w,h)
+  joke({ g, photo, w, h, t })
+  g.restore()
+}
+
+function mind({g, photo, w, h, t}) {
+  const y = label(g, "What's on Novak's mind", 8, 6, w-16) + 9
+  const r = Math.min(w*.28, (h-y-40)/2), sweep = ease(t/1.1)
+  for (const [start, end, color] of [[0,.97,'#c93350'], [.97,1,'#2f6fd0']]) {
+    if (sweep <= start) continue
+    g.fillStyle=color
+    g.beginPath(); g.moveTo(55,y+r)
+    g.arc(55,y+r,r,(start-.25)*2*Math.PI,(Math.min(end,sweep)-.25)*2*Math.PI)
+    g.fill()
+  }
+  photo('djokovic',1,125,h,Math.min(64,h*.29))
+  if (sweep < 1) return
+  for (const [i, color, line] of [[0,'#c93350','Michael Zheng'], [1,'#2f6fd0','Everything else']]) {
+    const top = y+2*r+9+i*14
+    fill(g,color,9,top,8,8)
+    label(g,line,21,top-1,88,9)
+  }
+}
+
+function search({g, photo, w, h, t}) {
+  const top = label(g, 'Mannarino looking for the ball Michael Zheng just hit', 8, 6, w-16) + 6
+  const back = g.createLinearGradient(0,top,0,h)
+  back.addColorStop(0,'#2a5fb8'); back.addColorStop(1,'#143a7c')
+  g.beginPath(); g.rect(0,top,w,h-top); g.clip()
+  fill(g,back,0,top,w,h-top)
+  const size = Math.min((h-top)*1.02, w*.76)
+  const zoom = t < .8 ? 1 : t < 1.25 ? 1.45 : 2.1 + Math.min(.25, (t-1.25)*.05)
+  const cx = w*.6, cy = h-size*.62
+  g.save()
+  g.translate(cx,cy+(zoom>1 ? (h-top)*.04 : 0))
+  g.scale(zoom,zoom)
+  g.translate(-cx,-cy)
+  photo('mannarino',3,w*.63,h,size)
+  g.restore()
+  photo('zheng',0,w*.26,h,size*.8)
+}
+
+function choice(o) {
+  const {g, w, h, t} = o
+  crop(o,'kyrgios',3,0,0,w/2,h/2,'#f0b43c')
+  label(g,'Losing to Michael Zheng',w/2+8,h*.1,w/2-14)
+  if (t>=1) {
+    crop(o,'kyrgios',1,0,h/2,w/2,h/2,'#f0b43c',1+.25*(1-ease((t-1)/.12)))
+    label(g,'Losing, but one was a tweener',w/2+8,h*.6,w/2-14)
+  }
+  fill(g,'#0f1115',0,h/2-.5,w,1)
+  fill(g,'#0f1115',w/2-.5,0,1,h)
+}
+
+function sunrise({g, photo, w, h, t}) {
+  const r=w*.23, x=w/2, y=h*(.95-.53*ease(t/1.6))
+  const sky=g.createLinearGradient(0,0,0,h)
+  sky.addColorStop(0,'#4a9be8'); sky.addColorStop(.7,'#ffd9a0'); sky.addColorStop(1,'#ffb45c')
+  fill(g,sky,0,0,w,h)
+  const glow=g.createRadialGradient(x,y,r*.8,x,y,r*2.6)
+  glow.addColorStop(0,'#fff2b0'); glow.addColorStop(1,'#fff2b000')
+  fill(g,glow,0,0,w,h)
+  g.save()
+  g.fillStyle='#ffe48a'; g.beginPath(); g.arc(x,y,r*1.08,0,2*Math.PI); g.fill()
+  g.beginPath(); g.arc(x,y,r,0,2*Math.PI); g.clip()
+  photo('zheng',0,x+2*r/30,y+4.1*r,5*r)
+  g.restore()
+  for(const [color,cx,cy,rx] of [['#2f7a4a',.25,1.05,.6],['#3c9159',.85,1.08,.55]]) {
+    g.fillStyle=color; g.beginPath(); g.ellipse(w*cx,h*cy,w*rx,h*.3,0,0,2*Math.PI); g.fill()
+  }
+  photo('sinner',3,w*.26,h,h*.33)
+  if(t>1.5) {
+    fill(g,'#fff',0,0,w,24)
+    label(g,'Sinner, 7:00 am',8,6,w-16)
+  }
+}
+
+function beforeAfter(o) {
+  const {g, w, h, t} = o
+  const top = label(g, 'One game off Michael Zheng',8,6,w-16)+6
+  crop(o,'alcaraz',0,0,top,w/2,h-top,'#4f7fd0')
+  label(g,'BEFORE',w/4,h-19,w/2,10,true)
+  if(t<1.1) fill(g,'#0f1115',w/2,top,w/2,h-top)
+  else {
+    crop(o,'alcaraz',2,w/2,top,w/2,h-top,'#d8486f',1.2)
+    label(g,'AFTER',w*.75,h-19,w/2,10,true)
+  }
+  fill(g,'#fff',w/2-1,top,2,h-top)
+}
+
+M.zheng={zhengJoke,paintJoke}}
+{const { ability, available, chargeAfter, warningFor }=M.rallyCues;
+const { cubicInOut }=M.d3ease;
 const { reactions }=M.reactions;
+const { zhengJoke, paintJoke }=M.zheng;
 const { forkDraw }=M.browserSave;
 const { lineup }=M.lineup;
 const { players, playerOf }=M.styles;
@@ -6238,7 +6484,7 @@ function begin() {
   else films.stop()
   note = null
   s.hint = false
-  called = {}
+  called = {charge:0}
   tale = { hole: 0, mine: 0, his: 0, why: '', shot: '' }
   fx.impact = null
   fx.bits = []
@@ -6274,10 +6520,13 @@ function heard(name, d) {
     if (d.who === 'me') {
       const bad=d.q==='soft' || !!d.fault, big=d.signature && !!d.weapon
       const short=d.kind==='drive' && !d.angle && m.ball.to.z<=60 && !m.ball.fault
+      const charge=chargeAfter(called.charge,d,m.ball)
+      const spent=called.charge===3 && charge===0
+      called.charge=charge
       const line=bad?(d.off<0?'LATE':'EARLY')+(short?' - SHORT':' - FRAME'):
-        big?(d.weapon==='BIG FH LEFT'?'OMEGA':d.weapon.startsWith('STEP ')?'ZHENG STEP':d.weapon.replace(/ (LEFT|RIGHT|TAP)$/,''))+' '+mph(m.ball)+' MPH':
+        big?ability(d.weapon)+' '+mph(m.ball)+' MPH':
         judgement(d)+(short?' - SHORT':d.kind==='serve'?' '+mph(m.ball)+' MPH':'')
-      called.contact={at:m.time,bad,short,big,line,color:bad||short?'#ff886d':big||d.q==='perfect'?ink.gold:'#fff'}
+      called.contact={at:m.time,bad,short,big,spent,middle:d.free && d.kind==='drive',line,color:bad||short?'#ff886d':big||d.q==='perfect'?ink.gold:'#fff'}
       sound(d.trick === 'smash' ? 'smash' : d.trick === 'dive' ? 'dive' : 'hit', d)
       if (d.trick === 'tween') sound('tween')
       const p = s.pt(m.ball.x, m.ball.z, m.ball.h + (d.kind === 'serve' ? s.lift : 0)), y = s.pt(m.me.x, m.me.z).y, taught = save.taught
@@ -7276,11 +7525,13 @@ const views = {
     if (t > (n ? 3.1 : 2.5)) versus()
   },
   play() {
-    s.play(m, fx, now)
+    const weapon=available(m), warning=warningFor(m,called.contact)
+    const ready=called.charge===3 && ability(weapon) ? weapon : null
+    s.play(m, fx, now, {charge:called.charge,ready,warning,calm:calm.matches})
     // They chat between points, stop when somebody serves, and forget themselves in a long rally.
     const full = ed.look?.bare ? 0.12 : 0.3 + save.round * 0.11
     stands(full * (m.phase === 'ready' && m.age < 0.9 ? 0.8 : m.phase === 'point' ? 1 : m.phase === 'live' ? Math.min(0.7, 0.05 + Math.max(0, m.shots - 5) * 0.05) : 0.04))
-    coach()
+    coach(warning,weapon,ready)
     for (const x of [0, 5]) { s.g.fillStyle = ink.dark; s.g.fillRect(s.w - s.right - 16 + x, s.top + 8, 4, 10); s.g.fillStyle = '#fff'; s.g.fillRect(s.w - s.right - 15 + x, s.top + 9, 2, 8) }
     if (note && !(m.result?.close && m.phase === 'point' && m.age > 0.3 && m.age < 1.5)) {
       // After a close call the score comes in under the close-up, not on top of it.
@@ -7315,7 +7566,57 @@ const views = {
       return {mid,y,width:s.span,hit:step/2}
     })
   },
+  zhengResult(t) {
+    const g=s.g, f=m.foeInfo, id=f.id, h=s.h-s.top-s.foot
+    const split=!s.tall && s.span>=262
+    const room=split ? Math.min(192,s.span*.45-12) : s.span-20
+    const name=(lastWon?m.meName:f.name)+' WINS'
+    const heads=wide(name)<=room ? [name] : name.split(' ')
+    const scale=Math.min(2,...heads.map(line=>Math.floor(room*4/wide(line))/4))
+    const hint=lastWon ? [] : wrap(tale.fix || f.tip,room)
+    const panel=heads.length*20+hint.length*12+menu.length*19+10
+    const height=split ? h : Math.min(h-panel-14,s.span*1.35)
+    const width=split ? Math.min(s.span-room-14,height*1.24) : s.span
+    const x=s.left+(split ? (s.span-room-14-width)/2 : 0)
+    const top=s.top+(split ? 0 : (h-panel-14-height)/2)
+    const mid=Math.round(split ? x+width+14+room/2 : s.left+s.span/2)
+    const joke=zhengJoke(id,lastWon)
+    const dt=calm.matches ? 9 : t-1.45
+    const focus={x:id==='kyrgios' && lastWon ? .4 : .5,
+      y:({mannarino:0, kyrgios:lastWon ? .06 : 0, nadal:.12, sinner:0, federer:0})[id] ?? .5}
+    box(ink.dark,0,0,s.w,s.h)
+    if (!joke || dt<.16) {
+      const played=!calm.matches && films.paint(g,id,lastWon,x,top,width,height,focus)
+      if (!played) {
+        box(lastWon?'#1f7a4d':bandColor(f),x,top,width,height)
+        portrait(g,id,lastWon?3:2,x+width/2,top+height,Math.min(height/FH,width/FW))
+      }
+    }
+    if (joke && dt>=0) {
+      if (dt>=.16 && films.expected(id,lastWon)) films.stop()
+      const w=Math.min(width,height/1.15), hh=Math.min(height,w*1.5)
+      // Trim the seam above each cutout. A zoom would magnify it into
+      // a line crossing the sky or the white poster.
+      const photo=(who,mood,cx,y,size)=>{
+        if (who==='zheng') return cutout(g,who,cx,y,size)
+        g.save()
+        g.beginPath();g.rect(cx-size,y-size*.98,size*2,size*.98);g.clip()
+        portrait(g,who,mood,cx,y,size/FH)
+        g.restore()
+      }
+      g.save()
+      g.globalAlpha=mix(dt/.16)
+      box(ink.dark,x,top,width,height)
+      paintJoke(g,joke,photo,x+(width-w)/2,top+(height-hh)/2,w,hh,dt)
+      g.restore()
+    }
+    let y=Math.round(split ? s.top+(h-panel)/2 : top+height+14)
+    for (const line of heads) { text(g,line,mid,y,'#fff',{align:.5,scale,edge:ink.dark}); y+=20 }
+    for (const line of hint) { text(g,line,mid,y,ink.ball,{align:.5,edge:ink.dark}); y+=12 }
+    drawMenu(y+9,19,mid)
+  },
   card(t) {
+    if (m.style.id==='zheng') return this.zhengResult(t)
     const g=s.g, w=s.w, h=s.h-s.top-s.foot, split=!s.tall && s.span>=262
     const room=Math.floor(split ? Math.min(206,s.span*.54-10) : s.span-24)
     const f=m.foeInfo, name=(lastWon?m.meName:f.name)+' WINS'
@@ -7515,27 +7816,35 @@ function judgement(hit){
   if(hit.off==null)return 'GOOD'
   return hit.off>0?'JUST EARLY':'JUST LATE'
 }
-function timingRead() {
+function timingRead(warning,opportunity,ready) {
   if(m.phase==='point' || note)return false
   const inbound=m.phase==='live' && m.ball?.by==='foe' && !m.ball.fault
-  const pressure=inbound && (m.ball.situation==='defence'||m.ball.heavyPressure||m.ball.scouted)
-  const opportunity=m.opportunity
-  const cue=opportunity==='BIG FH LEFT'?'OMEGA LEFT':opportunity
+  const cue=opportunity==='BIG FH LEFT'?'OMEGA LEFT':opportunity==='LEFTY RIGHT'?'HOOK RIGHT':opportunity
   const report=called.contact
   const since=report ? m.time-report.at : 10
   const show=since<(report?.big ? .59 : .43) && (!inbound || since<.29) && m.phase==='live'
-  const warning=inbound && m.ball.scouted?'READ YOUR SHOT':
-    pressure && report?.short?'SHORT - DEFEND':pressure && report?.bad?'MISHIT - DEFEND':
-    pressure && m.ball.delivery?m.ball.delivery.toUpperCase()+' '+mph(m.ball)+' MPH':
-    pressure && m.ball.move==='return'?'FAST RETURN':pressure?'DEFEND':null
   const wait=inbound && !m.arm && m.time-called.ahead<.35
-  const caption=wait?'WAIT':show?report.line:cue || (pressure&&(report?.short||report?.bad||m.ball.scouted)?warning:null)
+  // When both apply, keep the pressure reason and the action in view.
+  const action=opportunity && opportunity.split(' ').at(-1)
+  const gesture=action==='T'||action==='TAP' ? (touch?'TAP':'SPACE') : action
+  const caption=warning ? warning+' 2X' :
+    wait?'WAIT':show?report.line:ready && gesture ? (gesture==='LEFT'||gesture==='RIGHT' ?
+      (touch?'SWIPE '+gesture:gesture+' + SPACE') : gesture) : cue
   if(!caption)return false
-  const g=s.g, pos=cueX(wide(caption)), y=s.h-s.foot-(s.tall?23:12)
-  const unit=Math.min(1,(s.span-12)/wide(caption))
+  const hint=warning && gesture
+  const width=wide(caption)+(hint?wide(hint)+10:0)
+  const g=s.g, pos=cueX(width), y=s.h-s.foot-(s.tall?23:12)
+  const unit=Math.min(1,(s.span-12)/width)
+  const x=pos-(width-wide(caption))*unit/2
   // Keep the call below the contact target, in the original outlined type.
-  const color=show?report.color:cue?ink.ball:'#fff'
-  text(g,caption,pos,y,color,{align:.5,scale:unit,edge:ink.dark,drop:ink.dark})
+  const color=warning?'#fff':show?report.color:ready?ink.gold:cue?ink.ball:'#fff'
+  if(warning || show && report.spent){
+    const bar=Math.ceil(wide(caption)*unit)
+    g.fillStyle=warning?'#af102b':'#8b4605'
+    g.fillRect(Math.round(x-bar/2)-3,y-2,bar+6,12)
+  }
+  text(g,caption,x,y,color,{align:.5,scale:unit,edge:ink.dark,drop:ink.dark})
+  if(hint)text(g,hint,pos+width*unit/2,y,ready?ink.gold:ink.ball,{align:1,scale:unit,edge:ink.dark})
   return true
 }
 
@@ -7547,8 +7856,8 @@ function cueX(width) {
   const contact=s.target?.x ?? s.pt(m.me.x,m.me.z).x-(s.off||0)
   return contact>=mid?s.left+edge:s.w-s.right-edge
 }
-function coach() {
-  if(timingRead())return
+function coach(warning,weapon,ready) {
+  if(timingRead(warning,weapon,ready))return
   const l = lesson()
   if (!l) return
   const g = s.g, y = Math.min(s.h - s.foot - (touch ? 25 : 14), Math.round(s.yN) + (s.tall ? 50 : 10))

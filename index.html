@@ -6414,14 +6414,9 @@ const eventLead = stamp => hand0 ? 0 : inputPhase(stamp, last, bank, ed.rule?.cl
 
 // ---------- loop ----------
 let last = 0
-let bounds=''
-const invalidateFit=()=>{ bounds='' }
-addEventListener('resize',invalidateFit)
-globalThis.visualViewport?.addEventListener('resize',invalidateFit)
+// WKWebView may report the safe insets several frames after launch,
+// even if neither the viewport size nor device pixel ratio changed.
 function fit() {
-  const key=innerWidth+','+innerHeight+','+devicePixelRatio
-  if (key===bounds && s.key) return
-  bounds=key
   const c = getComputedStyle(probe)
   if (s.fit(innerWidth, innerHeight, devicePixelRatio || 1, { top: parseFloat(c.paddingTop) || 0, bottom: parseFloat(c.paddingBottom) || 0 })) views.paper.sheet = null
 }

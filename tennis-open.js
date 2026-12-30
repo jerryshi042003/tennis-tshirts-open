@@ -54,7 +54,7 @@
     const load = () => fetchGame(from).then((html) => {
       if (frame.isConnected || !root.isConnected) return
       // The game reads this one name: where its commentary lives.
-      const tell = `<script>TENNIS_VOICE=${JSON.stringify(voice || at('voice/booth.m4a')).replace(/</g, '\\u003c')}</script>`
+      const tell = `<script>TENNIS_CLIPS=${JSON.stringify(at('clips/')).replace(/</g, '\\u003c')};TENNIS_VOICE=${JSON.stringify(voice || at('voice/booth.m4a')).replace(/</g, '\\u003c')}</script>`
       frame.srcdoc = html.replace('<head>', () => '<head>' + tell)
       root.prepend(frame)
       const seen = () => (ready() ? frame.classList.add('tto-ready') : frame.isConnected && setTimeout(seen, 60))

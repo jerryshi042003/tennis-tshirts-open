@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><link rel="icon" href="data:,"><title>What to keep</title>
+<style>
+@font-face{font-family:P;src:url(press.woff2)}
+*{box-sizing:border-box}body{margin:0;background:#0b1238;color:#fff;font:17px/1.4 -apple-system,system-ui,sans-serif;padding:28px 18px 120px}
+main{max-width:860px;margin:auto}h1,h2,.n,button{font-family:P,monospace;font-weight:400}h1{font-size:22px;line-height:1.5;margin:0 0 8px}h2{font-size:12px;color:#e6f94a;margin:44px 0 0}
+.r{display:grid;grid-template-columns:44px 1fr 1fr;gap:6px 18px;padding:22px 0;border-bottom:2px solid #26327a}.n{color:#e6f94a;font-size:15px;padding-top:3px}.t{grid-column:2/4;font-weight:700;font-size:19px}
+.a,.b{grid-row:2}.a{grid-column:2}.b{grid-column:3;color:#c3cbf2}.a::before,.b::before{display:block;font:10px P,monospace;margin-bottom:6px}.a::before{content:'CLAUDE';color:#e6f94a}.b::before{content:'CODEX';color:#8fd6ff}
+button{font-size:10px;color:#fff;background:none;border:0;padding:14px 12px 14px 0;cursor:pointer;min-height:44px}button:focus-visible{outline:2px solid #e6f94a}
+.p{grid-column:2/4;display:flex;gap:10px;flex-wrap:wrap}.p button{color:#8f9bdc}.p button[aria-pressed=true]{color:#e6f94a;text-decoration:underline;text-underline-offset:7px;text-decoration-thickness:3px}
+.s{display:flex;flex-wrap:wrap;gap:0 14px}.s button::before{content:'\25B6  '}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#e6f94a;text-align:center}#bar button{color:#0b1238;font-size:13px;width:100%;padding:22px}
+@media(max-width:560px){.r{grid-template-columns:34px 1fr 1fr;gap:6px 12px}body{font-size:15px}}
+</style></head><body><main><h1>WHAT TO KEEP</h1><div id="l"></div></main><div id="bar"><button id="c">COPY MY PICKS</button></div>
+<script type="module">
+import * as cl from './claude-audio.mjs'; import * as cx from './codex-audio.mjs'
+const S = (who, label, ...calls) => ({ who, label, calls })
+const rows = [
+ 'TIMING',
+ ['How exact you must be', 'Clean is within 0.05 seconds, the same against everyone.', 'Clean starts near 0.10 seconds and shrinks to about 0.05 against Djokovic.'],
+ ['Swinging late', 'Late costs more than twice as much as early.', 'Late and early cost the same.'],
+ ['The ring', 'Each man\u2019s big shot closes its own way.', 'It changes with the shot, not the man.'],
+ 'SOUND',
+ ['Clean hits in a row', 'Each one rings higher.', 'Always the same ring.', [S('a', 'FIVE', ...[1,2,3,4,5].map((run, i) => [i * 420, 'hit', { q: 'perfect', kind: 'drive', run }]))], [S('b', 'FIVE', ...[0,1,2,3,4].map((i) => [i * 420, 'hit', { q: 'perfect', kind: 'drive' }]))]],
+ ['A mishit', 'Early clacks high. Late thuds low.', 'One hollow knock.', [S('a', 'EARLY', [0, 'hit', { q: 'soft', kind: 'drive', off: 0.2 }]), S('a', 'LATE', [0, 'hit', { q: 'soft', kind: 'drive', off: -0.2 }])], [S('b', 'BOTH', [0, 'hit', { q: 'soft', kind: 'drive' }])]],
+ ['Alcaraz forehand', 'A deep boom, then it whistles all the way to you.', 'A sharp crack.', [S('a', 'PLAY', [0, 'crush', 0.7])], [S('b', 'PLAY', [0, 'his', { id: 'alcaraz', bigForehand: true }])]],
+ ['A big shot coming', 'Two knocks, then rising air until you hit.', 'A heavier hit. No warning after it.', [S('a', 'PLAY', [0, 'coming', 0.7])], [S('b', 'PLAY', [0, 'his', { id: 'sinner', heavyPressure: true }])]],
+ ['Your big shot is ready', 'A hum that opens up.', 'No sound.', [S('a', 'PLAY', [0, 'loaded'])]],
+ 'GAME',
+ ['Alcaraz', 'On the baseline, very quick, up to 114 mph.', 'Six feet further back, slower, up to 103 mph.'],
+ ['Your big shot', 'Clean hits charge it up.', 'There whenever you are in the right spot and hit it clean.'],
+ ['Tournament', 'Eight courts, one after another.', 'The Australian Open.'],
+ ['After the seven', 'Lord Tomic.', 'The tournament ends.'],
+ ['After a match', 'A Zheng joke, if you play as him.', 'No jokes.'],
+ ['Who you can be', 'Zheng, Tien, Fonseca, Michelsen.', 'Those four, plus Mensik and Jodar.'],
+ ['Telling you where to hit', 'Nothing. You read it.', 'A short word, like OPEN COURT.'],
+]
+const l = document.getElementById('l'), pick = JSON.parse(localStorage.keep || '{}'), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e }
+let n = 0; const names = []
+for (const r of rows) {
+  if (typeof r === 'string') { l.append(el('h2', '', r)); continue }
+  const i = ++n, d = el('div', 'r'), a = el('div', 'a', r[1]), b = el('div', 'b', r[2]); names[i] = r[0]
+  for (const [box, list] of [[a, r[3]], [b, r[4]]]) if (list) { const s = el('div', 's'); for (const o of list) { const k = el('button', '', o.label); k.setAttribute('aria-label', r[0] + ', ' + (o.who === 'a' ? 'Claude' : 'Codex') + ', ' + o.label); k.onclick = () => hear(o); s.append(k) } box.append(s) }
+  const p = el('div', 'p'); for (const w of ['Claude', 'Codex', 'Both', 'Neither']) { const k = el('button', '', w.toUpperCase()); k.setAttribute('aria-pressed', pick[i] === w); k.onclick = () => { pick[i] = w; localStorage.keep = JSON.stringify(pick); for (const q of p.children) q.setAttribute('aria-pressed', q === k) }; p.append(k) }
+  d.append(el('div', 'n', String(i)), el('div', 't', r[0]), a, b, p); l.append(d)
+}
+function hear(o) { const m = o.who === 'a' ? cl : cx; m.wake(); setTimeout(() => o.calls.forEach(([at, ...c]) => setTimeout(() => m.play(...c), at)), 180) }
+document.getElementById('c').onclick = async (e) => { const t = names.map((x, i) => i && `${i}. ${x}: ${pick[i] || '?'}`).filter(Boolean).join('\n'); try { await navigator.clipboard.writeText(t); e.target.textContent = 'COPIED' } catch { prompt('', t) } setTimeout(() => (e.target.textContent = 'COPY MY PICKS'), 1500) }
+</script></body></html>

@@ -1743,38 +1743,89 @@ function silence() {
   asked = 0
   room = null
 }
+// WebKit has its own audio session, independent of the native playback category.
+// Leave music already playing on the phone alone and release playback on mute.
+let claimed = false, check, lastCheck = -Infinity
+function session(on) {
+  try {
+    const route = globalThis.navigator?.audioSession
+    if (!route) return
+    if (on && !globalThis.tennisApp?.mix) {
+      if (route.type !== 'playback') { route.type = 'playback'; claimed = true }
+    } else if (claimed) {
+      if (route.type === 'playback') route.type = 'auto'
+      claimed = false
+    }
+  } catch { /* Optional browser facility. AudioContext still works without it. */ }
+}
+function rest() {
+  clearTimeout(check)
+  check = null
+  lastCheck = -Infinity
+  silence()
+  session(false)
+  if (ctx?.state === 'running') ctx.suspend?.().catch(()=>{})
+}
 const audio = {
   floor: 'hard',
   get on() { return enabled },
   set on(v) {
     enabled = !!v
-    if (!enabled) silence()
-    else if (out) out.gain.value = .5
+    if (!enabled) rest()
+    else if (ctx) wake()
+  }
+}
+function foreground() {
+  if (ctx && enabled && !globalThis.document?.hidden) {
+    lastCheck = -Infinity
+    wake()
   }
 }
 globalThis.document?.addEventListener('visibilitychange', () => {
-  if (document.hidden) silence()
-  else if (enabled && out) out.gain.value = .5
+  if (document.hidden) rest()
+  else foreground()
 })
+globalThis.addEventListener?.('pageshow',foreground)
+globalThis.addEventListener?.('focus',foreground)
+function resume(c) {
+  c.resume().then(()=>{ if(c === ctx) flush() }).catch(()=>{})
+}
+// iOS can report running while currentTime is frozen after an interruption.
+// Retry once per check. A stale callback must never restart muted audio.
+function checkClock(c) {
+  if (!c.suspend || check || performance.now()-lastCheck < 1800) return
+  lastCheck = performance.now()
+  const start = c.currentTime
+  check = setTimeout(()=>{
+    check = null
+    const valid = () => enabled && !globalThis.document?.hidden && c === ctx && c.state !== 'closed'
+    if (!valid() || c.currentTime > start || c.state === 'interrupted') return
+    if (c.state === 'running') c.suspend().then(()=>{ if(valid()) resume(c) }).catch(()=>{})
+    else resume(c)
+  }, 300)
+}
 function wake() {
-  if (globalThis.document?.hidden) return
+  if (!enabled || globalThis.document?.hidden) return
   try {
+    session(true)
     if (!ctx || ctx.state === 'closed') {
       if (ctx) { ctx.onstatechange = null; silence() }
       ctx = audio.ctx = new AudioContext({latencyHint:'interactive'})
       out = ctx.createGain()
-      out.gain.value = enabled ? .5 : 0
+      out.gain.value = .5
       out.connect(ctx.destination)
       hiss = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate)
       const d = hiss.getChannelData(0)
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
       ctx.onstatechange = () => {
-        if (ctx.state === 'interrupted') silence()
+        if (ctx.state === 'interrupted') { silence(); lastCheck = -Infinity }
         else flush()
       }
+      globalThis.tennisApp?.meter?.(ctx,out)
     }
-    if (ctx.state !== 'running') ctx.resume().then(flush).catch(() => {})
+    if (ctx.state !== 'running') resume(ctx)
     else flush()
+    checkClock(ctx)
   } catch {}
 }
 function flush() {
@@ -5739,6 +5790,7 @@ function title() {
 function mute() {
   audio.on = save.sound = !save.sound
   if (!audio.on) booth.stop()
+  else { wake(); sound('pick') }
   keep()
 }
 let swinging = false
@@ -6559,7 +6611,11 @@ const swing = (kind = 'drive', aim = 0, age = 0) => {
 }
 feel.touch(el)
 feel.onSwing(swing)
-globalThis.tennisInput = { press: swing, start() { wake(); if (mode === 'title') choose(0); else if (mode === 'pause') choose(0) }, pause }
+globalThis.tennisInput = { press: swing, audioReady(opening=false) {
+  if (!audio.on || document.hidden || (opening && globalThis.tennisApp?.mix)) return
+  wake()
+  if (opening && mode==='title') sound('entry',{id:foes[drawIndex()].id,side:1})
+}, start() { wake(); if (mode === 'title') choose(0); else if (mode === 'pause') choose(0) }, pause }
 const assets = globalThis.ASSETS || { rookie: 'art/faces/wildcard.webp', ball: 'art/pack/ball.webp', mark: 'art/pack/mark.webp', heads: 'art/skin/heads.png', rackets: 'art/skin/rackets.png' }
 if (!globalThis.ASSETS) for (const {id} of players) {
   const image = new Image()

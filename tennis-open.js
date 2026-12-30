@@ -16,7 +16,7 @@
   const games = {}
   const fetchGame = (src) => (games[src] ||= new Promise((ok, no) => {
     const s = Object.assign(document.createElement('script'), { src, async: true })
-    s.onload = () => { s.remove(); ok(globalThis.tennisOpenGame) }
+    s.onload = () => { if (!globalThis.tennisOpenGame) return s.onerror(); s.remove(); ok(globalThis.tennisOpenGame) }
     s.onerror = () => { delete games[src]; s.remove(); no() }
     document.head.append(s)
   }))
@@ -32,7 +32,8 @@
 [data-tennis-open]>button.tto-close:focus-visible{outline:3px solid #e6f94a;outline-offset:-6px}
 [data-tennis-open] svg{display:block;margin:auto}
 [data-tennis-open][data-tennis-open].tto-full{position:fixed!important;inset:0!important;width:100%!important;height:100dvh!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;transform:none!important;z-index:2147483000!important;overscroll-behavior:contain}
-[data-tennis-open].tto-full>button.tto-close{display:grid}`
+[data-tennis-open].tto-full>button.tto-close{display:grid}
+[data-tennis-open]>span.tto-status{all:unset;position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;color:#e6f94a;font:bold 20px monospace;text-shadow:1px 2px #0a0d1f}`
   const boot = (root) => {
     if (root.tennisOpen) return
     root.tennisOpen = true
@@ -49,21 +50,46 @@
     const play = button('tto-play', 'Play Tennis T-Shirts Open', '<svg width="72" height="72" viewBox="0 0 12 12" shape-rendering="crispEdges" fill="#e6f94a" aria-hidden="true"><path d="M3 1h2v1h2v1h2v1h1v1h1v2h-1v1H9v1H7v1H5v1H3z"/></svg>')
     const close = button('tto-close', 'Close the game', '<svg width="20" height="20" viewBox="0 0 10 10" shape-rendering="crispEdges" fill="#fff" stroke="#0a0d1f" stroke-width=".6" aria-hidden="true"><path d="M1 1h2v1h1v1h2V2h1V1h2v2H8v1H7v2h1v1h1v2H7V8H6V7H4v1H3v1H1V7h1V6h1V4H2V3H1z"/></svg>')
     const frame = Object.assign(document.createElement('iframe'), { title: 'Tennis T-Shirts Open', className: 'tto-frame', allow: 'web-share; clipboard-write; autoplay; screen-wake-lock; accelerometer; gyroscope', tabIndex: -1 })
+    const status = Object.assign(document.createElement('span'), { className: 'tto-status' })
+    status.setAttribute('role', 'status')
     let full = false, playing = false, was = '', holder = null
+    let loading = false, retry, prompt
+    const clearWait = () => { clearTimeout(retry); clearTimeout(prompt); status.remove() }
     const ready = () => frame.contentDocument?.documentElement?.dataset.ready && frame.contentWindow.tennisOpen
-    const load = () => fetchGame(from).then((html) => {
-      if (frame.isConnected || !root.isConnected) return
-      // The game reads this one name: where its commentary lives.
-      const tell = `<script>TENNIS_CLIPS=${JSON.stringify(at('clips/')).replace(/</g, '\\u003c')};TENNIS_VOICE=${JSON.stringify(voice || at('voice/booth.m4a')).replace(/</g, '\\u003c')}</script>`
-      frame.srcdoc = html.replace('<head>', () => '<head>' + tell)
-      root.prepend(frame)
-      const seen = () => (ready() ? frame.classList.add('tto-ready') : frame.isConnected && setTimeout(seen, 60))
-      seen()
-    }, () => { if (playing) setTimeout(load, 2000) }) // no signal: keep trying while he waits, or on the next tap
-    const begin = () => { if (!playing) return; if (ready()) { frame.contentWindow.tennisOpen.start(); frame.focus({ preventScroll: true }) } else setTimeout(begin, 60) }
+    const begin = () => {
+      clearWait()
+      frame.contentWindow.tennisOpen.start()
+      frame.focus({ preventScroll: true })
+    }
+    // Preload and Play can overlap. Only one callback should schedule the next attempt.
+    const load = () => {
+      if (loading || frame.isConnected || !root.isConnected) return
+      loading = true
+      fetchGame(from).then((html) => {
+        loading = false
+        if (frame.isConnected || !root.isConnected) return
+        // The game reads this one name: where its commentary lives.
+        const tell = `<script>TENNIS_CLIPS=${JSON.stringify(at('clips/')).replace(/</g, '\\u003c')};TENNIS_VOICE=${JSON.stringify(voice || at('voice/booth.m4a')).replace(/</g, '\\u003c')}</script>`
+        frame.srcdoc = html.replace('<head>', () => '<head>' + tell)
+        root.prepend(frame)
+        const seen = () => {
+          if (!frame.isConnected) return
+          if (!ready()) return setTimeout(seen, 60)
+          frame.classList.add('tto-ready')
+          if (playing) begin()
+        }
+        seen()
+      }, () => {
+        loading = false
+        if (!playing) return
+        status.textContent = 'RECONNECTING...'
+        retry = setTimeout(load, 2000)
+      })
+    }
     const leave = (back) => {
       if (!full) return
       full = playing = false
+      clearWait()
       if (ready()) frame.contentWindow.tennisOpen.stop()
       frame.tabIndex = -1
       if (root.popover) { root.hidePopover(); root.removeAttribute('popover') }
@@ -75,7 +101,6 @@
       if (!back && history.state?.tennisOpen) history.back()
     }
     play.onclick = () => {
-      if (!frame.isConnected) load()
       if (matchMedia('(pointer: coarse), (max-width: 749px)').matches) {
         full = true
         was = document.documentElement.style.overflow
@@ -92,7 +117,10 @@
       play.remove()
       playing = true
       frame.tabIndex = 0
-      begin()
+      if (frame.classList.contains('tto-ready')) return begin()
+      status.textContent = 'LOADING...'
+      prompt = setTimeout(() => root.append(status), 180)
+      load()
     }
     close.onclick = () => leave(false)
     addEventListener('popstate', () => leave(true))

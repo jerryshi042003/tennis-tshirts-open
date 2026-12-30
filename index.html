@@ -5737,10 +5737,13 @@ function reactions() {
         .then(r=>r.ok ? r.blob() : null).catch(()=>null)
     }
   }
-  async function show(id,won){
-    const batch=bank, key=id+(won?'-l':'-w')
+  const code=(id,won)=>id+(won?'-l':'-w')
+  function expected(id,won){return !!bank?.[code(id,won)]}
+  async function prime(id,won){
+    const batch=bank, key=code(id,won)
     const file=await batch?.[key]
-    if(!file || batch!==bank || chosen) return
+    if(!file || batch!==bank) return
+    if(chosen)return chosen.dataset.reaction===key ? chosen : null
     const video=document.createElement('video')
     video.defaultMuted=video.muted=video.playsInline=video.loop=true
     video.setAttribute('aria-hidden','true')
@@ -5748,7 +5751,14 @@ function reactions() {
     video.dataset.reaction=key
     video.src=URL.createObjectURL(file.type==='video/mp4'?file:new Blob([file],{type:'video/mp4'}))
     chosen=video
+    video.preload='auto'
     document.body.append(video)
+    video.load()
+    return video
+  }
+  async function show(id,won){
+    const video=await prime(id,won)
+    if(!video || video!==chosen)return
     // A backgrounded iPhone may pause inline video. Resume this result only.
     // stop() aborts the listener as well as any outstanding clip requests.
     const resume = async () => {
@@ -5774,7 +5784,7 @@ function reactions() {
     g.restore()
     return true
   }
-  return {stop,prepare,show,paint}
+  return {stop,prepare,prime,expected,show,paint}
 }
 
 M.reactions={reactions}}
@@ -5845,6 +5855,31 @@ let entrant = linked || savedPlayer || players[0], preview = 0
 const continuing = () => practice<0 && save.round>0 && save.round<7
 const playerLabel = () => continuing() ? 'CONTINUE' : 'PLAY AS '+players[preview].id.toUpperCase()
 let tiles=[], pickerName=null
+// Use the ball and its actual centre from the last visible title frame.
+// The picker is live underneath, so quick taps and keys need no timer.
+let opening=null, titleBall=null
+function serveTitle(){
+  if(calm.matches || !titleBall || titleBall.key!==s.key)return false
+  const shot=document.createElement('canvas')
+  shot.width=el.width
+  shot.height=el.height
+  shot.getContext('2d').drawImage(el,0,0)
+  opening={...titleBall,shot}
+  return true
+}
+function revealPlayers(t){
+  if(!opening)return
+  if(calm.matches || opening.key!==s.key || t>=.46){opening=null;return}
+  const g=s.g, b=art.ball, {x,y,shot}=opening
+  const u=Math.min(1,t/.20), drop=Math.max(0,(t-.22)/.24)
+  const size=b.width+(Math.hypot(s.w,s.h)*1.08-b.width)*u**3
+  g.save()
+  g.imageSmoothingEnabled=false
+  if(u<1)g.drawImage(shot,0,0,s.w,s.h)
+  const cx=x+(s.w/2-x)*u,cy=y+(s.h/2-y)*u+drop**2*(s.h+size)/2
+  g.drawImage(b,Math.round(cx-size/2),Math.round(cy-size/2),size,size)
+  g.restore()
+}
 function choosePlayer() {
   preview = players.indexOf(entrant)
   go('players', [[playerLabel(),confirmPlayer], ['BACK',title], ['OPPONENT',chooseOpponent]])
@@ -5922,6 +5957,7 @@ function selectPractice(index) {
 }
 function turn(step) {
   if (mode==='players') {
+    opening=null
     preview=(preview+step+players.length)%players.length
     menu[0][0]=playerLabel()
     at=now
@@ -5955,6 +5991,8 @@ let mode = '', at = 0, now = 0, m = null, menu = null, pick = 0, lastWon = false
 let bank = 0, story = 0, paused = null, note = null
 const say = (t) => { if (live.textContent !== t) live.textContent = t }
 function go(next, items = null) {
+  if(next!=='players')opening=null
+  if(next==='title')titleBall=null
   if(mode==='card' && next!=='card' && next!=='play') films.stop()
   if (mode==='play' && next!=='play' && s.plain) {
     s.plain=false
@@ -6102,6 +6140,8 @@ function heard(name, d) {
   else if (name === 'let') { const q = s.pt(0, NET, 5); sound('net'); fx.say('LET - SERVE AGAIN', q.x, q.y, '#fff', 1.15) }
   else if (name === 'fault') { const q = s.pt(0, NET, 5); sound('net'); fx.say('FAULT', q.x, q.y, ink.red, 0.9, 2) }
   else if (name === 'point') {
+    // Decode the winning reaction under the last point, before the card cut.
+    if(m.over && !calm.matches)films.prime(m.foeInfo.id,d.won)
     sound(d.won ? 'win' : 'lose', Math.min(1, (d.trick ? 0.45 : 0.1) + d.shots * 0.045 + save.round * 0.05))
     if (d.won) { save.won++; s.crowd = 1.4 } else save.lost++
     tale.why = d.why
@@ -6272,7 +6312,9 @@ const aimOf = () => (held.has('r') ? 1 : 0) - (held.has('l') ? 1 : 0)
 function choose(i) {
   if (!menu?.[i]) return
   pick = i
-  sound('pick')
+  if(mode==='title' && menu[i][1]===choosePlayer && serveTitle())
+    sound('hit',{q:'perfect',kind:'serve'})
+  else sound('pick')
   feel.event('menu')
   menu[i][1]()
 }
@@ -6334,6 +6376,9 @@ el.addEventListener('pointerdown', (e) => {
   }
   if (menu) {
     if (mode==='players') {
+      // A second tap on the departing title ball dismisses it. Never
+      // choose a player that the user cannot see yet.
+      if(opening && now-at<.32){opening=null;return}
       if (pickerName && y>=pickerName.y-6 && y<pickerName.y+15 && Math.abs(x-pickerName.mid)<=pickerName.room/2+3) {
         finger={id:e.pointerId,tile:preview+(x<pickerName.mid?-1:1),start:x}
         return
@@ -6600,11 +6645,18 @@ function poster({ id, color, mood, head, sub, line, t, dark, enter = true, bob =
   const panel=tall?s.span:s.span*.49,available=tall?floor-top-high-5:floor-s.top-8
   const fit=Math.min(K,(panel-6)*2/(bounds[1]-bounds[0]),available/FH)
   const cx=x-(bounds[0]+bounds[1]-416)*fit/4
-  const dx=(!tall && (id==='kyrgios'||id==='djokovic') ? -ax : ax)*.19*fit
-  // Preserve the deliberate peek. Everyone else stays fully framed as they settle.
-  const landing=id==='mannarino'?ay*fit:Math.max(0,ay)*fit*.10
-  const lift=id==='mannarino'?0:Math.min(5,Math.max(0,-ay*.16))
-  portrait(g,id,mood,Math.round(cx+dx),Math.round(floor+landing+ bob-lift),fit,dark,lift)
+  // Use the original walk-in distances. Clip to the photo column so
+  // landscape entrances cannot cross the name or pass behind the tip.
+  const fromLeft=!tall && (id==='kyrgios'||id==='djokovic')
+  const dx=(fromLeft?-ax:ax)*fit
+  const landing=Math.max(0,ay)*fit
+  const lift=Math.min(Math.max(0,available-FH*fit), Math.max(0,-ay)*fit)
+  g.save()
+  g.beginPath()
+  g.rect(tall?0:s.left,0,tall?s.w:panel,floor)
+  g.clip()
+  portrait(g,id,mood,Math.round(cx+dx),Math.round(floor+landing+bob-lift),fit,dark,lift)
+  g.restore()
   if (tall) { g.fillStyle = ink.dark; g.fillRect(0, floor, s.w, plate) }
   if (sub) text(g, sub, q, top, '#fff', { align: 0.5, edge: ink.dark })
   heads.forEach((h, i) => text(g, h, q, top + (sub ? 13 : 0) + i * 20, '#fff', { align: 0.5, scale: k, edge: ink.dark, drop: ink.dark }))
@@ -6859,7 +6911,8 @@ const views = {
     const [lo,hi]=[[100,355],[69,350],[101,394],[57,358],[58,296],[108,332]][preview]
     const size=Math.max(36,Math.min(high,((split?.48:1)*s.span-6)*300/(hi-lo),206))
     const centerX=cx-(lo+hi-416)*size/600
-    const bob=calm.matches?0:Math.round(18*Math.exp(-t*16))
+    const rise=opening ? 60*(1-mix((t-.20)/.26)) : 22*Math.exp(-t*16)
+    const bob=calm.matches?0:Math.min(size*.39,rise)
     const top=split?Math.max(s.top+3,Math.floor(s.top+(h-gap-111)/2)):Math.round(s.top+Math.max(8,(high-size)/2+6))
     s.backdrop(Math.min(6,save.round),now,0,true)
     box(color+'d0',0,0,s.w,s.h)
@@ -6870,7 +6923,7 @@ const views = {
     }
     g.save()
     g.beginPath();g.rect(0,0,split?Math.round(mid-room/2):s.w,floor);g.clip()
-    cutout(g,f.id,centerX,floor+bob*.36,size)
+    cutout(g,f.id,centerX,floor+bob,size)
     g.restore()
     if(!split){box(ink.dark,0,floor,s.w,s.h-floor)}
     const center=(label,y,c='#fff',k=1)=>text(g,label,mid,y,c,{align:.5,edge:ink.dark,scale:Math.min(k,(room-4)/wide(label))})
@@ -6894,6 +6947,7 @@ const views = {
     const f2=foes[save.round>=7?tourOrder[0]:drawIndex()]
     center('VS '+f2.name,y+20,pick===2?ink.ball:'#fff')
     for(let i=0;i<5;i++)box(pick===1?ink.ball:'#fff',s.left+7+i,s.top+11-i,2,2*i+2)
+    revealPlayers(t)
   },
   title(t) {
     s.backdrop(Math.min(6, save.round), now, 0, true)
@@ -6905,6 +6959,7 @@ const views = {
     if (!shut()) s.oval(bx, cy + size / 2 + 6, size * 0.34, 4, '#0a1a4c80')
     g.imageSmoothingEnabled = false
     const locked = shut()
+    titleBall=locked?null:{x:bx,y:cy+hop,key:s.key}
     if (locked) {
       g.fillStyle = '#060b28a8'; g.fillRect(0, 0, s.w, s.h)
       // A padlock where the ball would be. It rattles.
@@ -7014,7 +7069,8 @@ const views = {
     const top=Math.round(s.top+(h-height-(split?0:panel))/2)
     s.backdrop(Math.min(6,save.round),now,0,true)
     box('#081444df',0,0,w,s.h)
-    if (!(!calm.matches && films.paint(s.g,f.id,lastWon,x,top,width,height))) {
+    const playing=!calm.matches && films.paint(s.g,f.id,lastWon,x,top,width,height)
+    if (!playing && (calm.matches || t>=.16 || !films.expected(f.id,lastWon))) {
       portrait(g,f.id,lastWon?3:2,x+width/2,top+height,height/FH)
     }
     let y=split?Math.round(s.top+(h-panel)/2)+5:top+height+12

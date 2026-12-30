@@ -2546,6 +2546,32 @@ function felt(r, turn, white) {
 }
 
 M.skin={looks,style,sizeOf,dress,headshot,moods,mug,skinned,sharpen,wearFace,rackets,shaped,reach,strings,strike,struck,pose,frame,felt}}
+{// When and where to swing. One solid target that never moves or changes size, and one solid band that closes on it at a steady speed.
+// The target lights up gold the instant the band touches it and stays gold for exactly the time a press counts as clean, no more and no less.
+// After you swing it stops where you stopped it: a gap left is early, the band inside the target is late.
+const TARGET = 8
+// k: x, y, e: seconds to contact, W: half the clean window, q: the grade once you have swung, hot: his attack, big: your own big shot.
+const BAND = 2.6
+// The inner edge of the band: on the edge of the target when the clean window opens.
+const bandOf = (k) => TARGET + (k.e - k.W) * (k.hot || k.big ? 104 : 62)
+function drawTarget(g, k, alpha = 1) {
+  const low = bandOf(k), clean = k.q ? k.q === 'perfect' : Math.abs(k.e) <= k.W, dark = '#071236'
+  // It comes in already moving, and is solid well before you need it.
+  const seen = alpha * (k.q ? 1 : Math.max(0, Math.min(1, (48 - low) / 14)))
+  if (seen <= 0) return
+  const disc = (r, c) => { g.fillStyle = c; g.beginPath(); g.arc(k.x, k.y, Math.max(0, r), 0, 6.2832); g.fill() }
+  const band = (a, b, c) => { if (b <= 0) return; g.fillStyle = c; g.beginPath(); g.arc(k.x, k.y, b, 0, 6.2832); if (a > 0) g.arc(k.x, k.y, a, 6.2832, 0, true); g.fill() }
+  const closing = () => { band(low - 0.9, low + BAND + 0.9, dark); band(low, low + BAND, k.q === 'good' ? '#ffb45c' : k.q === 'soft' ? '#ff5a4a' : k.hot ? '#ff5a3c' : k.big ? '#ffc83d' : '#ffffff') }
+  g.save(); g.globalAlpha *= seen
+  // Lit, the target is on top and whole. Unlit and late, you can see how far in the band got.
+  if (clean) closing()
+  disc(TARGET + 1.1, dark); disc(TARGET, clean ? '#ffc400' : '#2148b8')
+  if (clean) disc(TARGET - 3, '#fff0a0')
+  else closing()
+  g.restore()
+}
+
+M.mark={TARGET,bandOf,drawTarget}}
 {// Every player, drawn joint by joint on the game's own pixel grid.
 // A pose is a handful of numbers, so nothing is a frozen frame: the racket goes
 // back as the ball comes, meets it, and wraps round.
@@ -3622,6 +3648,7 @@ const seat = { W, H }
 M.crowd={judge,umpire,bench,fan,seat}}
 {// One low-resolution picture, blown up by a whole number of real pixels.
 // Court, players, ball and type all sit on the same grid.
+const { drawTarget }=M.mark;
 const { foes }=M.foes;
 const { heroes }=M.heroes;
 const { FAR, NET, SIDE, BOX, GREAT, at }=M.sim;
@@ -4251,33 +4278,20 @@ class Screen {
     if (r > 1) { g.fillStyle = '#b4c92e'; g.fillRect(Math.round(p.x) - r + 2, Math.round(p.y) + r, 2 * r - 3, 1); g.fillStyle = '#ffffff'; const k = Math.floor(m.time * 18) % 4; g.fillRect(Math.round(p.x) + [-1, 0, 1, 0][k], Math.round(p.y) + [0, -1, 0, 1][k], 1, 1) }
     this.at = p
   }
-  // A ring closes on the place you will meet the ball. Swing when it reaches the yellow.
-  // The yellow is exactly the time that counts as clean, never more and never less. After you swing the ring stops where you stopped it:
-  // on the yellow is clean, outside is early, inside is late.
+  // The target and the band that closes on it, drawn by mark.mjs on the same clock and window as the grade.
   ring(m) {
-    const e = m.eta, toss = m.phase === 'toss' && m.serving, arm = m.arm || (toss && m.toss?.q && m.toss)
-    if (e === null || m.meId || m.ball?.gone || (!arm && e < -0.16)) return
-    const c = toss ? { x: m.me.x + 0.5, z: m.me.z, h: 9 + LIFT } : m.spot
-    if (!c) return
-    // His attack, or your one big shot: it closes much faster.
-    const p = this.pt(c.x, c.z, c.h), hot = !toss && (m.ball?.press || m.ball?.bomb), big = m.primed, V = hot || big ? 104 : 62
-    if (arm) return this.dial(this.tap = { x: p.x, y: p.y, V, q: arm.q, eta: arm.eta, sweet: arm.sweet, at: m.time }, 1)
-    const far = e * V, wide = hot ? 40 : 34
-    if (far > wide * 2.2) return
-    this.dial({ x: p.x, y: p.y, V, eta: Math.min(e, wide / V), sweet: m.sweet, hot, big, on: Math.abs(e) <= m.sweet }, far > wide ? 1 - (far / wide - 1) / 1.2 : 1)
-  }
-  dial({ x, y, V, eta, sweet, q, hot, big, on }, alpha) {
-    const g = this.g, R = 10, w = Math.max(1.5, sweet * V), r = Math.max(1, R + eta * V), clean = q ? q === 'perfect' : on
-    const loop = (r, color, fat) => { g.strokeStyle = color; g.lineWidth = fat; g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.stroke() }
-    const low = Math.max(0, R - w), top = R + w // A wide one reaches the middle and fills it.
-    g.globalAlpha = alpha * (clean ? 0.8 : 0.42); loop((low + top) / 2, clean ? ink.gold : ink.ball, top - low)
-    g.globalAlpha = alpha * 0.9; loop(top, '#0a1a4c', 0.75); if (low > 0.5) loop(low, '#0a1a4c', 0.75)
-    const color = q ? (clean ? '#ffffff' : q === 'good' ? '#ffb45c' : ink.red) : hot ? '#ff4a3c' : big ? ink.gold : '#ffffff'
-    loop(r, '#0a1a4c', 3); loop(r, color, 1.75); g.globalAlpha = 1
+    const toss = m.phase === 'toss' && m.serving, arm = m.arm || (toss && m.toss?.q && m.toss)
+    if (m.eta === null || m.meId || m.ball?.gone) return
+    const e = m.eta - (this.lead || 0), c = toss ? { x: m.me.x + 0.5, z: m.me.z, h: 9 + LIFT } : m.spot
+    if (!c || (!arm && e < -0.16)) return
+    const p = this.pt(c.x, c.z, c.h), k = { x: p.x, y: p.y, hot: !toss && !!(m.ball?.press || m.ball?.bomb), big: m.primed }
+    if (e < 0.5) this.g.boxes?.push([p.x - this.off - 15, p.y - 15, 30, 30]) // Words keep off it.
+    if (arm) drawTarget(this.g, this.tap = { ...k, e: arm.eta, W: arm.sweet, q: arm.q, at: m.time })
+    else drawTarget(this.g, { ...k, e, W: m.sweet })
   }
   tapped(m) {
-    const k = this.tap, u = k ? (m.time - k.at) / (k.q === 'perfect' ? 0.2 : 0.6) : 1
-    if (k && u < 1 && u >= 0 && !m.arm && !(m.phase === 'toss' && m.toss?.q)) this.dial(k, Math.min(1, (1 - u) * 2))
+    const k = this.tap, u = k ? (m.time - k.at) / (k.q === 'perfect' ? 0.12 : 0.6) : 1
+    if (k && u < 1 && u >= 0 && !m.arm && !(m.phase === 'toss' && m.toss?.q)) drawTarget(this.g, k, Math.min(1, (1 - u) * 2))
   }
   // Where he is not. Shown while you are learning, then you read it off his feet.
   gap(m) {
@@ -5402,16 +5416,19 @@ function teach() {
   ride.x += shy
   say(d.see, d.own ? '' : d.word, Math.round(8 * (1 - u)) + (d.own && s.tall ? 14 : 0), u, ink.ball, d.n, reps)
   if (!c || !its(d) || (m.arm && suits(d, m.arm)) || m.toss?.q || (m.eta ?? 9) > 0.7) return
-  // The hand: a tap that presses the ring, or a dot that leaves it the way you swipe.
-  const v = { tap: [0, 0], left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[d.move], t = (now * 1.25) % 1, q = mix(t / 0.6) * 30
-  if (d.move === 'tap') { const r = t < 0.3 ? 4 : 6; s.disc(c.x, c.y, r + 1, ink.dark); s.disc(c.x, c.y, r, t < 0.3 ? ink.ball : '#fff') }
-  else { g.fillStyle = ink.ball; for (let i = 6; i < q; i += 3) g.fillRect(Math.round(c.x + v[0] * i) - 1, Math.round(c.y + v[1] * i) - 1, 2, 2); s.disc(c.x + v[0] * q, c.y + v[1] * q, 6, ink.dark); s.disc(c.x + v[0] * q, c.y + v[1] * q, 5, '#fff') }
+  // A dot leaves the target the way you swipe. A tap needs no hand: the target says when.
+  if (d.move === 'tap') return
+  const v = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[d.move], t = (now * 1.25) % 1, q = 14 + mix(t / 0.6) * 22
+  g.fillStyle = ink.ball; for (let i = 12; i < q; i += 3) g.fillRect(Math.round(c.x + v[0] * i) - 1, Math.round(c.y + v[1] * i) - 1, 2, 2); s.disc(c.x + v[0] * q, c.y + v[1] * q, 6, ink.dark); s.disc(c.x + v[0] * q, c.y + v[1] * q, 5, '#fff')
 }
 function coach() {
   if (step >= 0) return teach()
   const l = lesson()
   if (!l) return
-  const g = s.g, y = Math.min(s.h - s.foot - (touch ? 26 : 14), Math.round(s.yN) + (s.tall ? 40 : 10)), x = Math.round(s.w / 2)
+  // It keeps clear of the target you are timing.
+  const g = s.g, low = s.h - s.foot - (touch ? 26 : 14), c = m.phase === 'live' && m.spot ? s.pt(m.spot.x, m.spot.z, m.spot.h) : null, x = Math.round(s.w / 2)
+  let y = Math.min(low, Math.round(s.yN) + (s.tall ? 40 : 10))
+  if (c && Math.abs(c.x - s.off - x) < wide(l.word) / 2 + 34 && Math.abs(c.y - y) < 32) y = Math.round(c.y + 34 <= low ? c.y + 34 : c.y - 38)
   if (!touch) {
     const cap = (cx, w, t, arrow) => {
       g.fillStyle = ink.dark; g.fillRect(cx, y - 3, w, 14); g.fillStyle = '#fff'; g.fillRect(cx + 1, y - 2, w - 2, 11)
@@ -5427,7 +5444,9 @@ function coach() {
   }
   const t = (now * 1.1) % 1, go = Math.min(1, t / 0.6), d = { tap: [0, 0], left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[l.move]
   const far = l.move === 'tap' ? 0 : 22 * go, px = x + d[0] * (far - 11 * (l.move !== 'tap')), py = y - 2 + d[1] * (far - 11 * (l.move !== 'tap'))
-  if (l.move === 'tap') { s.disc(px, py + 8, t < 0.3 ? 5 : 7, ink.dark); s.disc(px, py + 8, t < 0.3 ? 4 : 6, t < 0.3 ? ink.ball : '#fff') }
+  // One thing to look at: while a ball is coming, that is the target.
+  if (l.move === 'tap' && m.phase === 'live') {}
+  else if (l.move === 'tap') { s.disc(px, py + 8, t < 0.3 ? 5 : 7, ink.dark); s.disc(px, py + 8, t < 0.3 ? 4 : 6, t < 0.3 ? ink.ball : '#fff') }
   else { g.fillStyle = ink.ball; for (let i = 0; i < far; i += 3) g.fillRect(Math.round(px - d[0] * i) - 1, Math.round(py - d[1] * i) - 1, 2, 2); s.disc(px, py, 6, ink.dark); s.disc(px, py, 5, '#fff') }
   text(g, l.word, l.move === 'tap' ? x : x + (['up', 'down'].includes(l.move) ? 14 : 0), ['up', 'down'].includes(l.move) ? y - 4 : y - 13, ink.ball, { align: ['up', 'down'].includes(l.move) ? 0 : 0.5, edge: ink.dark })
 }

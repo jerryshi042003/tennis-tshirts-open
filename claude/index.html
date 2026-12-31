@@ -1437,7 +1437,9 @@ function stuck() {
   return dead
 }
 const audio = { on: true, floor: 'hard' }
-function wake() {
+// Opening the sound takes a quarter of a second on some machines. On the load screen nobody notices. It stays silent until a tap.
+function preheat() { if (!ctx) wake(false) }
+function wake(play = true) {
   try {
     claim()
     if (stuck()) { try { ctx.close() } catch {} ctx = null; clock = -1; room = hands = babble = null; asked = 0 }
@@ -1454,8 +1456,8 @@ function wake() {
       const d = hiss.getChannelData(0)
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
     }
-    if (ctx.state !== 'running') ctx.resume().catch(() => {})
-    if (!warmed) { warmed = true; warm() }
+    if (play !== false && ctx.state !== 'running') ctx.resume().catch(() => {})
+    if (!warmed && play !== false) { warmed = true; warm() }
   } catch {}
 }
 // The racket sounds take a moment to work out, so they are all made in the gaps before the first ball, one at a time.
@@ -1463,7 +1465,7 @@ let warmed = false, hushed = false
 function warm() {
   const jobs = [...['perfect', 'good', 'soft'].flatMap((q) => ['drive', 'serve', 'slice', 'lob'].map((kind) => ['hit', { q, kind }])), ['hit', { q: 'good', kind: 'drive', volley: true }], ['hit', { shank: true }], ...['omega', 'return', 'hook', 'bomb', 'oop'].map((signature) => ['hit', { signature }]), ...['sinner', 'kyrgios', 'alcaraz', 'nadal', 'federer', 'djokovic', 'mannarino', 'shelton', 'dellavedova'].map((id) => ['his', { id }]), ['his', { id: 'sinner', cut: true }], ['bounce'], ['net']]
   const next = () => { const j = jobs.shift(); if (!j) return; hushed = true; try { sounds[j[0]](j[1]) } catch {} hushed = false; setTimeout(next, 25) }
-  setTimeout(next, 60)
+  setTimeout(next, 1500)
 }
 function tone(f, to, len, vol, type = 'square', wait = 0) {
   if (hushed) return
@@ -1616,7 +1618,7 @@ function play(name, arg) {
   sounds[name]?.(arg)
 }
 
-M.audio={audio,wake,play}}
+M.audio={audio,preheat,wake,play}}
 {// The commentary booth. One audio file, one table of where each line sits in it.
 // The words live in art/voice/script.json and art/voice/make.py records them.
 // If the file is missing, or this is a single-file copy, every call does nothing.
@@ -4806,63 +4808,91 @@ class Fx {
 }
 
 M.screen={ink,wide,text,wrap,art,load,wordmark,tinted,acting,meeting,Screen,Fx}}
-{// The ball on the title, turning. The front of it is the real one, letters and all; the back is the same felt and the same seam without the letters.
-const LIGHTS = 10
-let sides = null, N = 0, cv = null, cx = null, px = null, D = null
+{// The ball on the title, turning. The letters and the seam are lifted off the real one. The felt is made here, so it has the same grain from every side.
+// Facing you it has the outline of the real one, notches and all. As it turns it is round.
+const LIGHTS = 24, GRAINS = 12, G = 64
+let N = 0, front = null, seams = null, light = null, felt = null, grain = null, shape = null, cv = null, cx = null, px = null, D = null
+const pack = (r, g, b) => (0xff000000 | (Math.max(0, Math.min(255, b)) << 16) | (Math.max(0, Math.min(255, g)) << 8) | Math.max(0, Math.min(255, r))) >>> 0
 function skin(img) {
   N = img.width
   const c = Object.assign(document.createElement('canvas'), { width: N, height: N }), g = c.getContext('2d', { willReadFrequently: true })
   g.drawImage(img, 0, 0)
-  const d = g.getImageData(0, 0, N, N).data, at = (x, y) => (Math.max(0, Math.min(N - 1, y)) * N + Math.max(0, Math.min(N - 1, x))) * 4
-  const felt = (o) => d[o + 3] > 200 && d[o + 1] > 118 && d[o + 1] >= d[o] * 0.9 && d[o + 2] < d[o + 1] * 0.62, seam = (o) => d[o + 3] > 200 && d[o] > 128 && d[o + 2] > 105
-  // How bright the felt is around here, from the felt there is; the grain on top comes from a clean piece of it.
-  const G = 9, M = Math.ceil(N / G), soft = []
-  for (let v = 0; v < M; v++) for (let u = 0; u < M; u++) {
-    const a = [0, 0, 0, 0]
-    for (let y = 0; y < N; y += 2) for (let x = 0; x < N; x += 2) { const o = at(x, y); if (!felt(o) || ![[2, 0], [-2, 0], [0, 2], [0, -2]].every(([a, b]) => felt(at(x + a, y + b)))) continue; const w = 1 / (60 + ((x - u * G) ** 2 + (y - v * G) ** 2)) ** 2; a[3] += w; for (let k = 0; k < 3; k++) a[k] += d[o + k] * w }
-    soft.push(a.map((q) => q / a[3]))
-  }
-  const X0 = Math.round(N * 0.42), Y0 = Math.round(N * 0.79), PW = Math.round(N * 0.24), PH = Math.round(N * 0.12), mean = [0, 0, 0]
-  for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) for (let k = 0; k < 3; k++) mean[k] += d[at(X0 + x, Y0 + y) + k] / (PW * PH)
-  const made = (x, y, k) => {
-    const u = Math.min(M - 1.01, x / G), v = Math.min(M - 1.01, y / G), i = u | 0, j = v | 0, p = u - i, q = v - j, S = (a, b) => soft[b * M + a][k]
-    const base = (S(i, j) * (1 - p) + S(i + 1, j) * p) * (1 - q) + (S(i, j + 1) * (1 - p) + S(i + 1, j + 1) * p) * q
-    const fold = (n, m) => { n = n % (2 * m); return n < m ? n : 2 * m - 1 - n }
-    return base + d[at(X0 + fold(x + (y >> 3) * 5, PW), Y0 + fold(y, PH)) + k] - mean[k]
-  }
-  const lit = () => Array.from({ length: LIGHTS }, () => new Uint32Array(N * N)), front = lit(), back = lit()
+  const d = g.getImageData(0, 0, N, N).data, at = (x, y) => (Math.max(0, Math.min(N - 1, y)) * N + Math.max(0, Math.min(N - 1, x))) * 4, R = N / 2, inside = (x, y) => x >= 0 && y >= 0 && x < N && y < N && d[at(x, y) + 3] > 200
+  const isFelt = (o) => d[o + 1] > 100 && d[o + 1] >= d[o] * 0.9 && d[o + 2] < d[o + 1] * 0.66, isSeam = (o) => d[o] > 122 && d[o + 2] > 100
+  // The dark line drawn round the outside is not part of the ball.
+  const line = (x, y) => { const o = at(x, y); if (d[o] > 80 || d[o + 1] > 80) return false; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (!inside(x + a, y + b)) return true; return false }
+  front = new Uint32Array(N * N)
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const o = at(x, y), bare = d[o + 3] < 200 || (d[o + 1] < 70 && d[o] < 70 && [[-2, 0], [2, 0], [0, -2], [0, 2]].some(([a, b]) => x + a < 0 || y + b < 0 || x + a >= N || y + b >= N || d[at(x + a, y + b) + 3] < 200))
-    const round = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => { const p = at(x + a, y + b); return felt(p) || seam(p) })
-    for (const [side, own] of [[front, !bare], [back, round]]) {
-      const rgb = [0, 1, 2].map((k) => (own ? d[o + k] : made(x, y, k)))
-      for (let l = 0; l < LIGHTS; l++) { const m = 0.72 + (0.34 * l) / (LIGHTS - 1), v = rgb.map((q) => Math.max(0, Math.min(255, Math.round(q * m)))); side[l][y * N + x] = (0xff000000 | (v[2] << 16) | (v[1] << 8) | v[0]) >>> 0 }
-    }
+    const o = at(x, y)
+    // Letters only. They sit between the two seams, on the left.
+    if (y > N * 0.19 && y < N * 0.63 && x < N * 0.72 && inside(x, y) && !line(x, y) && !isFelt(o) && !isSeam(o)) front[y * N + x] = pack(d[o], d[o + 1], d[o + 2])
   }
-  sides = [front, back]
+  // Least squares, by hand.
+  const fit = (rows, n) => {
+    const A = Array.from({ length: n }, () => new Float64Array(n + 1))
+    for (const [f, v] of rows) for (let i = 0; i < n; i++) { for (let j = 0; j < n; j++) A[i][j] += f[i] * f[j]; A[i][n] += f[i] * v }
+    for (let i = 0; i < n; i++) { let p = i; for (let j = i; j < n; j++) if (Math.abs(A[j][i]) > Math.abs(A[p][i])) p = j; [A[i], A[p]] = [A[p], A[i]]; for (let j = 0; j < n; j++) if (j !== i) { const k = A[j][i] / A[i][i]; for (let m = i; m <= n; m++) A[j][m] -= k * A[i][m] } }
+    return A.map((q, i) => q[n] / q[i])
+  }
+  // The two seams, each as a curve, so that they run on round the back at one width.
+  seams = [[0.05, 0.2], [0.6, 0.93]].map(([a, b]) => {
+    const pts = []
+    for (let x = 6; x < N - 6; x++) { let n = 0, m = 0; for (let y = a * N | 0; y < b * N; y++) { const o = at(x, y); if (inside(x, y) && !line(x, y) && d[o] > 118 && d[o + 2] > d[o + 1] * 0.66) { n++; m += y + 0.5 } } if (n > 1) { const u = (x + 0.5 - R) / R; pts.push([[1, u, u * u, u * u * u], (m / n - R) / R]) } }
+    return fit(pts, 4)
+  })
+  // And how the light falls on it.
+  const lum = []
+  for (let y = 0; y < N; y += 2) for (let x = 0; x < N; x += 2) { const o = at(x, y); if (inside(x, y) && isFelt(o)) { const u = (x + 0.5 - R) / R, v = (y + 0.5 - R) / R; lum.push([[1, u, v, u * u, v * v, u * v], d[o + 1]]) } }
+  light = fit(lum, 6)
+  // The lit side and the shaded side, measured on the real one.
+  const mean = (a, b) => { const q = [0, 0, 0, 0]; for (let y = N * 0.3 | 0; y < N * 0.7; y++) for (let x = a * N | 0; x < b * N; x++) { const o = at(x, y); if (inside(x, y) && isFelt(o)) { q[3]++; for (let k = 0; k < 3; k++) q[k] += d[o + k] } } return q.map((v) => v / q[3]) }
+  const lit = mean(0.1, 0.4), dim = mean(0.86, 0.97), lo = dim[1] - 14, hi = lit[1] + 12
+  // From brightness to a step on the scale.
+  light = light.map((v, i) => (i ? v : v - lo) / (hi - lo))
+  felt = new Uint32Array(LIGHTS * GRAINS)
+  for (let l = 0; l < LIGHTS; l++) for (let n = 0; n < GRAINS; n++) { const u = (lo + (hi - lo) * l / (LIGHTS - 1) - dim[1]) / (lit[1] - dim[1]), k = (n / (GRAINS - 1) - 0.5) * 40; felt[l * GRAINS + n] = pack(...[0, 1, 2].map((i) => dim[i] + (lit[i] - dim[i]) * u + k * [1.1, 1, 0.5][i])) }
+  grain = new Uint8Array(G * G)
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  const raw = Array.from({ length: G * G }, rnd)
+  for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) grain[y * G + x] = Math.min(GRAINS - 1, (raw[y * G + x] * 0.62 + raw[y * G + ((x + 1) % G)] * 0.38) * GRAINS | 0)
+  // How far out the real one goes in every direction.
+  shape = new Float32Array(256)
+  if (globalThis.lab) globalThis.lab.orb = { seams, light }
+  for (let i = 0; i < 256; i++) { const a = (i / 256) * 6.28318; let r = R + 1; while (r > R * 0.7 && !inside(Math.floor(R + Math.cos(a) * r), Math.floor(R + Math.sin(a) * r))) r -= 0.25; shape[i] = Math.min(1, r / R) }
 }
 // Made while nobody is waiting for it.
-const ready = (img) => sides || skin(img)
+const ready = (img) => front || skin(img)
 // x, y, r in the picture's own dots. turn: over the top and towards you. lean: how far the axle is tipped.
 function orb(g, img, W, H, x, y, r, turn, lean = 0.3) {
   ready(img)
   // This close the dots of the felt are bigger than the dots of the screen, so every second one is enough.
-  const z = r > N ? 2 : 1
+  const z = r > N * 1.3 ? 2 : 1
   W = Math.ceil(W / z); H = Math.ceil(H / z); x /= z; y /= z; r /= z
   if (!cv || cv.width < W || cv.height < H) { cv = Object.assign(document.createElement('canvas'), { width: W, height: H }); cx = cv.getContext('2d'); px = cx.createImageData(W, H); D = new Uint32Array(px.data.buffer) }
   const P = cv.width, x0 = Math.max(0, Math.floor(x - r - 1)), x1 = Math.min(W, Math.ceil(x + r + 1)), y0 = Math.max(0, Math.floor(y - r - 1)), y1 = Math.min(H, Math.ceil(y + r + 1))
   if (x1 <= x0 || y1 <= y0) return
-  const cl = Math.cos(lean), sl = Math.sin(lean), ct = Math.cos(turn), st = Math.sin(turn), rim = ((r - 1.2) / r) ** 2, half = N / 2, k = N / 2 - 1.5, [front, back] = sides, top = LIGHTS - 1
+  const cl = Math.cos(lean), sl = Math.sin(lean), ct = Math.cos(turn), st = Math.sin(turn), half = N / 2, k = N / 2 - 0.6, own = Math.max(0, 1 - Math.abs(Math.atan2(st, ct)) / 0.7)
   // The axle, once for the whole ball: screen to ball.
-  const xx = cl * cl + sl * sl * ct, xy = cl * sl * (1 - ct), xz = sl * st, yy = sl * sl + cl * cl * ct, yz = -cl * st, zx = -sl * st, zy = cl * st
+  const xx = cl * cl + sl * sl * ct, xy = cl * sl * (1 - ct), xz = sl * st, yy = sl * sl + cl * cl * ct, yz = -cl * st, zx = -sl * st, zy = cl * st, LINE = 0xff1f0d0a, [L0, L1, L2, L3, L4, L5] = light, [s0, s1] = seams
   for (let j = y0; j < y1; j++) {
     const v = (j + 0.5 - y) / r, row = j * P
     for (let i = x0; i < x1; i++) {
       const u = (i + 0.5 - x) / r, q = u * u + v * v
-      if (q >= rim) { D[row + i] = q > 1 ? 0 : 0xff1f0d0a; continue }
-      const w = Math.sqrt(1 - q), t = ((xy * u + yy * v + yz * w) * k + half | 0) * N + ((xx * u + xy * v + xz * w) * k + half | 0)
-      let l = (w * 1.25 - v * 0.15 - u * 0.1) * top | 0; if (l < 0) l = 0; else if (l > top) l = top
-      D[row + i] = (zx * u + zy * v + ct * w >= 0 ? front : back)[l][t]
+      if (q > 1) { D[row + i] = 0; continue }
+      if (q > 0.45) {
+        const out = own ? 1 - own + own * shape[((Math.atan2(v, u) / 6.28318 + 1) * 256) & 255] : 1, d = Math.sqrt(q)
+        if (d > out) { D[row + i] = 0; continue }
+        if (d > out - 1.2 / r) { D[row + i] = LINE; continue }
+      }
+      const w = Math.sqrt(1 - q), X = xx * u + xy * v + xz * w, Y = xy * u + yy * v + yz * w, Z = zx * u + zy * v + ct * w
+      if (Z > 0) { const c = front[(Y * k + half | 0) * N + (X * k + half | 0)]; if (c) { D[row + i] = c; continue } }
+      let l = (L0 + L1 * u + L2 * v + L3 * u * u + L4 * v * v + L5 * u * v) * LIGHTS | 0; if (l < 0) l = 0; else if (l >= LIGHTS) l = LIGHTS - 1
+      const s = Y < -0.3 ? s0 : s1, dy = Y - (s[0] + X * (s[1] + X * (s[2] + X * s[3])))
+      if (dy < 0.3 && dy > -0.3) { const m = s[1] + X * (2 * s[2] + 3 * X * s[3]), e = 1 - X * X; if (dy * dy * e < 0.0021 * (Z * Z + m * m * e * 0.8 + 0.01)) { const c = 150 + 78 * l / LIGHTS | 0; D[row + i] = 0xff000000 | (c - 12 << 16) | (c << 8) | c - 4; continue } }
+      // The grain is laid on from the side that faces it best, so it never smears.
+      const ax = X < 0 ? -X : X, ay = Y < 0 ? -Y : Y, az = Z < 0 ? -Z : Z
+      const a = az >= ax && az >= ay ? X : ax >= ay ? Y : Z, b = az >= ax && az >= ay ? Y : ax >= ay ? Z : X
+      D[row + i] = felt[l * GRAINS + grain[((b + 2) * k & 63) * G + ((a + 2) * k & 63)]]
     }
   }
   cx.putImageData(px, 0, 0, x0, y0, x1 - x0, y1 - y0)
@@ -4879,17 +4909,17 @@ function outback(g, w, floor, t, still, way = w) {
   const mid = w / 2, low = Math.round(floor - 84), disc = Math.round(Math.min(w, floor) * 0.4)
   g.fillStyle = '#f0a03c'
   for (let y = -disc; y < 40; y++) { const h = Math.round(Math.sqrt(Math.max(0, disc * disc - y * y))); if (y % 9 !== 0 || y < 0) g.fillRect(Math.round(mid) - h, low + y, h * 2, 1) }
-  g.fillStyle = '#b3501f' // the rock
+  g.fillStyle = '#8f3d18' // the rock
   const L = Math.round(mid - Math.min(w * 0.62, 130)), R = Math.round(mid + Math.min(w * 0.62, 130)), top = 34
   for (let x = L; x < R; x++) { const u = (x - L) / (R - L), h = Math.round(top * Math.min(1, Math.sin(u * 3.1416) ** 0.38) + Math.sin(u * 17) * 1.5); g.fillRect(x, low + 12 - h, 1, h) }
-  g.fillStyle = '#8f3d18'; g.fillRect(0, low + 11, Math.ceil(w), Math.ceil(floor - low))
+  g.fillStyle = '#a84a1e'; g.fillRect(0, low + 11, Math.ceil(w), Math.ceil(floor - low))
   // Each hop is one jump forward: up, over and down, then a beat on the ground.
   const run = (size, y, pace, off, ink) => {
     const hop = 0.62, step = 25 * size, span = way + 24 * size * 2, T = (still ? 1.6 : t) * pace + off, n = Math.floor(T / hop), u = (T / hop) % 1, air = Math.min(1, u / 0.78), x = ((n + air) * step) % span - 24 * size
     if (x + 24 * size > way && way < w) return
     g.fillStyle = ink; pic(g, air < 1 && air > 0.08 ? leap : land, Math.round(x), Math.round(y - 18 * size - Math.sin(air * 3.1416) * 11 * size), size)
   }
-  run(1, low + 15, 0.8, 1.1, '#6b2b10'); run(1, low + 18, 0.8, 1.75, '#6b2b10'); run(2, low + 40, 1, 0.3, '#4a1d0d')
+  run(1, low + 15, 0.8, 1.1, '#6b2b10'); run(1, low + 18, 0.8, 1.75, '#6b2b10'); run(2, low + 40, 1, 0.3, '#3a1509'); run(2, low + 44, 1, 0.3 + (way + 48) / 50 / 2 * 0.62, '#3a1509')
 }
 
 M.outback={outback}}
@@ -4903,7 +4933,7 @@ const { editions, pickEdition, tour }=M.editions;
 const { booth }=M.announcer;
 const { feel }=M.feel;
 const { BAD }=M.mark;
-const { audio, wake, play:sound }=M.audio;
+const { audio, wake, preheat, play:sound }=M.audio;
 
 const { skinned, sharpen, headshot }=M.skin;
 const { heroes, hero }=M.heroes;
@@ -5478,12 +5508,12 @@ function flying() {
     orb(s.g, art.ball, s.w, s.h, s.w / 2 + (x - s.w / 2) * (1 - k), s.h / 2 + (y - s.h / 2) * (1 - k) - up * (1 - k), r0 + (R - r0) * k, turn)
   }
 }
-let landed = -9
+let landed = -9, warmed = ''
 function title() {
   step = -1
   booth.stop()
   if (save.round > 7) Object.assign(save, { round: 0, won: 0, lost: 0, fell: 0 })
-  go('title', [['PLAY', () => { who(); sound('slide'); if (!calm.matches) curtain = { at: now - 0.2, then: null } }], ...(framed ? [] : [['SHOP', shop]])])
+  go('title', [['PLAY', () => { bars.take(); who(); sound('slide'); if (!calm.matches) curtain = { at: now - 0.2, then: null } }], ...(framed ? [] : [['SHOP', shop]])])
 }
 function mute() {
   audio.on = save.sound = !save.sound
@@ -5870,8 +5900,11 @@ const views = {
   // The first thing anyone sees: the ball, turning.
   gate(t) {
     const g = s.g, tall = s.tall, x = Math.round(s.w / 2), y = Math.round(s.h * (tall ? 0.46 : 0.5)), r = art.ball.width / 2
+    // The court is built and the sound is opened behind the ball, before the tap, so nothing stops while it flies.
+    if (warmed !== s.key && t > 0.15 && !served) { warmed = s.key; this.title(9); preheat() }
     this.gate.spot = [x, y]; rows = [{ y }]
-    g.fillStyle = '#0b1238'; g.fillRect(0, 0, s.w, s.h)
+    // In two halves: a browser throws away anything one rectangle hides, and then the court is not ready after all.
+    g.fillStyle = '#0b1238'; g.fillRect(0, 0, s.w, s.h >> 1); g.fillRect(0, s.h >> 1, s.w, s.h)
     if (served) return
     if (calm.matches) g.drawImage(art.ball, x - r, y - r, r * 2, r * 2)
     // It swings the letters away and back, then once in a while goes all the way over.

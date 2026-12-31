@@ -16,8 +16,10 @@
   const games = {}
   const fetchGame = (src) => (games[src] ||= new Promise((ok, no) => {
     const s = Object.assign(document.createElement('script'), { src, async: true })
-    s.onload = () => { s.remove(); ok(globalThis.tennisOpenGame) }
-    s.onerror = () => { delete games[src]; s.remove(); no() }
+    const lost = () => { delete games[src]; s.remove(); no() }
+    // A sign-in page or half a file is not the game. Ask again.
+    s.onload = () => { const got = globalThis.tennisOpenGame; delete globalThis.tennisOpenGame; if (typeof got !== 'string' || !got.includes('</html>')) return lost(); s.remove(); ok(got) }
+    s.onerror = lost
     document.head.append(s)
   }))
   const calm = matchMedia('(prefers-reduced-motion: reduce)')

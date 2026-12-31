@@ -23,6 +23,8 @@
 <link rel="apple-touch-icon" sizes="180x180" href="touch.png">
 <script>globalThis.TENNIS_CLIPS='https://jerryshi042003.github.io/tennis-tshirts-open/play/clips/'</script>
 <script>
+// If the page was cut off on the way, the game never starts. Then there is a way to ask for it again.
+addEventListener('load', () => { if (globalThis.tennisUp) return; const a = document.createElement('a'); a.href = ''; a.textContent = 'Reload'; a.style.cssText = 'position:fixed;inset:0;display:grid;place-items:center;color:#e6f94a;background:#0b1238;font:20px monospace'; document.documentElement.append(a) })
 // The home screen: opens without the browser round it. Not inside a shop page.
 if (self === top && /^http/.test(location.protocol)) {
   const u = location.href.split(/[?#]/)[0], c = '#ffffff', l = document.createElement('link')
@@ -611,9 +613,16 @@ class Match {
   }
   // One serve in thirty touches the tape and still drops in. That is a let: nobody plays it, and it is served again.
   clip() { const b = this.ball; if (this.rnd() < 0.034) { b.let = true; b.cord = when(b, (NET - b.from.z) / (b.to.z - b.from.z)) } }
+  // Where the two of them stand for a serve. After a let or a fault they walk back there. True once both are.
+  get posts() { const s = this.court, w = this.serving; return [[this.me, s * (w ? 3 : 8), -2], [this.foe, -s * (w ? 8 + this.camp * 2.2 : 3), FAR + (w ? this.foeInfo.returns : 1)]] }
+  home(dt) {
+    let there = true
+    for (const [p, x, z] of this.posts) { const ox = p.x, oz = p.z; p.goal = { x, z }; p.x = near(p.x, x, 18 * dt); p.z = near(p.z, z, 20 * dt); if (dt) { p.vx = p.x - ox; p.moving = Math.abs(p.x - ox) + Math.abs(p.z - oz) > dt } there &&= p.x === x && p.z === z }
+    return there
+  }
   again(fault) {
     this.phase = 'ready'; this.age = 0; this.lap = 0; if (fault) this.second = true; this.ball = this.toss = this.arm = null; this.shots = 0
-    for (const p of [this.me, this.foe]) { p.act = 'ready'; p.at = this.time }
+    for (const [p, x, z] of this.posts) { Object.assign(p, { x, z, goal: { x, z }, act: 'ready', at: this.time, moving: false, vx: 0 }) }
     this.emit(fault ? 'fault' : 'again')
   }
   hisServe() {
@@ -628,7 +637,7 @@ class Match {
     if (k === 'under') this.send('foe', { x: this.foe.x, z: FAR, h: 3 }, { x: s * 5, z: 27 }, 1.25, 0.42, 0.4, -0.2)
     else {
       const [T, z, spring, skid, spin, bend] = { flat: [1, 1.5, 0.66, 0.7, 0.2, 0], slice: [1.17, 4.5, 0.46, 0.78, 0.1, 2.3], kick: [1.42, 3.5, 0.8, 0.62, 1.1, 1.7] }[type]
-      this.send('foe', { x: this.foe.x, z: FAR, h: 9 }, { x: s * (wide ? (type === 'flat' ? 11 : 10.4) : 2.6), z: BOX - z }, info.serve * T, spring, skid, spin)
+      this.send('foe', { x: this.foe.x, z: FAR, h: 9 }, { x: s * (wide ? (type === 'flat' ? 11 : 10.4) : 2.6), z: NET - BOX + z }, info.serve * T, spring, skid, spin)
       this.ball.curve = turn * bend * (info.bend || 1)
       this.ball.type = type; this.ball.wide = wide
       this.ball.hard = type === 'flat'; this.ball.bomb = type === 'flat' && info.serve < 0.38
@@ -766,9 +775,9 @@ class Match {
       if (this.rule.wobble && b.by === 'foe') { b.from.x += (this.rnd() - 0.5) * this.rule.wobble; this.receive() }
       this.emit('bounce', { x: b.to.x, z: b.to.z, by: b.by, kind: b.kind, move: b.move, press: b.press || 0, crush: !!b.crush, fault: b.fault || null })
     }
-    this.runMe(dt)
-    this.runFoe(dt)
-    if (b.fault === 'let') { if (b.bounced && b.t > b.T + 0.5) this.again(false) }
+    if (b.kind === 'serve' && (b.fault === 'let' || (b.fault && b.bounced && !this.second))) this.home(dt)
+    else { this.runMe(dt); this.runFoe(dt) }
+    if (b.fault === 'let') { if (b.bounced && b.t > b.T + 0.5 && (this.home(0) || b.t > b.T + 1.2)) this.again(false) }
     else if (b.by === 'foe') {
       const tc = this.crossing(b, this.me.z)
       // A thumb that has landed but not yet moved gets a moment to become a swipe.
@@ -782,7 +791,7 @@ class Match {
       if (b.fault) {
         if (!b.bounced) return
         if (b.kind !== 'serve' || this.second) return this.finish(false, b.kind === 'serve' ? 'double' : 'error')
-        if (b.t < b.T + 0.35) return
+        if (b.t < b.T + 0.35 || (!this.home(0) && b.t < b.T + 1.2)) return
         return this.again(true)
       }
       if (!b.reached && b.meet && b.t >= b.meet.t) {
@@ -1461,7 +1470,9 @@ function stuck() {
   clock = ctx.currentTime; seenAt = t
   return dead
 }
-const audio = { on: true, floor: 'hard' }
+let on = true
+// Off is off at once, whatever is still queued.
+const audio = { floor: 'hard', get on() { return on }, set on(v) { on = !!v; if (out) out.gain.value = on ? 0.9 : 0 } }
 // Opening the sound takes a quarter of a second on some machines. On the load screen nobody notices. It stays silent until a tap.
 function preheat() { if (!ctx) wake(false) }
 function wake(play = true) {
@@ -1471,7 +1482,7 @@ function wake(play = true) {
     if (!ctx) {
       ctx = audio.ctx = new AudioContext()
       out = ctx.createGain()
-      out.gain.value = 0.9
+      out.gain.value = on ? 0.9 : 0
       // Several at once squeeze together instead of tearing.
       const hold = ctx.createDynamicsCompressor()
       hold.threshold.value = -14; hold.knee.value = 10; hold.ratio.value = 5; hold.attack.value = 0.002; hold.release.value = 0.12
@@ -4340,8 +4351,8 @@ let LIFT = 5
 // He takes some of them at the shoulder. The ball rides up his strings to there in an eighth of a second, and does not appear there.
 const dipped = (b) => (b.dip || 0) * Math.max(0, 1 - b.t / 0.12) ** 2
 const lifted = (b) => b.rise ? (9 + LIFT - b.h) * Math.max(0, 1 - Math.max(0, b.meet.t - b.t) / 0.45) ** 2 : (b.kind === 'serve' || (b.by === 'foe' && b.move === 'smash')) && !b.bounced ? LIFT * Math.max(0, 1 - b.t / Math.min(0.3, b.T)) ** 2 : 0
-// An upright phone squeezes the court, and the curve of a ball with it. This gives the curve back, the more topspin the more, between his strings and the bounce: nothing at either end.
-const bow = (b, tall) => tall && b.by && !b.bounced && b.t > 0 && b.t < b.T && b.kind !== 'serve' ? (b.by === 'me' ? 0.6 : 0.5 + 1.45 * Math.max(0, b.spin || 0)) * (b.G / 2) * b.t * (b.T - b.t) : 0
+// An upright phone squeezes the court, and the curve of a ball with it. This gives the curve back, the more topspin the more, between his strings and the bounce, or the racket that takes it before the bounce: nothing at either end.
+const bow = (b, tall) => tall && b.by && !b.bounced && b.t > 0 && b.t < (b.end || b.T) && b.kind !== 'serve' ? (b.by === 'me' ? 0.6 : 0.5 + 1.45 * Math.max(0, b.spin || 0)) * (b.G / 2) * b.t * ((b.end || b.T) - b.t) : 0
 // How much spring there is in each man's feet.
 const springs = { shelton: 1.35, dellavedova: 1.2, alcaraz: 1.2, djokovic: 1.25, federer: 1.15, sinner: 1.1, kyrgios: 0.7, mannarino: 0.8, tomic: 0.55 }
 const recoil = springTo({ stiffness: 34000, damping: 60 })
@@ -4349,7 +4360,7 @@ function meeting(m, p, near) {
   const b = m.ball, me = near ? 'me' : 'foe', since = m.time - p.at, served = near ? { x: m.me.x + 0.6, z: 0, h: 9 + LIFT } : { x: m.foe.x, z: 78, h: m.serveKind === 'under' ? 3 : 9 + LIFT }
   if (m.phase === 'toss' && m.serving === near) return { act: !near && m.serveKind === 'under' ? (m.foeInfo.legs ? 'tween' : 'slice') : 'serve', c: served, e: (near ? m.toss.beat + 0.1 : 0.8) - m.age }
   if (['serve', 'swing', 'omega', 'slice', 'smash', 'dive', 'tween', 'handle', 'flick', 'banana'].includes(p.act) && since < 0.5 && since >= 0) {
-    if (b?.by === me) p.hit = { at: p.at, c: b.kind === 'serve' || (!near && p.act === 'smash') ? { ...b.from, h: b.from.h + LIFT } : b.from }
+    if (b?.by === me) p.hit = { at: p.at, c: b.kind === 'serve' || (!near && p.act === 'smash') ? { ...b.from, h: b.from.h + LIFT } : near ? b.from : { ...b.from, h: b.from.h + dipped(b) } }
     return p.hit?.at === p.at ? { act: p.slid && p.act === 'swing' ? 'slide' : p.slid && p.act === 'slice' ? 'chop' : p.act, c: p.hit.c, e: -since } : null
   }
   if (m.phase !== 'live' || !b || b.by === me || b.fault || b.gone) return null
@@ -4932,6 +4943,7 @@ class Screen {
   }
   play(m, fx, time) {
     const b = m.ball, pan = this.off = this.follow(m, time), g = this.g
+    if (b?.by && m.phase === 'live') { const e = Math.min(b.T, b.by === 'foe' ? (m.eta === null ? b.T : b.t + m.eta) : b.meet?.ok ? b.meet.t : b.T); b.end = b.end ? b.end + (e - b.end) * 0.25 : e }
     g.save(); g.translate(-pan, 0)
     this.fansOf = m.foeInfo.id; this.team = m.hero?.id; this.led = m.him
     this.played = m.points; this.still = m.phase === 'live' || m.phase === 'toss'; this.tense = (m.you === 3 || m.him === 3) && m.phase !== 'over'
@@ -5212,6 +5224,7 @@ const { chapters }=M.practice;
 const { hug }=M.caption;
 const { front }=M.front;
 const { names:bigs, gather, gol, believes, chosen }=M.special;
+globalThis.tennisUp = 1 // the page got here whole: index.html
 
 const el = document.getElementById('game'), live = document.getElementById('live')
 const s = new Screen(el), fx = new Fx()
@@ -5238,7 +5251,10 @@ let save
 function recall() {
   save = blank()
   try { save = { ...save, ...((old) => old && { road: 1, ...old })(JSON.parse(localStorage.getItem('tts-open-' + ed.id) || 'null')), ...JSON.parse(localStorage.getItem('tts-open-you') || '{}') } } catch {}
-  if (!(save.round >= 0 && save.round <= 7)) save.round = 1
+  if (!(Number.isInteger(save.round) && save.round >= 0 && save.round <= 7)) save.round = 1
+  for (const k of ['tips', 'taught']) if (!save[k] || typeof save[k] !== 'object') save[k] = {}
+  for (const k of ['posts', 'seen', 'runs', 'learned', 'kept', 'best']) if (save[k] && typeof save[k] !== 'object') delete save[k]
+  for (const k of ['won', 'lost', 'fell', 'titles']) if (!(save[k] >= 0)) save[k] = 0
   // December 30: the tour starts in qualifying. Anybody half way through the old order starts there too.
   if (save.road !== 3) { Object.assign(save, { round: 1, won: 0, lost: 0, fell: 0, road: 3 }); delete save.warm; delete save.kept; delete save.vs }
   if (params.has('boss')) save.round = 7
@@ -5328,6 +5344,7 @@ function go(next, items = null) {
   wall = performance.now()
   if (arguments[0] !== 'card') for (const r of Object.values(reels)) r.v.pause()
   if (next !== 'gate' && !served) front.close()
+  if (backing) curtain = null // going back calls off what was on its way in
   mode = next
   at = now
   menu = items
@@ -5369,7 +5386,7 @@ function begin() {
 }
 // Practice with Federer: src/practice.mjs. The contents first, then a chapter at a time, all on one court.
 // step: which drill of the chapter, -1 when you are not practising. reps: how many of it you have done.
-let step = -1, chapter = 0, reps = 0, stepAt = 0, passed = null, nudge = -9, wrongAt = 0, curtain = null
+let step = -1, chapter = 0, reps = 0, stepAt = 0, passed = null, nudge = -9, wrongAt = 0, curtain = null, backing = false
 // His own shot goes the way his own shot goes: everybody swings at theirs, Dellavedova floats his.
 const floats = {}
 const drill = () => { const d = step < 0 ? null : chapters[chapter].drills[step]; return d?.own && m?.gift.sig === 'oop' ? (floats[step] ||= { ...d, move: 'up' }) : d }
@@ -5900,6 +5917,7 @@ function pause() {
 }
 
 // One small arrow in the corner of every screen that leads to the next one.
+const back = () => { backing = true; try { backs[mode]() } finally { backing = false } }
 const backs = { chapters: () => title(), rivals: () => practice(), road: () => who(), who: () => title(), versus: () => (save.kept ? rivals() : who()), card: () => title(), meme: () => title() }
 function arrow() {
   const x = s.left + 8, y = s.top + 9
@@ -5930,7 +5948,7 @@ addEventListener('keydown', (e) => {
   if (d || hit) e.preventDefault()
   if (e.repeat) return
   touch = false
-  if (e.code === 'Escape' || e.code === 'KeyP') return mode === 'play' ? pause() : mode === 'pause' ? choose(0) : backs[mode]?.()
+  if (e.code === 'Escape' || e.code === 'KeyP') return mode === 'play' ? pause() : mode === 'pause' ? choose(0) : backs[mode] && back()
   if (e.code === 'KeyM') return mute()
   if (d) held.add(d)
   if (menu) {
@@ -5962,7 +5980,7 @@ el.addEventListener('pointerdown', (e) => {
   wake()
   touch = e.pointerType !== 'mouse'
   const [x, y] = spot(e)
-  if (backs[mode] && x < s.left + 34 && y < s.top + 34) { sound('move'); return backs[mode]() }
+  if (backs[mode] && x < s.left + 34 && y < s.top + 34) { sound('move'); return back() }
   if (picking()) return void (finger = { id: e.pointerId, menu: 0, x, y })
   if (menu) {
     const i = rows.findIndex((r) => y >= r.y - 6 && y < r.y + 14 && (r.w === undefined || (x >= r.x && x < r.x + r.w)))

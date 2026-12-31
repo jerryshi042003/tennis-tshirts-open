@@ -1604,6 +1604,8 @@ const sounds = {
   // Two seconds of walk-on music each. A zero is a rest.
   versus: (id) => { const [step, lead, bass, voice] = walkOn[id]; tune(lead, step, voice ? 0.2 : 0.1, voice); tune(bass, step, 0.22, 'triangle') },
   slide: () => noise(0.25, 0.25, 700, 0.6, 0, 0.12),
+  // Into the ball: a thump under the thumb, air rushing up, and out the other side.
+  through: () => { tone(150, 70, 0.09, 0.4, 'triangle'); noise(0.42, 0.26, 500, 0.7, 0.08, 0.34); tone(110, 420, 0.4, 0.12, 'sine', 0.08); tone(660, 660, 0.05, 0.08, 'triangle', 0.5); tone(990, 990, 0.12, 0.09, 'triangle', 0.55) },
   pick: () => { tone(660, 660, 0.04, 0.09); tone(990, 990, 0.07, 0.09, 'square', 0.04) },
   move: () => tone(520, 520, 0.03, 0.07),
   toss: () => tone(300, 420, 0.06, 0.05, 'triangle'),
@@ -4910,7 +4912,11 @@ let mode = '', at = 0, now = 0, m = null, menu = null, pick = 0, lastWon = false
 let bank = 0, story = 0, paused = null, note = null
 const bigs = { omega: 'OMEGA', return: 'HUGE RETURN', hook: 'LEFTY HOOK', bomb: 'BIG SERVE', oop: 'ALLEY-OOP' }
 const say = (t) => { if (live.textContent !== t) live.textContent = t }
+// A page takes taps a moment after it opens. By the clock on the wall as well, or a slow phone swallows them.
+let wall = 0
+const settled = (s) => !served && (now - at >= s || performance.now() - wall >= s * 1000)
 function go(next, items = null) {
+  wall = performance.now()
   if (arguments[0] !== 'card') for (const r of Object.values(reels)) r.v.pause()
   mode = next
   at = now
@@ -5354,23 +5360,45 @@ function versus() {
   go('versus')
   booth.call('intro', { player: id, force: true })
 }
-// PLAY hits the ball on the title straight at you. It fills the glass, then drops away.
-let served = null
+// The ball is the way in. It gives under your thumb, comes at you, and opens: you go through it, and the next page is already there on the other side.
+// PRESS it squashes, RUSH until it is all around you, LAND the page comes to rest. The hole opens at OPEN, while the ball is still coming.
+const PRESS = 0.09, OPEN = 0.25, RUSH = 0.56, LAND = 0.78
+let served = null, pane = null, bare = false
 function serve(next) {
   const shot = Object.assign(document.createElement('canvas'), { width: el.width, height: el.height })
   bars.take()
+  // The page without the ball on it: the ball leaves, the page does not take a copy along. Out of a demo point he comes from the middle.
+  const from = demo ? 0.15 : 1
+  if (mode === 'title' && !demo && !calm.matches) { bare = true; s.begin(); views.title(now - at); s.end(now); bare = false }
   shot.getContext('2d').drawImage(el, 0, 0)
   next()
-  if (!calm.matches) { served = { at: now, shot, w: s.w }; at = now + 0.22 }
-  sound('hit', { q: 'perfect', kind: 'serve' })
+  if (!calm.matches) { served = { at: now, shot, w: s.w, from }; at = now + 0.3 }
+  sound('through')
 }
 function flying() {
-  const g = s.g, t = now - served.at, b = art.ball, [x, y] = views.spot
-  if (t > 0.5 || served.w !== s.w) return (served = null)
-  g.imageSmoothingEnabled = false
-  if (t < 0.22) g.drawImage(served.shot, 0, 0, s.w, s.h)
-  const u = Math.min(1, t / 0.22), k = 1 + u * u * u * (Math.hypot(s.w, s.h) / b.width + 0.6), fall = Math.max(0, t - 0.24) / 0.26, size = b.width * k
-  g.drawImage(b, Math.round(x + (s.w / 2 - x) * u - size / 2), Math.round(y + (s.h / 2 - y) * u - size / 2 + fall * fall * (s.h / 2 + size / 2)), size, size)
+  const g = s.g, t = now - served.at, b = art.ball, [x, y] = views.spot, cx = s.w / 2, cy = s.h / 2, far = Math.hypot(cx, cy) + 6
+  if (t >= LAND || served.w !== s.w) return (served = pane = null)
+  const to01 = (a, z) => Math.max(0, Math.min(1, (t - a) / (z - a)))
+  // How near you are. It starts slowly and never slows down again until you are out on the other side.
+  const u = to01(PRESS, RUSH), near = u * u * (0.35 + 0.65 * u), k = 1 + near * ((far * 2.7) / b.width), dip = t < PRESS ? Math.sin((t / PRESS) * 3.1416) : 0, born = served.from + (1 - served.from) * Math.min(1, t / 0.2)
+  const X = x + (cx - x) * u * (2 - u), Y = y + (cy - y) * u * (2 - u), h = to01(OPEN, RUSH), hole = h > 0 ? h * h * (far + 8) + 3 : 0
+  // The page beyond, small and coming up, and a hair too big before it rests.
+  const v = to01(OPEN, LAND), zoom = v < 1 ? 1 - 0.42 * (1 - v) ** 3 * Math.cos(v * 4.4) : 1
+  if (hole && zoom !== 1) {
+    pane ||= Object.assign(document.createElement('canvas'), { width: el.width, height: el.height })
+    const p = pane.getContext('2d'); p.globalCompositeOperation = 'copy'; p.drawImage(el, 0, 0)
+    g.fillStyle = served.wall ||= heroes[pick]?.color || ink.dark; g.fillRect(0, 0, s.w, s.h)
+    const W = s.w * zoom, H = s.h * zoom; g.imageSmoothingEnabled = false; g.drawImage(pane, (s.w - W) / 2, (s.h - H) / 2, W, H)
+  }
+  if (t >= RUSH) return
+  // Everything on this side: the court you are leaving comes at you too, slower than the ball. The hole is cut out of it.
+  g.save(); g.beginPath(); g.rect(0, 0, s.w, s.h)
+  if (hole) { g.moveTo(X + hole, Y); g.arc(X, Y, hole, 0, 6.2832, true) }
+  g.clip('evenodd'); g.imageSmoothingEnabled = false
+  { const q = 1 + near * 1.6, W = s.w * q, H = s.h * q; const hold = (a, z) => Math.max(z, Math.min(0, a)); g.drawImage(served.shot, hold(X - x * q, s.w - W), hold(Y - y * q, s.h - H), W, H) }
+  g.translate(X, Y); g.rotate(-0.5 * near); g.scale(k * born * (1 + dip * 0.07), k * born * (1 - dip * 0.1)); g.drawImage(b, -b.width / 2, -b.height / 2 + dip * 4)
+  g.restore()
+  if (hole) { g.lineWidth = 3 + h * 5; g.strokeStyle = ink.dark; g.beginPath(); g.arc(X, Y, hole, 0, 6.2832); g.stroke(); g.lineWidth = 1.5 + h * 3; g.strokeStyle = '#ffffff'; g.beginPath(); g.arc(X, Y, hole + 1 + h * 2, 0, 6.2832); g.stroke() }
 }
 function title() {
   step = -1
@@ -5438,7 +5466,7 @@ addEventListener('keydown', (e) => {
     if (picking() && d) return look(d === 'r' || d === 'd' ? 1 : -1)
     if (d === 'u' || d === 'l') { pick = (pick + menu.length - 1) % menu.length; sound('move') }
     if (d === 'd' || d === 'r') { pick = (pick + 1) % menu.length; sound('move') }
-    if (hit && now - at > 0.25) choose(pick)
+    if (hit && settled(0.25)) choose(pick)
     return
   }
   if ((mode === 'versus' || mode === 'road') && hit) return skip()
@@ -5503,12 +5531,12 @@ function lift(e) {
   if (m) m.pending = false
   if (picking() && f.x !== undefined) {
     const [x, y] = spot(e), dx = x - f.x, i = rows.find((r) => Math.abs(x - r.x) < r.w / 2 && Math.abs(y - r.y) < r.h / 2)
-    if (e.type !== 'pointerup' || now - at < 0.25) return
+    if (e.type !== 'pointerup' || !settled(0.25)) return
     if (Math.abs(dx) > 16) return look(dx < 0 ? 1 : -1)
     if (i?.court !== undefined) { court = i.court; return choose(pick) }
     return i && i.of !== pick ? look(i.of - pick) : choose(pick)
   }
-  if (f.menu !== undefined) { if (e.type === 'pointerup' && now - at > 0.2) choose(f.menu); return }
+  if (f.menu !== undefined) { if (e.type === 'pointerup' && settled(0.2)) choose(f.menu); return }
   if (e.type === 'pointerup' && mode === 'play' && m.phase === 'ready' && !f.sent) m.press('drive', f.aim || 0)
 }
 el.addEventListener('pointerup', lift)
@@ -5543,7 +5571,7 @@ document.addEventListener('gesturestart', (e) => e.preventDefault())
 
 // ---------- pictures ----------
 let rows = []
-function skip() { if (now - at >= 0.25) mode === 'road' ? versus(true) : begin() }
+function skip() { if (settled(0.25)) mode === 'road' ? versus(true) : begin() }
 function drawMenu(y, gap = 15, mid = s.w / 2) {
   const g = s.g, w = Math.max(...menu.map((i) => wide(i[0])))
   const x = Math.round(mid - w / 2)
@@ -5779,7 +5807,7 @@ const views = {
     if (t < 0.02) sound('slide')
     s.oval(bx, cy + size / 2 + 6, size * 0.34, 4, '#0a1a4c80')
     g.imageSmoothingEnabled = false
-    g.drawImage(b, Math.round(bx - size / 2), Math.round(cy - size / 2 + hop), size, size)
+    if (!bare) g.drawImage(b, Math.round(bx - size / 2), Math.round(cy - size / 2 + hop), size, size)
     const ty = tall ? cy + size / 2 + 16 : Math.round(s.h * 0.34), [one, two] = ed.open || ['AUSTRALIAN', 'OPEN'], small = wide(one) * 2 > s.w * (tall ? 1 : 0.6) - 12
     const plain = art[ed.logo], mark = plain && !tall && !['rg', 'wim', 'iw'].includes(ed.logo) ? (plain.edged ||= tinted(plain, ink.dark, true)) : plain, low = s.h - s.foot - 40, room = Math.min(54, low - ty - 4)
     if (mark) {
@@ -6126,7 +6154,7 @@ if (host) {
 }
 // Swinging the phone, or an app around the game, plays through the same three verbs.
 const swing = (kind = 'drive', aim = 0, ago = 0) => {
-  if (mode === 'who') return aim ? look(aim) : now - at > 0.4 && choose(pick)
+  if (picking()) return aim ? look(aim) : settled(0.4) && choose(pick)
   if (mode === 'versus' || mode === 'road') return skip()
   if (mode === 'play') return m.phase === 'point' ? m.age > 0.45 && m.advance() : m.press(kind, aim, when(performance.now() - ago * 1000))
 }
@@ -6146,7 +6174,7 @@ load(assets).then(() => {
 }, (e) => { document.getElementById('fail').hidden = false; console.error(e) })
 if (params.has('test')) globalThis.lab = {
   who, get m() { return m }, get mode() { return mode }, get menu() { return menu }, get save() { return save }, get touch() { return touch }, s, fx, go, choose, versus, begin, title, venue, forward, finish, faces, seek(v) { at = now - v },
-  person, get lift() { return s.lift }, get rows() { return rows }, hold(v) { hand0 = v }, advance, set(o) { Object.assign(save, o); keep() }, lesson, backs, drills: practice, pick(i) { pick = i }, rivals, friendly, road, tournament, everyone, get practice() { return { chapter, step, reps, done: !!passed, drill: drill() } }, paint() { s.begin(); views[mode](now - at); if (backs[mode]) arrow(); if (served) flying(); sweep(); s.end(now) }, get slow() { return PACE },
+  person, serve, get lift() { return s.lift }, get rows() { return rows }, hold(v) { hand0 = v }, advance, set(o) { Object.assign(save, o); keep() }, lesson, backs, drills: practice, pick(i) { pick = i }, rivals, friendly, road, tournament, everyone, get practice() { return { chapter, step, reps, done: !!passed, drill: drill() } }, paint() { s.begin(); views[mode](now - at); if (backs[mode]) arrow(); if (served) flying(); sweep(); s.end(now) }, get slow() { return PACE },
 }
 
 M.main={}}

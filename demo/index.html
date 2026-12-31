@@ -183,7 +183,7 @@ function openGame(){
   game=frame
   frame.title='Tennis Game Codex'
   frame.allow='autoplay; fullscreen'
-  frame.src='../v/142/?entry=ball'
+  frame.src='../v/143/?entry=ball'+(!style || style==='portal'?'&portal':'')
   flight.style.zIndex=''
   position()
   flight.hidden=false
@@ -224,14 +224,17 @@ addEventListener('message',e=>{
   if(e.data==='tennis-close' && e.source===game.contentWindow)return leave()
   if(e.data!=='tennis-ready' || dialog.classList.contains('ready'))return
   // WebKit can attribute a message sent from a child animation frame
-  // to the parent. Only accept that ready signal for our loaded picker.
+  // to the parent. Only accept that ready signal for our loaded court.
   if(e.source!==game.contentWindow){
     const doc=game.contentDocument
     if(e.source!==window || doc?.URL!==game.src || doc.documentElement.dataset.ready!=='1')return
   }
   clearTimeout(timer)
   dialog.classList.add('ready')
-  reveal(game)
+  if(!style || style==='portal'){
+    game.contentWindow.tennisInput.start()
+    restore()
+  }else reveal(game)
   game.contentWindow.addEventListener('keydown',escape,true)
   game.contentWindow.focus()
 })

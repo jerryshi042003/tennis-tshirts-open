@@ -4660,8 +4660,9 @@ class Screen {
     // A late one is struck the moment you press, so the ring never had a chance to show it. It does now.
     const b = m.ball
     if (b?.by === 'me' && b.off !== undefined && this.seen !== b) { this.seen = b; if (this.near && b.t < 0.1) this.tap = { ...this.near, e: b.off, q: b.q, wrong: b.fault || b.shank || b.q === 'soft' ? 3 : b.loose ? 2 : b.q === 'perfect' ? 0 : 1, at: m.time, age: 0 } }
-    const k = this.tap, u = k ? (m.time - k.at) / (k.q === 'perfect' ? 0.035 : 0.2) : 1
-    if (k && u < 1 && u >= 0 && !m.arm && !(m.phase === 'toss' && m.toss?.q)) drawTarget(this.g, Object.assign(k, { age: m.time - k.at }), Math.min(1, (1 - u) * 2))
+    // Counted from the ball leaving your strings, so it is never up longer than that.
+    const k = this.tap, age = b?.by === 'me' && b.off !== undefined ? b.t : k ? m.time - k.at : 0, u = k ? age / (k.q === 'perfect' ? 0.035 : 0.2) : 1
+    if (k && u < 1 && u >= 0 && !m.arm && !(m.phase === 'toss' && m.toss?.q)) drawTarget(this.g, Object.assign(k, { age }), Math.min(1, (1 - u) * 2))
   }
   // Where he is not. Shown while you are learning, then you read it off his feet.
   gap(m) {

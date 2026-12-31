@@ -58,6 +58,7 @@ html.court-pan,html.court-pan body,html.court-pan #game{touch-action:pan-y}
 #drop #ball{max-width:266px;touch-action:pan-y}
 #fail{z-index:3}
 #ball{width:72%;margin:0 0 32px}
+#drop[inert] #ball img{animation-play-state:paused}
 #ball img{display:block;width:100%;height:auto;animation:lift 4.8s ease-in-out infinite;transform-origin:50% 94%}
 @keyframes lift{0%,69%,100%{transform:none}82%{transform:translateY(-5px) rotate(-1.4deg)}92%{transform:scale(1.008,.992)}}
 .clock{display:flex;align-items:center;gap:6px;margin-bottom:48px}
@@ -6632,7 +6633,61 @@ const films=reactions()
 let mode = '', at = 0, now = 0, m = null, menu = null, pick = 0, lastWon = false
 let bank = 0, story = 0, paused = null, note = null
 const say = (t) => { if (live.textContent !== t) live.textContent = t }
+// Reveal the live picker through the felt. Keep the store painted underneath
+// until the aperture covers the farthest corner, including after rotation.
+let portal = null
+function sizePortal(run){
+  const ball=enterBall.querySelector('img').getBoundingClientRect(), box=el.getBoundingClientRect()
+  const x=ball.left+ball.width/2-box.left, y=ball.top+ball.height/2-box.top
+  const cover=Math.hypot(Math.max(x,box.width-x),Math.max(y,box.height-y))+2
+  const circle=r=>'circle('+r+'px at '+x+'px '+y+'px)'
+  const exit='cubic-bezier(.31,.4,.27,1)'
+  const grow='cubic-bezier(.42,0,.8,.48)'
+  run.zoom.effect.setKeyframes([
+    {transform:'scale(1)',offset:0,easing:'ease-out'},
+    {transform:'scale(.93)',offset:.12,easing:grow},
+    {transform:'scale(1.95)',offset:.4,easing:exit},
+    {transform:'scale('+cover*2/enterBall.offsetWidth+')',offset:1}
+  ])
+  run.mask.effect.setKeyframes([
+    {clipPath:circle(0),offset:0},
+    {clipPath:circle(0),offset:.12,easing:grow},
+    {clipPath:circle(enterBall.offsetWidth*.58),offset:.4,easing:exit},
+    {clipPath:circle(cover),offset:1}
+  ])
+}
+function closePortal(){
+  if(!portal)return
+  const {jobs}=portal
+  portal=null
+  drop.hidden=true
+  el.style.zIndex=''
+  for(const job of jobs)job.cancel()
+}
+function openPortal(){
+  fit()
+  s.begin()
+  views.players(0)
+  finishPaint()
+  const run=portal={jobs:[],start:performance.now()}
+  function play(target,frames,duration){
+    const job=target.animate(frames,{duration,fill:'both'})
+    run.jobs.push(job)
+    return job
+  }
+  try{
+    el.style.zIndex='3'
+    run.mask=play(el,[],640)
+    run.zoom=play(enterBall,[],640)
+    sizePortal(run)
+    run.mask.onfinish=run.mask.oncancel=()=>{if(portal===run)closePortal()}
+    for(const node of drop.querySelectorAll('.clock,.signup'))play(node,[{opacity:1},{opacity:0}],215)
+  }catch{closePortal()}
+}
 function go(next, items = null) {
+  closePortal()
+  const reveal=storeEntry && mode==='title' && next==='players' && !calm.matches &&
+    el.animate && globalThis.CSS?.supports('clip-path','circle(1px at 1px 1px)')
   if(next!=='players')opening=null
   if(mode && mode!==next && (mode==='warmup'||next==='warmup'||next==='versus'||mode==='versus'||next==='card'))dissolve=snapshot()
   if(mode==='card' && next!=='card' && next!=='play') films.stop()
@@ -6642,8 +6697,9 @@ function go(next, items = null) {
   }
   mode = next
   if(storeEntry){
-    drop.hidden=mode!=='title'
-    el.inert=!drop.hidden
+    drop.hidden=mode!=='title' && !reveal
+    drop.inert=mode!=='title'
+    el.inert=mode==='title'
   }
   toolbar()
   at = now
@@ -6651,6 +6707,7 @@ function go(next, items = null) {
   rows=[]; tiles=[]; pickerName=null
   pick = 0
   if (items) say(items.map((i) => i[0]).join(', '))
+  if(reveal)openPortal()
   tellApp()
 }
 // Persist which draw an in-progress run belongs to, including on an upgrade.
@@ -6990,7 +7047,7 @@ let finger = null
 const release = () => { held.clear(); finger = null; if (m) m.pending = false }
 const aimOf = () => (held.has('r') ? 1 : 0) - (held.has('l') ? 1 : 0)
 function choose(i) {
-  if (!menu?.[i]) return
+  if (!menu?.[i] || (portal && performance.now()-portal.start<250)) return
   pick = i
   if(mode==='title' && menu[i][1]===choosePlayer)expandCourt()
   if(mode==='title' && menu[i][1]===choosePlayer && (storeEntry || serveTitle()))
@@ -7045,6 +7102,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 const spot = (e) => { const r = el.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * s.w, ((e.clientY - r.top) / r.height) * s.h] }
 el.addEventListener('pointerdown', (e) => {
   e.preventDefault()
+  if(portal)return
   wake()
   feel.motor=null
   touch = e.pointerType !== 'mouse'
@@ -8172,6 +8230,9 @@ function fit() {
   const vv=globalThis.visualViewport
   const height=vv && vv.scale===1 && vv.height>0 ? Math.min(innerHeight,Math.round(vv.height)) : innerHeight
   if (s.fit(innerWidth, height, devicePixelRatio || 1, { top: parseFloat(c.paddingTop) || 0, bottom: parseFloat(c.paddingBottom) || 0, left: parseFloat(c.paddingLeft) || 0, right: parseFloat(c.paddingRight) || 0 })) {
+    if(portal){
+      try{sizePortal(portal)}catch{closePortal()}
+    }
     views.paper.sheet=null
     opening=dissolve=null
     if(lessonCourt)lessonCourt.lastTarget=lessonCourt.label=null
@@ -8226,7 +8287,7 @@ function frame(t) {
   if (!hand0) advance(dt)
   try { controller() } catch {} // some frames are not allowed to look
   fit()
-  if(!drop.hidden)return requestAnimationFrame(frame)
+  if(!drop.hidden && !portal)return requestAnimationFrame(frame)
   s.lead = hand0 ? 0 : mode==='warmup' ? lessonCourt.elapsed||0 : mode==='play' ? bank : 0 // the part of a step the clock has already spent
   if (calm.matches) s.shake = 0
   const from = performance.now()

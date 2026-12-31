@@ -7055,16 +7055,32 @@ function pause() {
   release()
   const app = globalThis.tennisApp
   const resume=()=>{ mode='play';toolbar();tellApp();menu=null;paused=null;last=performance.now() }
-  const brief=()=>go('pause',[['RESUME',resume],['MORE',()=>go('pause',list())]])
+  const settings=()=>go('pause',list())
+  const brief=()=>go('pause',[['RESUME',resume],['SETUP',settings]])
+  // Safari can't tell us if the native app is installed. Never auto-open
+  // a URL scheme, and keep this paused web match intact when switching.
+  const fullScreen=()=>{
+    if(document.fullscreenEnabled && !document.fullscreenElement){
+      try{document.documentElement.requestFullscreen({navigationUI:'hide'}).then(brief,guide);return}catch{}
+    }
+    guide()
+  }
+  const guide=()=>{
+    if(mode!=='pause')return
+    go('pause',[['BACK',settings],['OPEN INSTALLED APP',()=>location.assign('tennisopen://open')]])
+    say('Safari. Share. Add to Home Screen. Open as Web App. Tap Add. For full haptics, open Tennis Codex if installed. Back.')
+  }
   const list = () => [
     ['RESUME',resume],
     [save.sound ? 'SOUND ON' : 'SOUND OFF', () => { mute(); redo() }],
     ...(app || navigator.vibrate || feel.motor || feel.phone ? [[feel.on ? 'HAPTICS ON' : 'HAPTICS OFF', () => {
       save.haptics = feel.on = !feel.on
       keep()
+      if(feel.on)feel.event('menu')
       redo()
     }]] : []),
-    ...(app?.setSwing ? [[app.swing?'SWING ON':'SWING OFF',()=>{app.swing=!app.swing;app.setSwing(app.swing);redo()}]] : feel.canSwing ? [[swinging ? 'SWING ON' : 'SWING OFF', async () => { if (swinging) swinging = feel.stopMotion() || false; else swinging = await feel.askMotion(); redo() }]] : []),
+    ...(phoneTab && !document.fullscreenElement ? [['FULL SCREEN',fullScreen]] : []),
+    ...(app?.setSwing ? [[app.swing?'SWING ON':'SWING OFF',()=>{app.swing=!app.swing;app.setSwing(app.swing);redo()}]] : !app?.clip && feel.canSwing ? [[swinging ? 'SWING ON' : 'SWING OFF', async () => { if (swinging) swinging = feel.stopMotion() || false; else swinging = await feel.askMotion(); redo() }]] : []),
     ['PRACTICE COURT', () => warmup(pauseMenu)],
     ['QUIT TENNIS', () => { paused = null; title() }],
   ]
@@ -7073,6 +7089,7 @@ function pause() {
     const items = list()
     if (items.length !== menu.length) { pick = 0; finger = null }
     menu = items
+    say(menu.map(row=>row[0]).join(', '))
   }
   brief()
 }
@@ -7241,7 +7258,7 @@ if(phoneTab){
   document.addEventListener('touchstart',e=>{
     if(portal || (e.target!==el && (!onStore || e.target.closest?.('a'))))return
     if(canPan && scrollY>0)scrollTo(0,0)
-    const start=mode==='title' || (mode==='pause' && menu.length===2)
+    const start=mode==='title' || (mode==='pause' && menu[0][0]==='RESUME' && menu.length===2)
     swipeStart=canPan && start && e.touches.length===1 ? {mode,touch:e.touches[0]} : null
   },{passive:true})
   document.addEventListener('touchcancel',()=>{swipeStart=null},{passive:true})
@@ -7873,7 +7890,12 @@ const views = {
       return {y:y0,mid}
     })
     if (practice>=0) { const v = rows.at(-1).y, half = wide(menu.at(-1)[0]) / 2 + 9; for (const q of [-1, 1]) for (let k = 0; k < 4; k++) { g.fillStyle = pick === menu.length - 1 ? ink.ball : '#fff'; g.fillRect(Math.round(mid + q * (half + k)), v + k, 1, 8 - 2 * k) } }
-    if(canPan && practice<0 && y+34<s.h-s.foot)text(g,'SWIPE UP',mid,y+22,'#fff',{align:.5,edge:ink.dark})
+    if(canPan && practice<0){
+      const hint='SWIPE UP TO HIDE BARS'
+      const atBottom=y+34<s.h-s.foot
+      text(g,hint,atBottom?mid:s.left+s.span/2,atBottom?y+22:s.h-s.foot-13,'#fff',
+        {align:.5,edge:ink.dark,scale:Math.min(1,(s.span*(tall?1:.54)-6)/wide(hint))})
+    }
     text(g,'CODEX',s.left+6,s.top+7,ink.ball,{edge:ink.dark})
     if (practice>=0) text(g,'PRACTICE',s.w-s.right-6,s.top+7,'#fff',{align:1,edge:ink.dark})
   },
@@ -7921,15 +7943,33 @@ const views = {
     const g=s.g, mid=Math.round(s.left+s.span/2), height=s.h-s.foot-s.top
     const y=Math.round(s.top+height*.51)
     box(menu.length===2?'#060e32a8':'#050d2bed',0,0,s.w,s.h)
+    if(menu[0][0]==='BACK'){
+      box('#050d2bef',0,0,s.w,s.h)
+      const step=Math.min(23,Math.floor((height-10)/7)),top=y-step*3
+      const line=(label,i,color='#fff',k=1)=>text(g,label,mid,top+step*i,color,
+        {align:.5,scale:Math.min(k,(s.span-10)/wide(label))})
+      line('FULL SCREEN',0,ink.ball,1.5)
+      line('SAFARI  >  SHARE',1.35)
+      line('ADD TO HOME SCREEN',2.15)
+      line('OPEN AS WEB APP',2.95)
+      line('TAP ADD',3.65)
+      line('FOR FULL HAPTICS',4.85,ink.sky)
+      const choices=[6.8,5.7]
+      rows=menu.map(([label],i)=>{
+        line(label,choices[i],i===pick?ink.ball:'#fff')
+        return {mid,y:top+step*choices[i],width:s.span,hit:step*.49}
+      })
+      return
+    }
     if(menu.length===2){
       const w=Math.min(133,s.span-18)
       box(pick===0?ink.ball:'#fff',mid-w/2,y-16,w,32)
       const k=w>117?1.75:1.5
       for(let i=0;i<9;i++)box(ink.dark,mid-w/2+13+i,y-8+i,1,17-2*i)
       text(g,'RESUME',mid+8,y-4*k,ink.dark,{align:.5,scale:k})
-      if(canPan)text(g,'SWIPE UP',mid,y-36,'#fff',{align:.5,edge:ink.dark})
-      for(let i=-1;i<=1;i++)s.disc(mid+i*8,y+37,2,pick===1?ink.ball:'#fff')
-      rows=[{mid,y:y-4,width:w,hit:17},{mid,y:y+33,width:50,hit:16}]
+      if(canPan)text(g,'SWIPE UP TO HIDE BARS',mid,y-36,'#fff',{align:.5,edge:ink.dark,scale:Math.min(1,(s.span-8)/wide('SWIPE UP TO HIDE BARS'))})
+      text(g,'SETUP',mid,y+33,pick===1?ink.ball:'#fff',{align:.5,edge:ink.dark})
+      rows=[{mid,y:y-4,width:w,hit:17},{mid,y:y+33,width:68,hit:16}]
       return
     }
     const step=Math.min(27,Math.floor((height-25)/menu.length))

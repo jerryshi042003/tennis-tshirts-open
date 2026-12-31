@@ -35,7 +35,9 @@ html.court-pan #game + input[switch]{pointer-events:none}
 html.court-pan,html.court-pan body,html.court-pan #game{touch-action:pan-y}
 #safe{position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-#fail{position:fixed;inset:0;display:grid;place-items:center;color:#fff;background:#0b1238;font:20px monospace}
+#launchBall{position:fixed;z-index:1;inset:0;border:0;background:#0b1238;width:100%;height:100%;display:grid;place-items:center;margin:0;padding:0;cursor:pointer;touch-action:manipulation}
+#launchBall img{width:min(66vw,55vh,360px);image-rendering:pixelated}
+#fail{z-index:2;position:fixed;inset:0;display:grid;place-items:center;color:#fff;background:#0b1238;font:20px monospace}
 #fail[hidden]{display:none}
 #fail a{color:#e6f94a}
 #players{position:fixed;inset:0;overflow:auto;touch-action:pan-y;padding:calc(24px + env(safe-area-inset-top)) 24px 48px;background:#0b1238;color:white;font:17px/1.5 system-ui}
@@ -53,6 +55,30 @@ html.court-pan,html.court-pan body,html.court-pan #game{touch-action:pan-y}
 </style>
 </head>
 <body>
+<button type="button" id="launchBall" aria-label="Play Tennis T-Shirts"><img alt="Tennis T-Shirts" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAH4AAAB+CAMAAADV/VW6AAABAmlDQ1BpY2MAABiVY2BgXJGTnFvMJMDAkJtXUhTk7qQQERmlwH6HgZFBkoGZQZPBMjG5uMAxIMCHASf4dg2oGggu64LMwq0OK+BMSS1OBtIfgDg+uaCohIGBEWQXT3lJAYgdAWSLFAEdBWTngNjpEHYDiJ0EYU8BqwkJcgayeYBsh3QkdhISG2oXCLAmGyVnIjskubSoDMqUAuLTjCeZk1kncWRzfxOwFw2UNlH8qDnBSMJ6khtrYHns2+yCKtbOjbNq1mTur718+KXB//8lqRUlIM3OzgYMoDBEDxuEWP4iBgaLrwwMzBMQYkkzGRi2tzIwSNxCiKksYGDgb2Fg2HYeAPD9Tdtz5giTAAAAIGNIUk0AAHomAACAhAAA+gAAAIDoAAB1MAAA6mAAADqYAAAXcJy6UTwAAACmZVhJZklJKgAIAAAABgASAQMAAQAAAAEAAAAaAQUAAQAAAFYAAAAbAQUAAQAAAF4AAAAoAQMAAQAAAAIAAAA8AQIACQAAAGYAAABphwQAAQAAAHAAAAAAAAAAkAAAAAEAAACQAAAAAQAAAGltYWdlcnk0AAAEAACQBwAEAAAAMDIxMAGgAwABAAAA//8AAAKgBAABAAAAaAUAAAOgBAABAAAAOAUAAAAAAABEbIWJAAAAe1BMVEUAAAAXIQr6/zbU3SfJ2izF2TLU7C/a4R3s+C/R1S+51DO1zjPU6lCpxzeUrzqluzaEmzl0iziQqkZ7kzuUn15uhDWmqJjR167d4NV8hVlpbU5gaSGokyErLQ0WGAgBAQB6gx/FtDLGYhq16DnTKArQFgfJAQHVAQG0BQKtPQQmAAAAAXRSTlMAQObYZgAAAAFiS0dEAf8CLd4AAAAJcEhZcwAAFiUAABYlAUlSJPAAAAAHdElNRQfqDBgGKQUb9xfjAAABRXpUWHRSYXcgcHJvZmlsZSB0eXBlIGljYwAAKJGdUtuNAyEM/KeKK8FvQzkLBOn6b+AMS1aJtPnIjZAQ9mA8g9Nva+lnQkgSTOCRrRlbdwbCFbJuDxcnJXEhAs1a9CAA723eiFViZwCKnUsyNHZ2EFRQkAb/wIhX01n9RGfqV2dfIn3JLyamzrYfGjusI4UwcHJZZ7ykNfdwCJ5xzbAJ4dpy6zxae8aT+Wti8yNhbxeKvBSS+ICzI4RdSGAWuk3Yhwvv0i5oSGMKe8snU0K6hnR7j+KxHaiArUAUTqCFIFuFOgyBB6oiVhbCgVSCQ5i5FhKDyLhrf3Sr4d4Ro1UqlsPb0aykOrx3bvwoDCPgs/W8TZ5iWHjquAbyBXN+YI/P+v45P3dEG2eA89AV4HJb0KL1Vah6XkTM/bgjkmxLRl6dVmsj/QEULLbv053zTgAAACV0RVh0ZGF0ZTpjcmVhdGUAMjAyNi0xMi0yNFQwNjo0MTowNSswMDowMMJ1NUMAAAAldEVYdGRhdGU6bW9kaWZ5ADIwMjYtMTItMjRUMDY6NDE6MDUrMDA6MDCzKI3/AAAAKHRFWHRkYXRlOnRpbWVzdGFtcAAyMDI2LTEyLTI0VDA2OjQxOjA1KzAwOjAw5D2sIAAAABV0RVh0ZXhpZjpDb2xvclNwYWNlADY1NTM1M3sAbgAAABN0RVh0ZXhpZjpFeGlmT2Zmc2V0ADExMmpZGOYAAAAVdEVYdGV4aWY6RXhpZlZlcnNpb24AMDIxMLh2VngAAAAZdEVYdGV4aWY6UGl4ZWxYRGltZW5zaW9uADEzODQKbADMAAAAGXRFWHRleGlmOlBpeGVsWURpbWVuc2lvbgAxMzM2vm1jwwAAABF0RVh0aWNjOmNvcHlyaWdodABDQzD91FYtAAAAFHRFWHRpY2M6ZGVzY3JpcHRpb24AYzJjaf8K914AAAAQdEVYdHVua25vd24AaW1hZ2VyeTRfc5zdAAAAAW9yTlQBz6J3mgAAFjBJREFUaN69W4lC4soWvCTpJukmC4ToaFCHRfT/v/BV1ekEdHzOHWfmRkwgKNVnX/rwzz9fPhbT8fWP+B3YLM8LV+R59t+tQrDp8PkSC8gLn17/9TUYdLlc5t77ZVEIvip4Xi79tIa/Rriglzl/AQnYZaErn+Z66v/OCozn5YSNC7CA6gQctAL8hNy5Uiv440wvDVgryIulkVwVOkwJiwpn52Lwf3IBE9ON53YG2FK8d0Rf4hLIhODygHMo3OoPyeACLmjRnqDJdyepYwkOK3IB1wLwzrmw+gMsMHAJe2nqlZ7zlZZB8Fz4ObH5E1ys8agDFvB76Ne6vjRUvSwS8lK6DyY4B62T6PFb1zXQ66aJq99gAEhPbE88v5zEBjctQppHieMMZEDH0DZdg0dYfRV/MVlanqxa/K6g4HrioGeV0yIKUg6VK2IIQI5NS9Kbpu3WXbP5GgMS6RIwdYrKVsDZGc+XsjucAQrCgwQOmkF429YtkHms+3XfYwFfQjeHZrotFoC4COLaCJSWMHGzBVLT60VbN3XTxrpZ90Ae1uthwGk9rPsv4CugGb8LF4EKXbq5udXx7fbbt1v71avbGxzbm+12uwHw3d16uL+/H3nYCn4df5F5T+JDDKstod4dupMWk+7wuLkcd9u7O6zhnkvo61/EB++L2oV6/nh9+mo+nOM5rFaRL/RIp3S+uanJjc0AFtwP3a+TvxK0QVKxk3uPPAeeoXDR7gcqH7SCDhdvRb4dcjo/h9eQ2y+r3yIjsXTppoHyankVYAQVzzQ8aDsdDWACTa4mLu1ehs/nBXUm8n3/Cw5QOY1fRsU1+jQYtwsi1FmCUZmnK1xFDw8omJ1CDpWU/hZrginwKY2ENvkv8VM65RXMzKdXdC+F8Cy48lrJyQE6RomB9NbkNUBpmdEeDZ0AfdDmX/mfhaCVzRSWQ+RYiWKbkAODPD0dAGkYlK/8DpDl8sB88IBOIRAbzqBt4RD6jgv4FxpfeWGnNCrlVZQ7vFxUfoH4QoHI11G5KH2qYx1quofARxuiOA9PFIiOAND91P5p7qSxorNLft6yyZTMVWI7BaIIwwfVvg5FDY2HywtiubyUFtIy8ID+hq6w+xx/kVIqoS6N5kIxxknnGNl0i8mFlK8iLyCBnDoAeHCilRY0irmgvaXdKfz1P/F/9PNvDuUwlkoXifyckATNpXiVo13pVOMRZedRqk62U/Z4RHCezP8Unp7O2FwkeEU6y6acaYNsgHYYJYSKQgd8nYNGegACWsyP0gBwoW66uoPmNf2n5JN2Y/iMz6QZDClLjwekjktWRp/50nsSj2rDBxk+NUBcoNkB18W2gvIr8IMBYj4C8Cf4iwxyB0BpNVMOlLYbd0VZMJ42CEFl+zCOuzJClxpX5ZUP5ELO//ElOFUnwil4AkdxXidIvqfw/y8+1Q4mXrTtDpHy4bHMxicdO6+LAzzvjOk+DLTktcnGx4fxgQbo4VxxlNCBOsDcnBbBn46yB3T/Cfwyzx6epuNhft7mtoqsyB5xjQne577VVXefXOHDiGePjw9YCtDbBomJEhA+AM8EqOfxET71bpnN6E+7cXqWfddlhEsQ1aXgnqIvv2uZuvtQlt38v1DAJgIVB9jeSggNVZ/Kvx6axUfoULHiCt548PAwJjYAoLnAPT11pd4Ys9YWV8//+rhqpfg1EzAwHgbQkX6ofz98zH6yPgcB44NRZhwuqPll+lS7l+DwxN7Y2V92V3IbPaNNA1/QQQVlfT1Y3zPx/T/KJ3jocCaqszIzkpjcVulTTfTtpJEPmbO7wnUrQwZw1zp6YeodE0+yH+TL7Sn5/cD5zP5OHwYGR1GGm0U2ybQtjQcTmXrjsZQsHkst8jHz8AVIhQMtj7Bk/xqmX/eSfU/dX/fN4gPiSX9pYpWJPZV0OhO1T128Fj3gr2Qx2u1Hzzyckofe1aq1oPYwgCaA/4DuPrR9EK8Yn3sxNJblgykeFe5xEun3a9GD3w+S+XdbsNd/NPT7ijWK+rR8Rvu+Q/YPvneD0If1e3irWBOnSz+pG6ilNTyOtphJ02jgT+KKM1kUzus/H1aGzSDckm5InZdNQ68zUPd6oL8lXw5Phas+/CErZxJ30sVxfh0E185qnok5j2URjWGNr4uG8Q6nrq2h8W3fSv0ggfvJ8a7Xb+GtXwC392gmJcrg4Edb0PdJ4I9mbeU4M8eZTwi1aeuTZ47JYIMfsz/lekz3+qHrJvhr8hlshO9zU3HjqDJOo3Zyh2MWZ6Xn8d2e7ejmTUdH2ByT7uB6VtnK/ljqMt720v3hHfmyOgnfmO6NxAdZfbK2pH9dkk6cjNEwg0feaT75iVm97A6ktx0T3bpjsc1syzRA8M3imveqYSt92CNWY1DIq7Sgx2yyvkrM+D5bX1qXV8phImmUaUr3FWlp/sRvRhjeIOb3b7jPYtaaFsmLl8mWyXsz7tJCwJPxZTLMi+iRfYRggvju6XSs0qnN/KF9dDcNqu5eP6i9Z+5PHg+qn7x4AhsRyE30SHUSnLheFkn3xqzRpXRMfGxNIxaCLM91ZAPyLJr9GlbfKN1ivkf2X8Nbrw7oAkEasZvsapTOQaxletkZzQp+s+gj/+oxqUfr6GmL2NHqYX9tZ4kuT4r3a9O+ZvHW58Ds5MWzq8Brfj7LzdwB9yjRxxSHkuhL9zQf8LtweOyryf855bq0ugl/vX5reiZ6xRtT67yY7Vp8GDNXZDtkMaMvR+RVra+q8mF2iVjweIGPXsl2qyKjZcphZYaqjP6CPpleEv0l3mSorLJ2HBE4kdEy7KDy8UpAnbrmgYkus92CJRG8erl7SG7wIXrYuaINy0u4vageVy3lh+qZ4Yn9E/wyT0XUstvto1fTSmhIYAlQ7b2vDjic53l/3O8rHN4fq8JnSnPxt/DxhStR7tYsc+j6kWq0KjFBfi94eT2GHXV8Fteip34R0ivtqA6n5+fn86E8nF9enr0/nHGU1cvLy3l/5Pl8fj1hBfvn0+Gw2++V4npX18e6VVdTlQ7oR6oVrcwb+i6p3rXw5XE96wiQeTicluC0P73YsS/57FCmywG4L8eKZy7gpcLqzq9c2evreQd2tO3eheMRftdR3yl4LKMl99cs8lKyfSV8Ul/uT6dnwuFjgZ6/TEde8t7er86A23ER51O5w3ODP62A/XLW6eyOOywCC+FKWpX4rcJ9NJ9L9e+MdrXbBG8p7smg8XsoC/88oZ/Kinchenw+aOXfHMoTXogTL8/Hs5C1hONB2ITvjm1yvKS/VYEpybPJOPRXOceCOl/O6C9g4Z7X50oFyx5PT7iQWl/xjT0Zct6XfHE++qPH9fV0eD044L6K+NdjaELq69RW3UnzeqYbw2T3CT43bpOhez73pOucH6H0lZ4fqHlkBdeiRZxfnN+fX6GTDowBZFX61UFa8HrCAo5mduQ/NZ/Cl9vtEXaGYXY8cHwLBZu9kUwLT5LIPRvXJA1ML58plozqfxInTl4LOx0rswlUmhAZnuxWx6N6Gy0rHUYc5ruDGX1vQp90r+8FL5vTp8kBUe2hbiWs30v0sHUSvC/BZao/UA4Z1R8qVh1PeAtccP75bHSzyEeypf2EhhmH9Ragd4NSPVm9jH8QPLs5wjyUWMiSn09940r2sw2coYASffZM+H26FXDz/Ho4RufJ9TOYXjimOKmyZsLR8BecH7pBbneY6U/U5+mjuTlZ+ZzoIBO3KfP0eE6i97I6Mvq895VvpYg14Hek/nBkgzNiBezpw+N2TPTaVOOYu6P2C31Isl96qTbF+iKxgs348PxigufkdF7L/avUFI+ddxVA8dLB0bijzM6xs6G2irKdoHDHGqtnmt1MuRa1YBD13DAxK5ZbAWp5Mvab/9lPBgeuv5gXhg7ADiHwQpr36tnV8XsaHuRAaJZ31Hr2FFnkER/Y/RRxh5n5inUn0UdKwHxpHF9Lwt5cPeSDY4dFQDA0sQpxt/B0ugffssVzpPRfd0fFm7ZNuypUwE57K4I1vg/2SLIv0kfvKwtxsqqXU3aYhIHFyOBeaIrwf6cXgiLqBcLvvVqbRyefd2ysrO2k+2t2FuDv1VbqrcAW6/sL9cblyqIWVyN6TzR3oCRXT+ujesDdaEHwyGC4rP7ITBfSPxC+PQZxn5af6htQ3yvgaY+ntzprgqfmSdbaGq4qZDui9OAVX8V1GOWzPB8XcVrtXs8UR/AUA3ysU09Tyn/eHZ31U9XYVE+NSVbdocZ6y3vCq6Fl1MgEmT1U0vZKF2+aV3mLN/J/5vArT19DR1i5o44dff7hqGYqSjxrK1ppDa1HwqsMP61gUMLBgKv4fmDj3CP0KvbSBZvoae/wMHuTz1kWR+OHkge+xLU+np4Pu53QX3dE79jQalhiKr3WaZ3Ka3F+4NXgfeIyiad1nY14RtYXih4QzzQ4ip7vwcPK1R6P1IRzy2Uo0svyZXQsMFVeobCnx20QYLqRfvdy9BbwC2OvX04xRr/VZPWW4PndYb9DZFLOV5BJz89OQns9Fgx/Kdjj5WF3aG2r0ZJrNlZSdXmV6KZMf5HBddHpEH5y8idml5VMIbemacX0lrktLio9+ZZ3sdrtYHLSwBTr3W73fUetp8lt1NtjY4cuvx+N+6OcT0q2LMQeFHn2h/1+KQPkLgqRaAo8Va7SyRrZFbvsIfggh4cM04kvh119bHdQAxbXZL5SHRJPw+vnCusafgnXfjrkJedBvJJrmF+ufLvKq9TZV5sboHhdRG0yFOriF3VdaL/OU/X9sXbtrm4P7HBYU1PdVKpeYyy/n6LtBM/QJi7nUzN/OW0fYBGVlf7LeRV6zwlS2ynONg+ZW9PRIthC9pwdUH2bGhsIN90wJRtm9v1UZ9gARCo10k7KfKeyFXlt6EDWWgO4z+59ERy3M7ixjWKOjUQ287GUo4WbpmeoRY47DL2leVOqBSG8q/G0VT5NCWgHSXvnVdpK0jK4cYj7WA+bGNrEhASqwJqShSUKG+Z4TPL7YIGee0mt+pk0fMDeJ783wy8v8s1/PC73qI4uN3UotIFRTNt403YW6ztr4jdYCBQ+tr2lGiD/2usMlwq3NHYv0y7KtJ3ii+BtKsUiCkrPwqfNnsDNHe0usojWTh7rapIdalQ2QYUltF7Kx4ECU/oL+6/6C9fwSbsYtNtNs2m5D65jta3rDR1ageBO8EApaJuaezhFrX6e7WA2MACEnUbBngXm5GbnbOeyqyDdM9XWfiVbYdvtjWYVOCigAYW0h88xBW7Ls3VnbNEOclQ3K6qlxqKOWwjqaJJy9XKledL6xIVm8c+b5o424gt2QDc3P44rXA8u2LDEBijcaTN87t3bdrnZe1IAehwYPHR/bc38OdPavOmsaQGsSzfbN+C306DEu7mJb9+ME6gntJVG38epEtu9InpXm8W3nXI85ZaW52qg5V1fkdST658RbhJI59tJGN2mgSCcbaPZyBKLjI4ep15zC6Wb0H/o7MzKp5GI/4/+ZnzERlbSCm7JBJaU0bp5sbHOCuAhB9vC6ebkPgW99/DSonZzBXKbJlMu8yJ4aqjzPMm3eVxliwSjDhoa0h4Gt2/IeZj92nZQhuRsP4Ivhd7dzGMqHE6pzO2nuSlt6rppNOX2cqRJme2208CGpflmb+riDuqn9abzH04SIecA7xub0AE0Rwgu02LT3NIyOcYl/E9IDHm7AoibilizqaFwx+3DRjo/1Zame+/hvY8m+duVTeUVszOwffSlS07RuWlMDRHIcW5nexkW2nbwPAXFYI1EVXdzH5k+r1+vP9zKgqGC96sU9Ja5xsTS9jlWI6erQcmQ0/UGRGLNcOQOKe1lBVJDxx1MdpQsze3l5HurLT7cSFxk8NXbbyvOIxTB3HqKADZBksY5bH4n1/wCR1Rp8LhTx+12WsIWIa/hhgZjTWPtrLmq7t9vpczsr9stOC9wp/EQriAhawoyn+dSNc1j94PmI+lt282FARCBtlDqLu1gvOH/5qNdXMjL5RNK1JROZGSDPtMjcg40WLCJHF5yhj5NTTk6G7hM8eCuYzdf/VzldWn77l2s+wGfzOQYQnR5SIM7WkYwHmtUIliOlYecwTZoLUFTGyxuNlutYLttmYJI9wdlGcnoPhsg8Iy0+FgEHpvWAK4I13SMcgtnszqOA0p8zkEiGgD7GSotuo2UYHs31B4OsLdQv+4/CjY/4FdkpibRci0hmNz1RNNoennJc2ouNWhciPau/u1wJ/nf3TcI/k3aPFND7SfDg3C+LslXHRoX05yWjf9GaVmtaSFml4WiLPWAIpDHI7vX3d3WpgUbXzST3ack47PZGZBPFHI6OlOsSEXLKeDcZsSYU1Ecke8wwLlaWa42zpDksKYc7+/u7kD/XQO2qKekylr6//ngUKHaISh7z5lL21BWSBmlVJ3MprI5S65qxlrcatXEjSyo1ljAlvyHAEKjlk7S/Z/MLRE5FkYec6hCbNZEIG2J9gZMTQbiJjsIxGcnkYxgSS9t7wdyH8fAJkfq4g8/mxo17oPAWimUIOgC5F5oWrxba1QNa+BcGkd3FOUKLsH6Gcrq1xTA3fZ+HGrWmJ8O7VzjOxs/ikVIA0lyLbXpe0iq1ortwcSAHDdt29tOtfWw19IAKCACLgoNgnc/ndiD8ylCEnekGkbNPnMiySUHQH5zQapp6mBi4K6tswEZpPdMb6Fv93cywPtxs9lwYOffzAuKehmYhvGUxUaOnwZTu8DJvGRpUkBdGpuUsG07m9Ogv+vuhL9YLDb/dlpSVYR9rHYEqYIwfWpg0DcAoqYDNZSdNq0CI5xLY5mQe8sgK4WjAG62C82A/hx8xpedRyvhZW60sjxoEp12RobQ4FhTsJegJh6dXt1Mw1HChwbAAn9lShfil9vhFKo4Hs2/1xI0rU4XBhxno5FsJrVKMdhA5Ka9Cpt+biH+0pCw8K14iGaAjLmWSjsLP8GyaoRosV+jsdbO0Whcp1bKzIFfnFE28yPP4xTqbPBYllhMzk6rCWpez+O4TYoxRB16Y0Df/Bo8p3Wdehaic6qiRDI9n4Yz4qR27F+bvXem8Os0oZLSq/4LA/IQgDOTphqY1ot+hj6Ku1EzJ4QGNueaRs62VkUzrNNg4DoR/7WvJ0ACzjwdI4/8LYNuMslpo9b8bHJ2llyA5916zmq/hJ4YYH2jwpwPBWAb8zRyqgOzWYHX3TqpHXR+0A65DSl8FT0xIIbpsAhUaw5zin9K7xqbhrX+YW9sH2bwL6OLAT4ZvloHxgyNwkYLtS3nMbVTR+T7tEXdW0Ul8N/6YhIYQHAy27pXdZ2sXIRrTsHsDeZFvW+GXvtlg9D/yLeyvDo2NouvkONs/lp+NvVte3URKHvtUCup+w2+v11ApnRymn5Oc0HcJLeeKZwc8MZ+PU0H8MtAv0/6vADKINRJBTWFybG0zopobVe0XepbDb1F9j/6jUSTgbItm4HVQIR2qUzm1DfNoCOl+XOEv5NB6VKQVYBNPr6Xval9tTam/5Vvo9qXcFcr9Q6V1HRJ6btuQ1XrN38N+2oJqxXWoImQ3noXhLWvnvwX30XW141XbWs7RMqe//MvYy+ujy9/yv8AN7TMOrYWwhUAAAAASUVORK5CYII="></button>
+<script>
+{
+  const button=document.getElementById('launchBall'), args=new URLSearchParams(location.search)
+  if(args.has('credits')||args.has('lineup')||args.has('omega')||args.has('tomic')||args.get('entry')==='ball')button.remove()
+  else {
+    // The ball arrives before the main game script. Retain a single completed
+    // tap even when a slow response pauses between these two scripts.
+    const play=()=>{button.dataset.play='1';button.setAttribute('aria-busy','true');button.start?.()}
+    button.onclick=play
+    button.onpointerdown=()=>{button.pressed=true}
+    button.onpointercancel=()=>{button.pressed=false;if(button.start)button.remove()}
+    addEventListener('pointerup',()=>{if(button.pressed){button.pressed=false;setTimeout(()=>{if(button.start)button.remove()},400)}},{passive:true})
+    const key=e=>{if(!e.repeat && (e.code==='Enter'||e.code==='Space')){e.preventDefault();e.stopImmediatePropagation();play()}}
+    addEventListener('keydown',key,true)
+    button.ready=fn=>{
+      removeEventListener('keydown',key,true)
+      button.start=()=>{button.remove();fn()}
+      if(button.dataset.play)button.start()
+      else if(!button.pressed)button.remove()
+    }
+  }
+}
+</script>
 <canvas id="game" tabindex="0" role="application" aria-label="Tennis Game Codex. Space swings. Arrows aim. Down slices. Up lobs a man at the net."></canvas>
 <div id="live" aria-live="polite"></div>
 <div id="safe"></div>
@@ -6428,8 +6454,11 @@ try { savedPlayer = playerOf(localStorage.getItem('tts-style')) } catch {}
 let tourPlayer = (practice < 0 && linked) || savedPlayer
 let entrant = linked || savedPlayer || players[0], preview = 0
 const continuing = () => practice<0 && save.round>0 && save.round<7
-const playerLabel = () => continuing() ? 'CONTINUE' : 'PLAY AS '+players[preview].id.toUpperCase()
-let tiles=[], pickerName=null
+const playerLabel = () => continuing() ? 'CONTINUE' : 'PLAY AS '+picks[preview].id.toUpperCase()
+// Preserve the full credits and old tours. New players see only the four active picks.
+const activePicks = players.filter(p=>p.id!=='mensik' && p.id!=='jodar')
+let picks = activePicks
+let tiles=[], pickerName=null, titleBall=null
 // Fade the previous painted frame. Rotation invalidates it before it can stretch.
 let opening=null, dissolve=null
 const ballEntry=framed && params.get('entry')==='ball'
@@ -6456,7 +6485,9 @@ function finishPaint(){
   s.end(now)
 }
 function choosePlayer() {
-  preview = players.indexOf(entrant)
+  const keepLegacy = (continuing() || linked===entrant) && !activePicks.includes(entrant)
+  picks = keepLegacy ? [...activePicks, entrant] : activePicks
+  preview = Math.max(0,picks.indexOf(entrant))
   go('players', [[playerLabel(),confirmPlayer], ['BACK',title], ['OPPONENT',chooseOpponent]])
   announcePlayer()
 }
@@ -6471,7 +6502,7 @@ function chooseOpponent() {
   go('opponents',[...rows,['BACK',()=>{choosePlayer();turn(selected-preview)}]])
 }
 function confirmPlayer() {
-  entrant = players[preview]
+  entrant = picks[preview]
   if (practice<0) {
     tourPlayer = entrant
     try { localStorage.setItem('tts-style',entrant.id) } catch {}
@@ -6490,8 +6521,8 @@ function confirmPlayer() {
   else start()
 }
 function announcePlayer() {
-  const f=players[preview]
-  say([f.name, f.id==='tien'?'Left handed':'Right handed', f.shot, f.cm+' centimetres', ...f.lines, 'Left or right to change player',...menu.map(i=>i[0])].join('. '))
+  const f=picks[preview]
+  say([f.name, f.id==='tien'?'Left handed':'Right handed', f.shot, f.cm+' centimetres', ...f.lines, 'Left or right to change player',practice<0?'Tournament or practice match':'Play practice match', 'Back'].join('. '))
 }
 let save
 function recall() {
@@ -6526,7 +6557,7 @@ function selectPractice(index) {
 function turn(step) {
   if (mode==='players') {
     opening=null
-    preview=(preview+step+players.length)%players.length
+    preview=(preview+step+picks.length)%picks.length
     menu[0][0]=playerLabel()
     at=now
     pick=0
@@ -6578,6 +6609,7 @@ const draw = {
   5:{id:'shelton', stage:'SEMIFINAL', window:.92, next:6},
   6:{id:'alcaraz', stage:'FINAL', window:.88, next:7}
 }
+const tourStops=Object.keys(draw).map(Number)
 const currentDraw=()=>practice<0 && !ed.all && (save.drawVersion===136 || (!save.round && save.drawVersion!==119))
 const stage=()=>practice>=0 ? 'PRACTICE' : save.round===7 ? 'CHAMPION' :
   currentDraw() && draw[save.round] ? draw[save.round].stage : ROUNDS[save.round]
@@ -6852,7 +6884,7 @@ function title() {
   booth.stop()
   if (practice>=0) return go('title', [['PLAY',choosePlayer], ['BACK TO TOUR',()=>selectPractice(-1)], [foes[practice].name,()=>turn(1)]])
   go('title', [['PLAY',choosePlayer]])
-  say('PLAY. Australian Open')
+  say('Tennis T-Shirts. Tap the ball or press Play. Australian Open.')
 }
 function mute() {
   audio.on = save.sound = !save.sound
@@ -6971,6 +7003,10 @@ el.addEventListener('pointerdown', (e) => {
     return
   }
   if (menu) {
+    if(mode==='title' && titleBall && Math.hypot(x-titleBall.x,y-titleBall.y)<=titleBall.r+4){
+      finger={id:e.pointerId,menu:0}
+      return
+    }
     if (mode==='players') {
       // A second tap during the dissolve dismisses it. Never
       // choose a player that the user cannot see yet.
@@ -7115,6 +7151,7 @@ function faces() {
   near.src = globalThis.HEADS || 'art/faces/heads.webp'
   return false
 }
+const sheltonIntro = new Path2D('M0 174 H134 L135 159 Q128 149 127 139 Q121 131 126 118 Q124 109 131 101 Q137 93 147 86 Q151 78 159 76 Q160 69 171 65 Q174 60 183 61 Q189 55 202 59 Q211 57 220 60 Q226 57 237 60 Q242 60 251 68 Q260 66 270 79 Q280 77 281 91 Q293 100 290 111 Q297 122 291 136 Q292 146 283 153 L282 173 H416 V300 H0 Z')
 let shade = null
 // x is the middle of him, y is where his shoulders stop. dark: only the shape.
 function portrait(g, id, mood, x, y, k = 1, dark = null, more = 0) {
@@ -7125,7 +7162,14 @@ function portrait(g, id, mood, x, y, k = 1, dark = null, more = 0) {
       g.save()
       g.imageSmoothingEnabled=true
       g.imageSmoothingQuality='high'
-      g.drawImage(photo,mood*416,0,416,300,x-FW*k/2,y-FH*k,FW*k,FH*k)
+      // The first Shelton frame has a white matte behind the curls. Clip only
+      // that edge in the original 416 by 300 coordinates, at every resolution.
+      if(id==='shelton' && mood===0){
+        g.translate(x-FW*k/2,y-FH*k)
+        g.scale(FW*k/416,FH*k/300)
+        g.clip(sheltonIntro)
+        g.drawImage(photo,0,0,416,300,0,0,416,300)
+      } else g.drawImage(photo,mood*416,0,416,300,x-FW*k/2,y-FH*k,FW*k,FH*k)
       g.restore()
     }
     return
@@ -7163,16 +7207,16 @@ const box = (c, x, y, w, h) => { s.g.fillStyle = c; s.g.fillRect(x, y, w, h) }
 // Draw the pattern from the same end the player sees. Gold is your ball.
 // The white receiver keeps moving while the second shot goes behind him.
 const plays = {
-  tomic:     ['MAKE HIM EXERCISE', [-28,6], [28,5], [0,3], [-20,3]],
-  shelton:   ['BLOCK DEEP', [0,4], [-27,6], [12,4], [0,3]],
+  tomic:     ['MAKE HIM RUN', [-28,6], [28,5], [0,3], [-20,3]],
+  shelton:   ['BIG LEFTY SERVE', [0,4], [-27,6], [12,4], [0,3]],
   dellavedova:['CHANGE DEPTH', [24,13], [28,3], [0,4], [18,10]],
-  sinner:    ['DEEP THEN WIDE', [0,6], [-30,7], [16,4], [0,2]],
-  nadal:     ['HIGH BALL LEFT', [24,11], [-29,5], [16,3], [-2,4]],
-  mannarino: ['CUT THEN DRIVE', [25,6], [-28,8], [0,3], [22,5]],
-  kyrgios:   ['VARY THE DEPTH', [19,13], [30,4], [-8,4], [24,4]],
-  alcaraz:   ['PIN HIS BACKHAND', [27,6], [32,3], [0,5], [23,4]],
-  federer:   ['LOW THEN LOB', [6,34], [-10,5], [14,5], [0,34]],
-  djokovic:  ['KEEP IT DEEP', [3,7], [-28,6], [0,4], [-19,4]],
+  sinner:    ['NEVER THE SAME BALL', [0,6], [-30,7], [16,4], [0,2]],
+  nadal:     ['HIS FOREHAND KICKS', [24,11], [-29,5], [16,3], [-2,4]],
+  mannarino: ['EARLY AND FLAT', [25,6], [-28,8], [0,3], [22,5]],
+  kyrgios:   ['GRIND THE BACKHAND', [19,13], [30,4], [-8,4], [24,4]],
+  alcaraz:   ['FOREHAND OR DROP?', [27,6], [32,3], [0,5], [23,4]],
+  federer:   ['HE RUSHES THE NET', [6,34], [-10,5], [14,5], [0,34]],
+  djokovic:  ['WATCH HIS RETURN', [3,7], [-28,6], [0,4], [-19,4]],
 }
 for (const [id, [caption, a, b, start, end]] of Object.entries(plays)) diagrams[id] = (t, area) => {
   const g=s.g, k=Math.min(1.65,(area.h-31)/61,(area.w-12)/92)
@@ -7595,13 +7639,13 @@ const views = {
   },
   players(t) {
     faces()
-    const f=players[preview],g=s.g,color=posterColor[f.id],bottom=s.h-s.foot,h=bottom-s.top
+    const f=picks[preview],g=s.g,color=posterColor[f.id],bottom=s.h-s.foot,h=bottom-s.top
     const split=!s.tall && s.span>=262,mid=Math.round(s.left+s.span*(split?.75:.5))
-    const room=Math.min(256,Math.floor(s.span*(split?.5:1)-8)),gap=Math.floor(Math.min(room/6,43))
+    const room=Math.min(256,Math.floor(s.span*(split?.5:1)-8)),gap=Math.floor(Math.min(room/picks.length,split ? Math.max(28,h-120) : 52,52))
     const cx=split?s.left+s.span*.25:mid
     const floor=split?s.h:bottom-(gap+80)
     const high=split?s.h-s.top-10:floor-s.top-37
-    const [lo,hi]=[[100,355],[69,350],[101,394],[57,358],[58,296],[108,332]][preview]
+    const [lo,hi]=[[100,355],[69,350],[101,394],[57,358],[58,296],[108,332]][players.indexOf(f)]
     const size=Math.max(36,Math.min(high,((split?.48:1)*s.span-6)*300/(hi-lo),206))
     const centerX=cx-(lo+hi-416)*size/600
     const rise=12*Math.exp(-t*16)
@@ -7621,18 +7665,18 @@ const views = {
     const first=split?top+25:floor+8
     center(f.shot,first,ink.ball,1.5)
     const row=first+19
-    tiles=players.map(({id},i)=>{
-      const x=mid+(i-2.5)*gap,y=row+gap,on=i===preview
+    tiles=picks.map(({id},i)=>{
+      const x=mid+(i-(picks.length-1)/2)*gap,y=row+gap,on=i===preview
       g.globalAlpha=on?1:.65
-      cutout(g,id,x,y,gap*(on?1.14:.88),true)
+      cutout(g,id,x,y,gap*(on?1.16:.99),true)
       g.globalAlpha=1
       return {x:x-gap/2,y:row,side:gap}
     })
     const y=row+gap+15
     // One action, a small way back and the actual opponent as the matchup link.
     rows=[{mid,y,width:room},{mid:s.left+12,y:s.top+8,width:24},{mid,y:y+20,width:room}]
-    center(continuing()?'CONTINUE':'PLAY',y,pick===0?ink.ball:'#fff',1.5)
-    const matchup=practice<0?'OPPONENTS >':'VS '+foes[practice].name+' >'
+    center(continuing()?'CONTINUE':practice<0?'TOURNAMENT':'PLAY',y,pick===0?ink.ball:'#fff',1.5)
+    const matchup=practice<0?'PRACTICE >':'VS '+foes[practice].name+' >'
     center(matchup,y+20,pick===2?ink.ball:ink.sky)
     for(let i=0;i<5;i++)box(pick===1?ink.ball:'#fff',s.left+7+i,s.top+11-i,2,2*i+2)
     revealPlayers(t)
@@ -7646,6 +7690,7 @@ const views = {
     if (t < 0.02) sound('slide')
     s.oval(bx, cy + size / 2 + 6, size * 0.34, 4, '#0a1a4c80')
     g.imageSmoothingEnabled = false
+    titleBall={x:bx,y:cy+hop,r:size/2}
     g.drawImage(b, Math.round(bx - size / 2), Math.round(cy - size / 2 + hop), size, size)
     const ty = tall ? cy + size / 2 + 16 : Math.round(s.h * 0.34), [one, two] = ed.open || ['AUSTRALIAN', 'OPEN'], small = wide(one) * 2 > s.w * (tall ? 1 : 0.6) - 12
     const plain = art[ed.logo], mark = plain && !tall && !['rg', 'wim', 'iw'].includes(ed.logo) ? (plain.edged ||= tinted(plain, ink.dark, true)) : plain, low = s.h - s.foot - menu.length * 17 - 2, room = Math.min(54, low - ty - 4)
@@ -7675,7 +7720,8 @@ const views = {
   // Loading. His face, his name, one line you can read in a second.
   versus(t) {
     const f=foes[drawIndex()],id=ed.all||f.id,info=ed.all?foes.find(o=>o.id===id):f
-    poster({id,color:bandColor(info),mood:0,head:info.name,sub:practice<0 ? stage() : entrant.id.toUpperCase()+' VS',
+    poster({id,color:bandColor(info),mood:0,head:info.name,sub:practice<0 ? (currentDraw() && draw[save.round]
+        ? stage()+' '+(tourStops.indexOf(save.round)+1)+'/'+tourStops.length : stage()) : entrant.id.toUpperCase()+' VS',
       line:null,t,dark:null,walk:true,gag:t})
   },
   // The prize, once at the start.
@@ -8171,6 +8217,9 @@ if (!params.has('credits')) load(assets).then(() => {
   if (params.has('lineup')) { lineup(el); document.documentElement.dataset.ready = '1'; return }
   fit()
   title()
+  document.getElementById('launchBall')?.ready?.(()=>{
+    if(mode==='title'){wake();choose(0)}
+  })
   if(ballEntry)choosePlayer()
   else if(params.has('tomic'))otherBall()
   else if(params.has('omega')){

@@ -1605,7 +1605,7 @@ const sounds = {
   versus: (id) => { const [step, lead, bass, voice] = walkOn[id]; tune(lead, step, voice ? 0.2 : 0.1, voice); tune(bass, step, 0.22, 'triangle') },
   slide: () => noise(0.25, 0.25, 700, 0.6, 0, 0.12),
   // Into the ball: a thump under the thumb, air rushing up, and out the other side.
-  through: () => { tone(150, 70, 0.09, 0.4, 'triangle'); noise(0.42, 0.26, 500, 0.7, 0.08, 0.34); tone(110, 420, 0.4, 0.12, 'sine', 0.08); tone(660, 660, 0.05, 0.08, 'triangle', 0.5); tone(990, 990, 0.12, 0.09, 'triangle', 0.55) },
+  through: () => { tone(420, 120, 0.06, 0.4, 'triangle'); noise(0.05, 0.5, 2200, 0.8); tone(150, 60, 0.12, 0.4, 'sine'); noise(0.42, 0.26, 500, 0.7, 0.08, 0.34); tone(110, 420, 0.4, 0.12, 'sine', 0.08); tone(660, 660, 0.05, 0.08, 'triangle', 0.5); tone(990, 990, 0.12, 0.09, 'triangle', 0.55) },
   pick: () => { tone(660, 660, 0.04, 0.09); tone(990, 990, 0.07, 0.09, 'square', 0.04) },
   move: () => tone(520, 520, 0.03, 0.07),
   toss: () => tone(300, 420, 0.06, 0.05, 'triangle'),
@@ -5396,8 +5396,10 @@ function flying() {
   if (hole) { g.moveTo(X + hole, Y); g.arc(X, Y, hole, 0, 6.2832, true) }
   g.clip('evenodd'); g.imageSmoothingEnabled = false
   { const q = 1 + near * 1.6, W = s.w * q, H = s.h * q; const hold = (a, z) => Math.max(z, Math.min(0, a)); g.drawImage(served.shot, hold(X - x * q, s.w - W), hold(Y - y * q, s.h - H), W, H) }
-  g.translate(X, Y); g.rotate(-0.5 * near); g.scale(k * born * (1 + dip * 0.07), k * born * (1 - dip * 0.1)); g.drawImage(b, -b.width / 2, -b.height / 2 + dip * 4)
+  g.translate(X, Y); g.rotate(-0.5 * near); g.scale(k * born * (1 + dip * 0.12), k * born * (1 - dip * 0.14)); g.drawImage(b, -b.width / 2, -b.height / 2 + dip * 4)
   g.restore()
+  // Where it opens, bits of the ball come off the edge and past you.
+  if (hole) for (let i = 0; i < 22; i++) { const a = i * 2.4 + 0.4, go = h * (0.55 + ((i * 7) % 10) / 14), d = hole + 4 + go * go * far * 0.9, z = Math.round(2 + go * 5 + (i % 3)); g.fillStyle = i % 4 ? ink.ball : i % 8 ? '#ffffff' : '#a9bd1e'; g.fillRect(Math.round(X + Math.cos(a) * d - z / 2), Math.round(Y + Math.sin(a) * d - z / 2), z, z) }
   if (hole) { g.lineWidth = 3 + h * 5; g.strokeStyle = ink.dark; g.beginPath(); g.arc(X, Y, hole, 0, 6.2832); g.stroke(); g.lineWidth = 1.5 + h * 3; g.strokeStyle = '#ffffff'; g.beginPath(); g.arc(X, Y, hole + 1 + h * 2, 0, 6.2832); g.stroke() }
 }
 function title() {

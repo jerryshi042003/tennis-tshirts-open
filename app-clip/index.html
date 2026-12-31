@@ -5221,7 +5221,9 @@ let touch = coarse.matches
 // Somebody whose phone is set to move less gets no shaking, spinning, flashing or falling.
 const calm = matchMedia('(prefers-reduced-motion: reduce)')
 const params = new URLSearchParams(location.search)
-let ed = s.ed = pickEdition(params.get('v'))
+// Where he is on the tour is remembered, so a reload does not send a champion back to Melbourne. ?v= still opens any of them.
+const were = () => { try { const at = JSON.parse(localStorage.getItem('tts-open-you') || '{}').at; return tour.some((e) => e.id === at) ? at : null } catch { return null } }
+let ed = s.ed = pickEdition(params.get('v') || were())
 // Inside someone else's frame, downloads and new windows are refused, so those rows go.
 // The shirt site's own frame (embed/loader.js) is not somebody else's.
 let host = null
@@ -5250,14 +5252,15 @@ function recall() {
 }
 recall()
 // What is true of you wherever you play: what you have learned, and how you like it.
-const yours = () => ({ sound: save.sound, taught: save.taught, hero: save.hero, lag: save.lag, learned: save.learned, ready: save.ready })
-const keep = () => { try { localStorage.setItem('tts-open-' + ed.id, JSON.stringify(save)); localStorage.setItem('tts-open-you', JSON.stringify(yours())) } catch {} }
+const yours = () => ({ sound: save.sound, taught: save.taught, hero: save.hero, lag: save.lag, learned: save.learned, ready: save.ready, ...(touring() ? { at: ed.id, runs: save.runs, who: save.who } : {}) })
+const touring = () => !params.get('v') && tour.includes(ed)
+const keep = () => { try { localStorage.setItem('tts-open-' + ed.id, JSON.stringify(save)); localStorage.setItem('tts-open-you', JSON.stringify({ ...JSON.parse(localStorage.getItem('tts-open-you') || '{}'), ...yours() })) } catch {} }
 // Win one and the next draw is the next stop on the tour. A link with ?v= opens any of them.
 function venue(step) {
-  const won = save.titles
+  const won = save.titles, mine = yours()
   ed = s.ed = tour[(Math.max(0, tour.indexOf(ed)) + step + tour.length) % tour.length]
   recall()
-  Object.assign(save, { round: 1, won: 0, lost: 0, fell: 0, runs: {}, titles: Math.max(save.titles || 0, won || 0) })
+  Object.assign(save, mine, { at: ed.id, round: 1, won: 0, lost: 0, fell: 0, titles: Math.max(save.titles || 0, won || 0) }); delete save.kept; delete save.vs
   s.key = ''
   fit()
 }
@@ -5270,8 +5273,8 @@ function friendly(f) {
   keep()
   versus(true)
 }
-const place = () => ({ round: save.round, won: save.won, lost: save.lost, fell: save.fell })
-const resume = () => { const k = save.kept; delete save.kept; delete save.vs; if (k) Object.assign(save, k); return k }
+const place = () => ({ ed: ed.id, round: save.round, won: save.won, lost: save.lost, fell: save.fell })
+const resume = () => { const k = save.kept; delete save.kept; delete save.vs; if (k) { const { ed: _, ...rest } = k; Object.assign(save, rest) } return k }
 // One tap on a face, then PLAY. The first time that is the practice court, with SKIP in the corner, and the tournament straight after it.
 // Practice lives on the title page from then on, not beside the tournament (Jerry, December 30: "idk if we need practice and tournament in same place").
 let first = false
@@ -5295,7 +5298,13 @@ function tournament() {
   if (save.kept) resume()
   delete save.vs
   // Every man you pick starts in qualifying and has his own place in the draw (Jerry, December 30: "why does it not make us play qualies and then maindraw").
-  if (save.who && save.who !== save.hero) { (save.runs ||= {})[save.who] = place(); Object.assign(save, save.runs[save.hero] || { round: 1, won: 0, lost: 0, fell: 0 }) }
+  // Which event he is at is his own as well: one man winning a title moves nobody else.
+  if (save.who && save.who !== save.hero) {
+    (save.runs ||= {})[save.who] = place()
+    const run = save.runs[save.hero] || { ed: tour[0].id, round: 1, won: 0, lost: 0, fell: 0 }, to = tour.indexOf(tour.find((e) => e.id === run.ed))
+    if (touring() && to >= 0 && tour[to] !== ed) venue(to - tour.indexOf(ed))
+    const { ed: _, ...rest } = run; Object.assign(save, rest)
+  }
   save.who = save.hero; if (!save.round) save.round = 1
   keep()
   if (save.round > 6) return versus(true)
@@ -5319,7 +5328,8 @@ const settled = (s) => !served && (now - at >= s || performance.now() - wall >= 
 // The strip the phone keeps for itself, above and below the game, is the colour of the page you are on.
 let striped = '', stripeFlip = 0
 function stripe(again) {
-  const c = mode === 'gate' || mode === 'road' || served ? '#ffffff' : '#0b1238'
+  // Sideways, Chrome keeps the camera's end of the glass for itself and paints it this colour too.
+  const c = mode === 'gate' || mode === 'road' || served ? '#ffffff' : bars?.phone && innerWidth > innerHeight && mode === 'versus' ? bandColor(rival()) : bars?.phone && innerWidth > innerHeight && picking() ? (mode === 'rivals' ? bandColor(cast()[pick] || lord) : (cast()[pick] || heroes[0]).color) : '#0b1238'
   if (host || (striped === c && !again)) return
   striped = c
   // Safari only looks at the colour again when it changes, so after its bars fold it changes by one step nobody can see.
@@ -5357,13 +5367,11 @@ const qualifying = () => !save.vs && !ed.all && save.round > 0 && save.round < 4
 // (Jerry, December 31: "what if federer and nadal are really hard, like normal hard, but if they are match point up they retire... instead of babying the timing. i still want you to feel the pressure".)
 const retires = () => qualifying() && ['federer', 'nadal'].includes(m.foeInfo.id)
 let retired = false
-const banked = () => qualifying() && save.bank?.round === save.round ? Math.min(3, Math.max(0, save.bank.you | 0)) : 0
 function begin() {
   step = -1; passed = null; s.sore = undefined
   // Lose to a man and the next go is a touch kinder, three times over.
   const kind = 1 + 0.1 * Math.min(3, +save.tips[rival().id] || 0)
   m = new Match(Math.min(6, save.round), { seed: params.has('test') ? 1 + save.won + save.lost * 3 : 1 + Math.floor(Math.random() * 1e9), emit: heard, hero: hero(save.hero), rule: { ...ed.rule, window: (ed.rule?.window || 1) * kind }, foe: !ed.all || save.round > 6 ? rival() : ed.all ? { ...rival(), id: ed.all, name: 'MANNARINO', lefty: true } : null })
-  m.you = banked()
   note = null
   called = {}
   cued = { n: 0, at: -9 }
@@ -5670,7 +5678,6 @@ function finish(won, quit = false) {
     resume(); keep(); sound(won ? 'game' : 'out'); talk(won ? 'yourMatch' : 'hisMatch', { force: true })
     return go('card', [['AGAIN', then(() => { save.kept = place(); save.round = at0; save.vs = him; save.won = save.lost = save.fell = 0; versus() })], ['BACK TO TOUR', tournament]])
   }
-  const held = qualifying(); if (held && !won) save.bank = { round: save.round, you: m.you }; else delete save.bank
   if (won) {
     save.round++
     sound('game')
@@ -6059,13 +6066,16 @@ document.addEventListener('touchmove', (e) => bars.pan || e.preventDefault(), { 
 // court, and Safari folds its bars away. After that nothing scrolls, so they stay away.
 const bars = {
   phone: self === top && /iPhone|iPod/.test(navigator.userAgent) && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches && !globalThis.webkit?.messageHandlers?.tennis,
-  pan: false, moved: 0, tall: 0,
+  pan: false, moved: 0, tall: 0, most: {},
   // How much of the glass the browser is keeping.
   get kept() { const side = innerWidth > innerHeight, long = Math.max(screen.width, screen.height), short = Math.min(screen.width, screen.height); return (side ? short : long) - innerHeight },
   get can() { return !this.phone && !globalThis.webkit?.messageHandlers?.tennis && !framed && document.fullscreenEnabled && matchMedia('(pointer: coarse)').matches },
   watch() {
     if (!this.phone) return
-    const pan = mode !== 'play' && this.kept > (innerWidth > innerHeight ? 34 : 120)
+    // Chrome never folds all the way: a strip with the address stays, and its buttons down the side. Once it has given back what it gives, that is it,
+    // and another swipe would only bring the bar down again (his own iPhone, December 31: 62 points open, 40 folded).
+    const side = innerWidth > innerHeight, chrome = /CriOS/.test(navigator.userAgent); this.most[side] = Math.max(this.most[side] || 0, this.kept)
+    const pan = mode !== 'play' && this.kept > (side ? (chrome ? 50 : 34) : 120) && this.most[side] - this.kept < 12
     if (pan !== this.pan && (pan || mode === 'play' || performance.now() - this.moved > 260)) {
       this.pan = pan; document.documentElement.classList.toggle('pan', pan)
       // Stopped halfway through the bounce, the page would stay a little off.
@@ -6571,8 +6581,7 @@ const views = {
     // Kyrgios breaks one now and then: the first time, then one in three. Alcaraz did it once, and that is the clip.
     if (film?.ok && !(film.smash && !film.always && save.snaps % 3 !== 1)) return this.reel(t, film, info)
     const roar = !lastWon && !calm.matches && t > 0.3 && t < 1.1 ? Math.round(Math.sin(t * 60)) : 0
-    const left = !lastWon && !save.vs && save.bank?.round === save.round && save.bank.you ? 4 - save.bank.you : 0
-    const { q, y, floor } = poster({ id, sub: left ? `${left} MORE POINT${left > 1 ? 'S' : ''}` : '', color: lastWon ? '#1f7a4d' : bandColor(info), mood: lastWon ? (id === 'alcaraz' ? 1 : 3) : 2, head: retired ? `${info.name} RETIRES` : lastWon ? 'YOU WIN' : `${info.name} WINS`, line: lastWon ? '' : why(), t, bob: roar, walk: id === 'tomic' && lastWon ? 'leave' : (id === 'alcaraz' && !!lastWon) || (id === 'mannarino' && !lastWon) })
+    const { q, y, floor } = poster({ id, color: lastWon ? '#1f7a4d' : bandColor(info), mood: lastWon ? (id === 'alcaraz' ? 1 : 3) : 2, head: retired ? `${info.name} RETIRES` : lastWon ? 'YOU WIN' : `${info.name} WINS`, line: lastWon ? '' : why(), t, bob: roar, walk: id === 'tomic' && lastWon ? 'leave' : (id === 'alcaraz' && !!lastWon) || (id === 'mannarino' && !lastWon) })
     drawMenu(s.tall ? Math.min(s.h - s.foot - 18, y + 10) : y + 12, 18, q)
   },
   // The joke, in whatever shape suits him, and the account under it. Real type, real photos.

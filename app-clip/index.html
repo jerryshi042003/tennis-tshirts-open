@@ -5333,7 +5333,7 @@ function stripe(again) {
   if (host || (striped === c && !again)) return
   striped = c
   // Safari only looks at the colour again when it changes, so after its bars fold it changes by one step nobody can see.
-  const tone = again && (stripeFlip ^= 1) ? (c === '#ffffff' ? '#fffffe' : '#0b1239') : c, tag = document.querySelector('meta[name=theme-color]')
+  const tone = again && (stripeFlip ^= 1) ? '#' + (parseInt(c.slice(1), 16) ^ 1).toString(16).padStart(6, '0') : c, tag = document.querySelector('meta[name=theme-color]')
   for (const q of [document.documentElement, document.body]) q.style.backgroundColor = tone
   if (tag) tag.content = tone
 }

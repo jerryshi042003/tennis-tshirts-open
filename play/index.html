@@ -4964,6 +4964,7 @@ class Screen {
   code(m, time) {
     if (m.gift.sig !== 'matrix') return
     const b = m.ball, k = this.stunt, on = m.phase === 'live' && ((b?.by === 'foe' && b.matrix && !m.lesson?.late && m.eta < 0.62) || b?.signature === 'matrix') ? 1 : m.phase === 'point' && k?.sig === 'matrix' && k.m === m && m.age < 0.5 ? 1 : 0, dt = Math.min(0.05, Math.max(0, m.time - (this.coded ?? m.time)))
+    if (this.codedIn !== m) { this.codedIn = m; this.see = 0 }
     this.coded = m.time; this.see = Math.max(0, Math.min(1, (this.see || 0) + (on ? dt / 0.28 : -dt / 0.4)))
     matrix(this.g, this.w + this.over * 2, this.h, this.res, this.see * this.see * (3 - 2 * this.see), () => {
       const { g } = this, bar = (x0, z0, x1, z1) => { const a = this.pt(x0, z0), c = this.pt(x1, z1); g.moveTo(a.x, a.y); g.lineTo(c.x, c.y) }

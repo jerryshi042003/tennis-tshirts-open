@@ -4059,19 +4059,25 @@ function strips(px, size) {
     return c })
   return (code = { px, size, rows, all })
 }
-// Mike's own LEARNER print, off the shirt. It comes in from the right as the ball is struck, stands there while everything has stopped, and goes on out to the left. since: seconds since the racket met it.
+// Mike's own LEARNER print, the shop's own picture of it. It comes in from the right as the ball is struck, stands there while everything has stopped, and goes on out to the left. since: seconds since the racket met it.
 let print = null
 async function chosen(src) { if (!src) { print?.pic?.close(); print = null; return } if (print) return; print = { ok: false }; try { const b = await (await fetch(src)).blob(); const pic = await createImageBitmap(b); if (!print) return pic.close(); print.pic = pic; print.ok = true } catch { print = null } }
 const believes = () => !!print?.ok
-function learner(g, w, h, since, still, px) {
+// Where he stands. On a wide picture he moves over, so the other man is never in front of his face. The face is a little right of the middle of the print, a third of it wide.
+function place(w, W, him) {
+  const mid = w / 2 - W / 2; if (him == null) return mid
+  const face = 0.56 * W, need = 0.17 * W + 15, gap = mid + face - him; if (Math.abs(gap) >= need) return mid
+  const left = him - need - face, right = him + need - face; return left > 6 && (gap <= 0 || right > w - W - 6) ? left : right < w - W - 6 ? right : left > 6 ? left : mid
+}
+function learner(g, w, h, since, still, px, him) {
   if (!print?.ok || since < 0 || since > 1.5) return
-  const { pic } = print, tall = h > w, H = tall ? Math.min(h * 0.62, w * 0.96 * pic.height / pic.width) : h * 0.94, W = H * pic.width / pic.height, into = still ? 1 : ease(since / 0.2), out = still ? 0 : Math.max(0, (since - 0.72) / 0.42) ** 2, x = w / 2 - W / 2 + (1 - into) * w * 1.05 - out * w * 1.3, y = tall ? h * 0.27 : h * 0.03
+  const { pic } = print, tall = h > w, H = tall ? Math.min(h * 0.62, w * 0.96 * pic.height / pic.width) : h * 0.94, W = H * pic.width / pic.height, into = still ? 1 : ease(since / 0.2), out = still ? 0 : Math.max(0, (since - 0.72) / 0.42) ** 2, x = place(w, W, tall ? null : him) + (1 - into) * w * 1.05 - out * w * 1.3, y = tall ? h * 0.27 : h * 0.03
   // Made the size it is shown once, so sliding it costs next to nothing.
-  const a = Math.round(W * px), z = Math.round(H * px); if (print.cut?.width !== a) { const c = print.cut = document.createElement('canvas'), q = c.getContext('2d'); c.width = a; c.height = z; q.imageSmoothingQuality = 'high'; q.drawImage(pic, 0, 0, a, z) }
+  const a = Math.round(W * px), z = Math.round(H * px); if (print.cut?.width !== a) { const c = print.cut = document.createElement('canvas'), q = c.getContext('2d'); c.width = a; c.height = z; q.imageSmoothingQuality = 'high'; q.shadowColor = '#010a05'; q.shadowBlur = 9 * px; q.drawImage(pic, 0, 0, a, z); q.drawImage(pic, 0, 0, a, z) }
   g.save(); g.globalAlpha = still ? Math.min(1, since / 0.15, (1.5 - since) / 0.3) : 1; g.imageSmoothingEnabled = false; g.drawImage(print.cut, Math.round(x * px) / px, y, W, H); g.restore()
 }
 // see: 0 to 1, how far into it we are. Drawn over the ground and the court, under the men, the net and the ball.
-function matrix(g, w, h, px, see, line, still, since = -1, wide = w, off = 0) {
+function matrix(g, w, h, px, see, line, still, since = -1, wide = w, off = 0, him = null) {
   if (see <= 0) return
   const size = Math.round(Math.max(6, Math.min(9, w / 24)) * px) / px, { all, rows } = strips(px, size), n = Math.ceil(w / size), long = rows * size, t = still ? 3 : t0()
   g.save(); g.globalAlpha = 0.96 * see; g.fillStyle = '#010a05'; g.fillRect(-w, -20, w * 3, h + 40)
@@ -4080,7 +4086,7 @@ function matrix(g, w, h, px, see, line, still, since = -1, wide = w, off = 0) {
     const q = (Math.sin(i * 12.9898 + lane * 78.233) * 43758.5453) % 1, r = Math.abs(q), go = 46 + r * 74, all2 = h + long + 40, y = (t * go + r * 977 + lane * all2 * 0.5) % all2 - long
     g.globalAlpha = see * (0.55 + 0.45 * ((i * 7 + lane * 3) % 5) / 4) * (lane ? 0.55 : 1); if (y > -long && y < h) g.drawImage(all[(i + lane * 2) % 4], i * size, Math.round(y * px) / px, size, long)
   }
-  g.save(); g.translate(off, 0); learner(g, wide, h, since, still, px); g.restore()
+  g.save(); g.translate(off, 0); learner(g, wide, h, since, still, px, him); g.restore()
   // The court is still there: the lines of it, in light.
   g.globalAlpha = see; line(); g.restore()
 }
@@ -4969,7 +4975,7 @@ class Screen {
     matrix(this.g, this.w + this.over * 2, this.h, this.res, this.see * this.see * (3 - 2 * this.see), () => {
       const { g } = this, bar = (x0, z0, x1, z1) => { const a = this.pt(x0, z0), c = this.pt(x1, z1); g.moveTo(a.x, a.y); g.lineTo(c.x, c.y) }
       for (const [w, c] of [[3.4, '#00ff7a30'], [1, '#8dffc0']]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); for (const x of [-18, 18, -SIDE, SIDE]) bar(x, 0, x, FAR); for (const [z, x] of [[0, 18], [FAR, 18], [NET - BOX, SIDE], [NET + BOX, SIDE]]) bar(-x, z, x, z); bar(0, NET - BOX, 0, NET + BOX); g.stroke() }
-    }, this.calm, this.believed?.m === m ? time - this.believed.at : -1, this.w, this.off)
+    }, this.calm, this.believed?.m === m ? time - this.believed.at : -1, this.w, this.off, this.believed?.m === m ? (this.believed.him ??= this.pt(m.foe.x, m.foe.z).x - this.off) : null)
   }
   // He is on top of you: the light goes at the edges, a little more with every ball, in time with your heart.
   squeeze(m, time) {
@@ -5481,7 +5487,7 @@ function heard(name, d) {
         fx.burst(p.x, p.y, 16, [ink.gold, '#ff8f3c', '#ff5a3c'], 120); fx.ring(p.x, p.y, ink.gold, 34)
         if (d.kind === 'serve' || mph(m.ball) >= 90) speed(mph(m.ball), ink.gold)
         // A serve needs no name: you hear it, and the speed is up there.
-        if (d.signature === 'matrix') s.believed = { m, at: now }
+        if (d.signature === 'matrix') { s.believed = { m, at: now }; if (believes()) fx.words = fx.words.filter((q) => !q.board) } // The picture has the top of the glass to itself.
         if (d.kind !== 'serve' && !(d.signature === 'matrix' && believes())) remark(bigs[d.signature], Math.max(54, Math.min(s.w - 54, p.x)), y + (s.tall ? 24 : 6), d.signature === 'matrix' ? '#8dffb9' : ink.gold, 0.8)
       } else if (d.q === 'perfect') {
         hold(d.dead ? 40 : 25); s.shake = d.dead ? 6 : 4; s.punch = d.dead ? 0.045 : 0.02

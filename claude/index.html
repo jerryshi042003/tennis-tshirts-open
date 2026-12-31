@@ -93,7 +93,7 @@ const chapters = [
 ]
 
 M.practice={chapters}}
-{// The road to a title in Melbourne, January 2027: two to warm up with, two rounds of qualifying, then the draw. The same seven in the same order every time. Who is really there: docs/road.md. Each man plays his own tennis.
+{// The road to a title in Melbourne, January 2027: three rounds of qualifying, then the draw. The same six in the same order every time. Sinner, first in the list, is there to practise with. Who is really there: docs/road.md. Each man plays his own tennis.
 // Measured from match video where it could be: docs/player-timing.md.
 // serve, rally, big: seconds from his racket to the bounce. stand: feet behind his baseline.
 // take: seconds after the bounce he likes to hit it. Alcaraz, Mannarino and Federer take it on the way up, Nadal lets it climb and drop. When he is rushed he takes what he can get.
@@ -112,7 +112,7 @@ M.practice={chapters}}
 // fresh: his legs last ten shots before they slow, and then half as fast as anybody's. feints: pretends to serve underarm, twice, and then does not.
 // top: the hardest he hits off the ground, mph. plays: the patterns he is known for, one shot after another. test/real.mjs holds both to the charts.
 // choosy: only comes in behind a ball that hurt you or off one you floated, this often. reach: feet he covers at the net without moving, 2.6 for everybody else. close: how quick he is up there against his speed at the back.
-const ROUNDS = ['WARM-UP 1', 'WARM-UP 2', 'QUALIFYING 1', 'QUALIFYING 2', 'QUARTERFINAL', 'SEMIFINAL', 'FINAL', 'SECRET BOSS']
+const ROUNDS = ['PRACTICE MATCH', 'QUALIFYING 1', 'QUALIFYING 2', 'QUALIFYING 3', 'QUARTERFINAL', 'SEMIFINAL', 'FINAL', 'SECRET BOSS']
 const foes = [
   { id: 'sinner', name: 'SINNER', flag: 'ITA', serves: false, save: 'slide', lefty: false,
     beats: [[1098, 1162, 1311, 1258, 1408], [1301, 1312, 1114, 1323, 1312], [1264, 1259, 1427, 1194, 1198]], reply: 1158, out: 'power', serve: 0.395, rally: 0.8, big: 0.6, spin: 0.35, take: 0.2, stand: 1.6, returns: 6, ritual: 0.7, prep: 0.55, run: 15.6, hold: 0.5, risk: 0.03, lob: 0.25,
@@ -152,6 +152,13 @@ const foes = [
     low: 0.45, back: 0.3, fist: 0.4, way: [['slice', 'weak', 'LOW'], ['slice', 'weak', 'AGAIN'], ['drive', 'strong', 'SWITCH']],
     say: ['WATCH', 'HIS SERVE'], show: { his: [[-11, 21, { secs: 0.24, arc: 5, hop: 12, run: [-9, 24], from: 0.4, late: 1, hot: 1, act: 'serve' }], [1, 20, { secs: 0.22, arc: 4, hop: 12, run: [1, 24], from: -0.3, late: 1, hot: 1, act: 'serve' }]] },
     kit: '#1d7f78' },
+  { id: 'djokovic', name: 'DJOKOVIC', flag: 'SRB', serves: true, bounces: 12, save: 'slide', lefty: false,
+    beats: [[1285, 1323, 1216, 1211, 1264, 1163], [1270, 1291, 1434, 1493, 1222, 1371, 1413, 1441, 1173, 1361], [1520, 1216, 1094, 1157, 1147, 1318]], reply: 1350, out: 'heavy', serve: 0.38, rally: 0.9, big: 0.66, spin: 0.5, take: 0.33, stand: 4, returns: 4, ritual: 1.9, prep: 0.5, run: 20, hold: 0.85, risk: 0.004, wall: 0.45, lob: 0.6,
+    tempo: 1, sway: 0.3, kick: 0.62, slide: 0.75, arm: [['slice', 4], ['kick', 4], ['flat', 2]],
+    top: 110, plays: [['rally', 'rally', 'wide'], ['rally', 'lean', 'power'], ['wide', 'slice', 'power'], ['rally', 'flurry'], ['wide', 'power', 'rush'], ['rally', 'wide', 'drop']],
+    way: [['slice', 'mid', 'LOW'], ['drive', 'mid', 'DEEP'], ['drive', 'open', 'GO WIDE']],
+    say: ['WATCH', 'HIS RETURN'], returner: true, show: { his: [[-6, 38, { secs: 0.4, arc: 14, hop: 0, mine: 1 }], [2, 2, { secs: 0.32, arc: 7, hop: 10, run: [1, 12], from: -0.3, late: 1, hot: 1 }]] },
+    kit: '#3a66b8' },
   { id: 'alcaraz', name: 'ALCARAZ', flag: 'ESP', serves: false, lefty: false,
     beats: [[1190, 987, 1013, 1051, 1269, 1680], [1280, 1147, 1125, 1048, 1227], [1541, 1488, 1088]], reply: 1352, out: 'drop', serve: 0.395, rally: 0.9, big: 0.56, spin: 0.6, take: 0.07, stand: -1, returns: 4, ritual: 0.6, prep: 0.6, run: 22, hold: 0.62, cheat: 5, fist: 0.45, risk: 0.04, lob: 0.75,
     sly: true, around: true, crush: true, // the forehand: he runs round to hit it, and it is the biggest thing you will face
@@ -160,13 +167,6 @@ const foes = [
     way: [['drive', 'strong', 'PIN HIM'], ['drive', 'strong', 'AGAIN'], ['drive', 'weak', 'SWITCH']],
     say: ['BIG FOREHAND', 'THEN DROP'], show: { his: [[9, 5, { secs: 0.26, arc: 8, hop: 14, run: [3, 14], from: -0.2, stand: -4, hot: 1 }], [-7, 31, { secs: 0.5, arc: 20, hop: 7, run: [-1, 5], from: 0.2, stand: 12, late: 1 }]] },
     kit: '#ef5a8c' },
-  { id: 'djokovic', name: 'DJOKOVIC', flag: 'SRB', serves: true, bounces: 12, save: 'slide', lefty: false,
-    beats: [[1285, 1323, 1216, 1211, 1264, 1163], [1270, 1291, 1434, 1493, 1222, 1371, 1413, 1441, 1173, 1361], [1520, 1216, 1094, 1157, 1147, 1318]], reply: 1350, out: 'heavy', serve: 0.38, rally: 0.9, big: 0.66, spin: 0.5, take: 0.33, stand: 4, returns: 4, ritual: 1.9, prep: 0.5, run: 20, hold: 0.85, risk: 0.004, wall: 0.45, lob: 0.6,
-    tempo: 1, sway: 0.3, kick: 0.62, slide: 0.75, arm: [['slice', 4], ['kick', 4], ['flat', 2]],
-    top: 110, plays: [['rally', 'rally', 'wide'], ['rally', 'lean', 'power'], ['wide', 'slice', 'power'], ['rally', 'flurry'], ['wide', 'power', 'rush'], ['rally', 'wide', 'drop']],
-    way: [['slice', 'mid', 'LOW'], ['drive', 'mid', 'DEEP'], ['drive', 'open', 'GO WIDE']],
-    say: ['WATCH', 'HIS RETURN'], returner: true, show: { his: [[-6, 38, { secs: 0.4, arc: 14, hop: 0, mine: 1 }], [2, 2, { secs: 0.32, arc: 7, hop: 10, run: [1, 12], from: -0.3, late: 1, hot: 1 }]] },
-    kit: '#3a66b8' },
 ]
 // Not in the draw, but he will play you if you ask. at: the round he plays like.
 const bench = [
@@ -4527,7 +4527,7 @@ class Screen {
     // The shadow stays on the court when he leaves it: smaller and paler the higher he is, longer when he is flat out.
     const { up, flat, x: along } = above(id, near), lift = Math.min(1, up + (split + leap + fly) / 12)
     this.oval(s.x + along * (near ? 1.28 : 1), s.y, Math.round((near ? 13 : 10) * (1 - lift * 0.45) + flat * 6), lift > 0.5 ? 2 : 3, '#081440' + Math.round(184 - lift * 84).toString(16))
-    const at = person(this.g, id, act, since, s.x + (near ? jolt : 0), s.y - split - leap - fly + coil * 2 + (load < 0.8 ? load : (1 - load) * 4) * 2.4, { near, flash: near && this.sore !== undefined && m.time >= this.sore && m.time - this.sore < 0.24 ? '#ff4a4a' : 0, solid: 0.7, side: p.side, time: m.time, off, hop, look: b ? Math.sign(Math.round((this.pt(b.x, b.z).x - s.x) / 24)) : 0, beat: free && p.moving ? m.time * 2.7 * (near ? 1 : Math.sqrt(spry)) : null, way: Math.sign(p.vx) || 1, easy: act === 'ready' && b?.by === (near ? 'me' : 'foe'), face: near && (act === 'tween' || act === 'duck' || (act === 'ready' && b?.over && b.by === 'foe' && b.t > 0.5 && !b.gone)), aim })
+    const at = person(this.g, id, act, since, s.x + (near ? jolt : 0), s.y - split - leap - fly + coil * 2 + (load < 0.8 ? load : (1 - load) * 4) * 2.4, { near, flash: near && this.sore !== undefined && m.time >= this.sore && m.time - this.sore < 0.24 ? '#ff4a4a' : 0, solid: this.tall ? 0.7 : 0.35, side: p.side, time: m.time, off, hop, look: b ? Math.sign(Math.round((this.pt(b.x, b.z).x - s.x) / 24)) : 0, beat: free && p.moving ? m.time * 2.7 * (near ? 1 : Math.sqrt(spry)) : null, way: Math.sign(p.vx) || 1, easy: act === 'ready' && b?.by === (near ? 'me' : 'foe'), face: near && (act === 'tween' || act === 'duck' || (act === 'ready' && b?.over && b.by === 'foe' && b.t > 0.5 && !b.gone)), aim })
     if (near) this.mine = at; else this.his = at
     // Mannarino looking for his chances, once the point is over and he is behind.
     if (!near && id === 'mannarino' && m.phase === 'point' && m.you > m.him && m.age > 0.8 && m.age < 2.4) this.peer = 1
@@ -4730,15 +4730,16 @@ class Screen {
   // He is on top of you: the light goes at the edges, a little more with every ball, in time with your heart.
   squeeze(m, time) {
     const bomb = !m.serving && m.foeInfo.serves && (m.him === 3 || m.you === 3)
-    const want = m.phase === 'toss' && bomb ? 0.5 * Math.min(1, m.age / 0.7) : m.phase === 'live' && m.ball?.by === 'foe' && m.ball.bomb ? 0.7 : m.phase === 'live' && m.ball?.by === 'foe' && m.ball.press ? Math.min(1, 0.4 + m.ball.press / 2.6) : m.phase === 'live' && m.ball?.by === 'me' ? (this.grip || 0) * 0.985 : 0
+    const want = m.phase === 'toss' && bomb ? 0.5 * Math.min(1, m.age / 0.7) : m.phase === 'live' && m.ball?.by === 'foe' && m.ball.bomb ? 0.7 : m.phase === 'live' && m.ball?.by === 'foe' && m.ball.press ? Math.min(1, 0.4 + m.ball.press / 2.6) : m.phase === 'live' && m.ball?.by === 'me' ? (this.grip || 0) * 0.9 : 0
     // Only the two who come at you get all of it. From anybody else it is a hint (Jerry, December 30: "red edge can be toned down a little.. but ben shelton.. and krygios").
     const loud = ['shelton', 'kyrgios'].includes(m.foeInfo.id) ? 1 : 0.5
     this.grip = (this.grip || 0) + (want - (this.grip || 0)) * 0.2
     if (this.grip < 0.04) return
-    const { g, w, h } = this, beat = 0.75 + 0.25 * Math.max(0, Math.sin(time * 8.5)), deep = Math.round(w * 0.16)
+    // A glow in the two corners at your feet, not a frame round the whole picture (Jerry, December 30: "maybe less full border red").
+    const { g, w, h } = this, beat = 0.8 + 0.2 * Math.max(0, Math.sin(time * 6)), deep = Math.round(Math.min(w * 0.3, h * 0.42))
     g.fillStyle = '#c0122e'
-    for (let i = 0; i < deep; i++) { g.globalAlpha = this.grip * loud * beat * 0.62 * (1 - i / deep) ** 2; g.fillRect(i, 0, 1, h); g.fillRect(w - 1 - i, 0, 1, h) }
-    for (let i = 0; i < deep; i++) { g.globalAlpha = this.grip * loud * beat * 0.5 * (1 - i / deep) ** 2; g.fillRect(0, h - 1 - i, w, 1) }
+    g.globalAlpha = this.grip * loud * beat * 0.55
+    for (const x of [0, w]) { const q = g.createRadialGradient(x, h, 0, x, h, deep); q.addColorStop(0, '#c0122e'); q.addColorStop(1, '#c0122e00'); g.fillStyle = q; g.fillRect(x ? w - deep : 0, h - deep, deep, deep) }
     g.globalAlpha = 1
   }
   // His shot is ready. The house lights go down, and one light finds you, for as long as you can still play it. No words (Jerry, December 30).
@@ -4804,10 +4805,17 @@ class Fx {
     }
   }
   say(s, x, y, c = '#fff', life = 0.7, scale = 1) {
-    this.words = this.words.filter((w) => Math.abs(w.y - y) > 9)
+    this.words = this.words.filter((w) => !w.board && Math.abs(w.y - y) > 9 || w.board)
     this.words.push({ s, x, y, c, t: 0, life, scale })
   }
+  // Everything that is only comment goes in one place on a wide screen: beside the score. One at a time, and long enough to read.
+  board(s, c) {
+    const up = this.words.find((w) => w.board)
+    if (up && up.t < 0.7) return void (up.next = [s, c])
+    this.words = this.words.filter((w) => !w.board); this.words.push({ s, c, t: 0, life: 1.5, scale: 1, board: true })
+  }
   tick(dt) {
+    { const up = this.words.find((w) => w.board && w.next && w.t >= 0.7); if (up) this.board(...up.next) }
     for (const r of this.rings) r.t += dt
     this.rings = this.rings.filter((r) => r.t < 0.3)
     for (const b of this.bits) { b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= 0.93; b.vy *= 0.93 }
@@ -4832,6 +4840,7 @@ class Fx {
   speak(s) {
     const boxes = s.g.boxes || []
     for (const w of this.words) {
+      if (w.board) { if (s.cover) { s.g.globalAlpha = Math.min(1, w.t / 0.1, (w.life - w.t) / 0.2); text(s.g, w.s, s.cover.x + s.cover.w + 8, s.cover.y + 8, w.c, { edge: ink.dark }); s.g.globalAlpha = 1 } continue }
       const half = wide(w.s, w.scale) / 2 + 3, H = 8 * w.scale
       const x = Math.max(s.left + half, Math.min(s.w - s.right - half, w.x)), top = s.top + 4, low = s.h - s.foot - H - 5, at = (d) => Math.max(top, Math.min(low, w.y + d - Math.min(6, w.t * 40)))
       const hits = (y) => boxes.some(([a, b, c, d]) => a < x + half && a + c > x - half && b < y + H + 2 && b + d > y - 2)
@@ -4856,6 +4865,19 @@ function shapes(see, word, pips, room, sizes = [2]) {
 }
 // How much of a box is in the way of something. busy: [x, y, w, h, weight].
 const cost = (x, y, o, busy) => { let n = 0; for (const [a, b, c, d, k] of busy) { const u = Math.min(x + o.w / 2, a + c) - Math.max(x - o.w / 2, a), v = Math.min(y + o.h, b + d) - Math.max(y, b); if (u > 0 && v > 0) n += k * (1 + Math.min(u, v) / 8) } return n }
+// On a wide screen the words stand right against the target, so you read them and time the ball in one look
+// (Jerry, December 30: "instruction is rly far from contact. on a laptop screen making it harder to see at same time").
+function hug(old, o) {
+  const all = o.box ? [o.box] : shapes(o.see, o.word, o.pips, o.area.w, [1.5, 1]), { area, near, busy } = o
+  const gap = (q, x, y) => Math.hypot(Math.max(0, Math.abs(x - near.x) - q.w / 2), Math.max(0, y - near.y, near.y - y - q.h))
+  if (old) for (const q of all) if ((o.box || (q.b.length === old.b.length && q.a.length === old.a.length && q.k === old.k)) && gap(q, old.x, old.y) < 34 && !cost(old.x, old.y, q, busy)) return { ...q, x: old.x, y: old.y }
+  let best = null, least = 1e9
+  for (const q of all) for (let y = area.y; y <= area.y + area.h - q.h; y += 4) for (let x = area.x + q.w / 2; x <= area.x + area.w - q.w / 2 + 0.1; x += 5) {
+    const c = gap(q, x, y) * 5 + Math.abs(y + q.h / 2 - near.y) * 0.3 + (o.box ? 0 : (q.a.length + q.b.length) * 9 + (2 - q.k) * 24)
+    if (c < least) { const n = c + 90 * cost(x, y, q, busy); if (n < least) { least = n; best = { ...q, x: Math.round(x), y: Math.round(y) } } }
+  }
+  return best
+}
 function settle(old, o) {
   const a = find(old, o), ball = o.busy.filter((b) => b[4] === 3)
   // No room without the ball in it? Then anywhere, and smaller if it must be.
@@ -4873,100 +4895,7 @@ function find(old, { see, word, pips, area, near, busy, sizes }) {
   return best
 }
 
-M.caption={settle}}
-{// The ball on the title, turning. The letters and the seam are lifted off the real one. The felt is made here, so it has the same grain from every side.
-// Facing you it has the outline of the real one, notches and all. As it turns it is round.
-const LIGHTS = 24, GRAINS = 12, G = 64
-let N = 0, front = null, seams = null, light = null, felt = null, grain = null, shape = null, cv = null, cx = null, px = null, D = null
-const pack = (r, g, b) => (0xff000000 | (Math.max(0, Math.min(255, b)) << 16) | (Math.max(0, Math.min(255, g)) << 8) | Math.max(0, Math.min(255, r))) >>> 0
-function skin(img) {
-  N = img.width
-  const c = Object.assign(document.createElement('canvas'), { width: N, height: N }), g = c.getContext('2d', { willReadFrequently: true })
-  g.drawImage(img, 0, 0)
-  const d = g.getImageData(0, 0, N, N).data, at = (x, y) => (Math.max(0, Math.min(N - 1, y)) * N + Math.max(0, Math.min(N - 1, x))) * 4, R = N / 2, inside = (x, y) => x >= 0 && y >= 0 && x < N && y < N && d[at(x, y) + 3] > 200
-  const isFelt = (o) => d[o + 1] > 100 && d[o + 1] >= d[o] * 0.9 && d[o + 2] < d[o + 1] * 0.66, isSeam = (o) => d[o] > 122 && d[o + 2] > 100
-  // The dark line drawn round the outside is not part of the ball.
-  const line = (x, y) => { const o = at(x, y); if (d[o] > 80 || d[o + 1] > 80) return false; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (!inside(x + a, y + b)) return true; return false }
-  front = new Uint32Array(N * N)
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const o = at(x, y)
-    // Letters only. They sit between the two seams, on the left.
-    if (y > N * 0.19 && y < N * 0.63 && x < N * 0.72 && inside(x, y) && !line(x, y) && !isFelt(o) && !isSeam(o)) front[y * N + x] = pack(d[o], d[o + 1], d[o + 2])
-  }
-  // Least squares, by hand.
-  const fit = (rows, n) => {
-    const A = Array.from({ length: n }, () => new Float64Array(n + 1))
-    for (const [f, v] of rows) for (let i = 0; i < n; i++) { for (let j = 0; j < n; j++) A[i][j] += f[i] * f[j]; A[i][n] += f[i] * v }
-    for (let i = 0; i < n; i++) { let p = i; for (let j = i; j < n; j++) if (Math.abs(A[j][i]) > Math.abs(A[p][i])) p = j; [A[i], A[p]] = [A[p], A[i]]; for (let j = 0; j < n; j++) if (j !== i) { const k = A[j][i] / A[i][i]; for (let m = i; m <= n; m++) A[j][m] -= k * A[i][m] } }
-    return A.map((q, i) => q[n] / q[i])
-  }
-  // The two seams, each as a curve, so that they run on round the back at one width.
-  seams = [[0.05, 0.2], [0.6, 0.93]].map(([a, b]) => {
-    const pts = []
-    for (let x = 6; x < N - 6; x++) { let n = 0, m = 0; for (let y = a * N | 0; y < b * N; y++) { const o = at(x, y); if (inside(x, y) && !line(x, y) && d[o] > 118 && d[o + 2] > d[o + 1] * 0.66) { n++; m += y + 0.5 } } if (n > 1) { const u = (x + 0.5 - R) / R; pts.push([[1, u, u * u, u * u * u], (m / n - R) / R]) } }
-    return fit(pts, 4)
-  })
-  // And how the light falls on it.
-  const lum = []
-  for (let y = 0; y < N; y += 2) for (let x = 0; x < N; x += 2) { const o = at(x, y); if (inside(x, y) && isFelt(o)) { const u = (x + 0.5 - R) / R, v = (y + 0.5 - R) / R; lum.push([[1, u, v, u * u, v * v, u * v], d[o + 1]]) } }
-  light = fit(lum, 6)
-  // The lit side and the shaded side, measured on the real one.
-  const mean = (a, b) => { const q = [0, 0, 0, 0]; for (let y = N * 0.3 | 0; y < N * 0.7; y++) for (let x = a * N | 0; x < b * N; x++) { const o = at(x, y); if (inside(x, y) && isFelt(o)) { q[3]++; for (let k = 0; k < 3; k++) q[k] += d[o + k] } } return q.map((v) => v / q[3]) }
-  const lit = mean(0.1, 0.4), dim = mean(0.86, 0.97), lo = dim[1] - 14, hi = lit[1] + 12
-  // From brightness to a step on the scale.
-  light = light.map((v, i) => (i ? v : v - lo) / (hi - lo))
-  felt = new Uint32Array(LIGHTS * GRAINS)
-  for (let l = 0; l < LIGHTS; l++) for (let n = 0; n < GRAINS; n++) { const u = (lo + (hi - lo) * l / (LIGHTS - 1) - dim[1]) / (lit[1] - dim[1]), k = (n / (GRAINS - 1) - 0.5) * 40; felt[l * GRAINS + n] = pack(...[0, 1, 2].map((i) => dim[i] + (lit[i] - dim[i]) * u + k * [1.1, 1, 0.5][i])) }
-  grain = new Uint8Array(G * G)
-  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-  const raw = Array.from({ length: G * G }, rnd)
-  for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) grain[y * G + x] = Math.min(GRAINS - 1, (raw[y * G + x] * 0.62 + raw[y * G + ((x + 1) % G)] * 0.38) * GRAINS | 0)
-  // How far out the real one goes in every direction.
-  shape = new Float32Array(256)
-  if (globalThis.lab) globalThis.lab.orb = { seams, light }
-  for (let i = 0; i < 256; i++) { const a = (i / 256) * 6.28318; let r = R + 1; while (r > R * 0.7 && !inside(Math.floor(R + Math.cos(a) * r), Math.floor(R + Math.sin(a) * r))) r -= 0.25; shape[i] = Math.min(1, r / R) }
-}
-// Made while nobody is waiting for it.
-const ready = (img) => front || skin(img)
-// x, y, r in the picture's own dots. turn: over the top and towards you. lean: how far the axle is tipped.
-function orb(g, img, W, H, x, y, r, turn, lean = 0.3) {
-  ready(img)
-  // This close the dots of the felt are bigger than the dots of the screen, so every second one is enough.
-  const z = r > N * 1.3 ? 2 : 1
-  W = Math.ceil(W / z); H = Math.ceil(H / z); x /= z; y /= z; r /= z
-  if (!cv || cv.width < W || cv.height < H) { cv = Object.assign(document.createElement('canvas'), { width: W, height: H }); cx = cv.getContext('2d'); px = cx.createImageData(W, H); D = new Uint32Array(px.data.buffer) }
-  const P = cv.width, x0 = Math.max(0, Math.floor(x - r - 1)), x1 = Math.min(W, Math.ceil(x + r + 1)), y0 = Math.max(0, Math.floor(y - r - 1)), y1 = Math.min(H, Math.ceil(y + r + 1))
-  if (x1 <= x0 || y1 <= y0) return
-  const cl = Math.cos(lean), sl = Math.sin(lean), ct = Math.cos(turn), st = Math.sin(turn), half = N / 2, k = N / 2 - 0.6, own = Math.max(0, 1 - Math.abs(Math.atan2(st, ct)) / 0.7)
-  // The axle, once for the whole ball: screen to ball.
-  const xx = cl * cl + sl * sl * ct, xy = cl * sl * (1 - ct), xz = sl * st, yy = sl * sl + cl * cl * ct, yz = -cl * st, zx = -sl * st, zy = cl * st, LINE = 0xff1f0d0a, [L0, L1, L2, L3, L4, L5] = light, [s0, s1] = seams
-  for (let j = y0; j < y1; j++) {
-    const v = (j + 0.5 - y) / r, row = j * P
-    for (let i = x0; i < x1; i++) {
-      const u = (i + 0.5 - x) / r, q = u * u + v * v
-      if (q > 1) { D[row + i] = 0; continue }
-      if (q > 0.45) {
-        const out = own ? 1 - own + own * shape[((Math.atan2(v, u) / 6.28318 + 1) * 256) & 255] : 1, d = Math.sqrt(q)
-        if (d > out) { D[row + i] = 0; continue }
-        if (d > out - 1.2 / r) { D[row + i] = LINE; continue }
-      }
-      const w = Math.sqrt(1 - q), X = xx * u + xy * v + xz * w, Y = xy * u + yy * v + yz * w, Z = zx * u + zy * v + ct * w
-      if (Z > 0) { const c = front[(Y * k + half | 0) * N + (X * k + half | 0)]; if (c) { D[row + i] = c; continue } }
-      let l = (L0 + L1 * u + L2 * v + L3 * u * u + L4 * v * v + L5 * u * v) * LIGHTS | 0; if (l < 0) l = 0; else if (l >= LIGHTS) l = LIGHTS - 1
-      const s = Y < -0.3 ? s0 : s1, dy = Y - (s[0] + X * (s[1] + X * (s[2] + X * s[3])))
-      if (dy < 0.3 && dy > -0.3) { const m = s[1] + X * (2 * s[2] + 3 * X * s[3]), e = 1 - X * X; if (dy * dy * e < 0.0021 * (Z * Z + m * m * e * 0.8 + 0.01)) { const c = 150 + 78 * l / LIGHTS | 0; D[row + i] = 0xff000000 | (c - 12 << 16) | (c << 8) | c - 4; continue } }
-      // The grain is laid on from the side that faces it best, so it never smears.
-      const ax = X < 0 ? -X : X, ay = Y < 0 ? -Y : Y, az = Z < 0 ? -Z : Z
-      const a = az >= ax && az >= ay ? X : ax >= ay ? Y : Z, b = az >= ax && az >= ay ? Y : ax >= ay ? Z : X
-      D[row + i] = felt[l * GRAINS + grain[((b + 2) * k & 63) * G + ((a + 2) * k & 63)]]
-    }
-  }
-  cx.putImageData(px, 0, 0, x0, y0, x1 - x0, y1 - y0)
-  g.imageSmoothingEnabled = false
-  g.drawImage(cv, x0, y0, x1 - x0, y1 - y0, x0 * z, y0 * z, (x1 - x0) * z, (y1 - y0) * z)
-}
-
-M.orb={ready,orb}}
+M.caption={hug,settle}}
 {// Behind the Australian: a low sun, the rock, and kangaroos going past. Shapes only, in his own orange.
 const leap = ['....................##..', '...................##...', '..................#####.', '..................######', '................#####...', '..............######....', '............########....', '.........##########.#...', '......############...#..', '....#############.......', '...#############........', '..##.##########.........', '.##....########.........', '##.......######.........', '#..........####.........', '.............###........', '...............###......', '.................####...']
 const land = ['................##......', '...............##.......', '..............#####.....', '..............######....', '.............####.......', '.............####.......', '............#####.......', '...........#######......', '.........########.#.....', '........#########..#....', '.......##########.......', '......##########........', '......##########........', '.....##.#######.........', '....##...#####..........', '..###.....###...........', '###......##.............', '.........#########......']
@@ -4993,7 +4922,6 @@ M.outback={outback}}
 const { foes, everyone, lord, ROUNDS }=M.foes;
 const { Screen, Fx, load, text, wide, wrap, wordmark, tinted, art, ink }=M.screen;
 const { person, bust, people }=M.people;
-const { orb, ready }=M.orb;
 const { outback }=M.outback;
 const { editions, pickEdition, tour }=M.editions;
 const { booth }=M.announcer;
@@ -5004,7 +4932,7 @@ const { audio, wake, preheat, play:sound }=M.audio;
 const { skinned, sharpen, headshot, headBox }=M.skin;
 const { heroes, hero }=M.heroes;
 const { chapters }=M.practice;
-const { settle }=M.caption;
+const { settle, hug }=M.caption;
 
 const el = document.getElementById('game'), live = document.getElementById('live')
 const s = new Screen(el), fx = new Fx()
@@ -5026,28 +4954,28 @@ const shop = () => open(SHOP, host ? '_top' : '_blank', host ? '' : 'noopener')
 const here = () => (host ? parent.location : location).href.split(/[?#]/)[0]
 
 // ---------- what this browser remembers ----------
-const blank = () => ({ round: 0, won: 0, lost: 0, fell: 0, tips: {}, taught: {}, best: null, titles: 0, sound: true, hero: '', road: 2 })
+const blank = () => ({ round: 1, won: 0, lost: 0, fell: 0, tips: {}, taught: {}, best: null, titles: 0, sound: true, hero: '', road: 3 })
 let save
 function recall() {
   save = blank()
   try { save = { ...save, ...((old) => old && { road: 1, ...old })(JSON.parse(localStorage.getItem('tts-open-' + ed.id) || 'null')), ...JSON.parse(localStorage.getItem('tts-open-you') || '{}') } } catch {}
-  if (!(save.round >= 0 && save.round <= 7)) save.round = 0
-  // December 30: Federer joined the warm-up and Dellavedova changed sides. Anybody half way keeps the man he was up to.
-  if (save.road !== 2) { for (const q of [save, save.kept]) if (q?.round > 0 && q.round < 4 && !(q === save && save.vs)) q.round++; save.road = 2; delete save.warm }
+  if (!(save.round >= 0 && save.round <= 7)) save.round = 1
+  // December 30: the tour starts in qualifying. Anybody half way through the old order starts there too.
+  if (save.road !== 3) { Object.assign(save, { round: 1, won: 0, lost: 0, fell: 0, road: 3 }); delete save.warm; delete save.kept; delete save.vs }
   if (params.has('boss')) save.round = 7
   if (save.vs && !everyone.some((f) => f.id === save.vs)) delete save.vs
   audio.on = save.sound
 }
 recall()
 // What is true of you wherever you play: what you have learned, and how you like it.
-const yours = () => ({ sound: save.sound, taught: save.taught, hero: save.hero, lag: save.lag, learned: save.learned })
+const yours = () => ({ sound: save.sound, taught: save.taught, hero: save.hero, lag: save.lag, learned: save.learned, ready: save.ready })
 const keep = () => { try { localStorage.setItem('tts-open-' + ed.id, JSON.stringify(save)); localStorage.setItem('tts-open-you', JSON.stringify(yours())) } catch {} }
 // Win one and the next draw is the next stop on the tour. A link with ?v= opens any of them.
 function venue(step) {
   const won = save.titles
   ed = s.ed = tour[(Math.max(0, tour.indexOf(ed)) + step + tour.length) % tour.length]
   recall()
-  Object.assign(save, { round: 0, won: 0, lost: 0, fell: 0, titles: Math.max(save.titles || 0, won || 0) })
+  Object.assign(save, { round: 1, won: 0, lost: 0, fell: 0, runs: {}, titles: Math.max(save.titles || 0, won || 0) })
   s.key = ''
   fit()
 }
@@ -5062,12 +4990,14 @@ function friendly(f) {
 }
 const place = () => ({ round: save.round, won: save.won, lost: save.lost, fell: save.fell })
 const resume = () => { const k = save.kept; delete save.kept; delete save.vs; if (k) Object.assign(save, k); return k }
-// One tap on a face, then the tournament or the practice court (Jerry, December 30: "just be tournament or practice").
-let court = 0
+// One tap on a face, then PLAY. The first time that is the practice court, with SKIP in the corner, and the tournament straight after it.
+// Practice lives on the title page from then on, not beside the tournament (Jerry, December 30: "idk if we need practice and tournament in same place").
+let first = false
+const played = () => { first = false; save.ready = 1; keep(); step = -1; tournament() }
 const picking = () => mode === 'who' || mode === 'rivals', cast = () => (mode === 'rivals' ? everyone : heroes)
 function who() {
-  court = 0
-  go('who', heroes.map((h) => [h.name, () => { save.hero = h.id; keep(); court ? practice() : tournament() }]))
+  first = false
+  go('who', heroes.map((h) => [h.name, () => { save.hero = h.id; keep(); if (save.ready) return tournament(); first = true; drawn(() => lessons(0), 'PRACTICE') }]))
   pick = Math.max(0, heroes.findIndex((h) => h.id === save.hero))
   look(0)
   sound('card', pick)
@@ -5081,7 +5011,11 @@ function rivals() {
 }
 function tournament() {
   if (save.kept) resume()
-  delete save.vs; keep()
+  delete save.vs
+  // Every man you pick starts in qualifying and has his own place in the draw (Jerry, December 30: "why does it not make us play qualies and then maindraw").
+  if (save.who && save.who !== save.hero) { (save.runs ||= {})[save.who] = place(); Object.assign(save, save.runs[save.hero] || { round: 1, won: 0, lost: 0, fell: 0 }) }
+  save.who = save.hero; if (!save.round) save.round = 1
+  keep()
   if (save.round > 6) return versus(true)
   road()
 }
@@ -5103,7 +5037,7 @@ let wall = 0
 const settled = (s) => !served && (now - at >= s || performance.now() - wall >= s * 1000)
 // The strip the phone keeps for itself, above and below the game, is the colour of the page you are on.
 function stripe() {
-  const c = mode === 'gate' || mode === 'road' ? '#ffffff' : '#0b1238', tag = document.querySelector('meta[name=theme-color]')
+  const c = mode === 'gate' || mode === 'road' || served ? '#ffffff' : '#0b1238', tag = document.querySelector('meta[name=theme-color]')
   if (document.body.style.background === c || host) return
   document.documentElement.style.background = document.body.style.background = c; if (tag) tag.content = c
 }
@@ -5235,7 +5169,8 @@ function heard(name, d) {
   const over = (p, h) => s.pt(p.x, p.z, h)
   // Next to him, on the side the ball is not going: never over his face, never over the ball.
   // Serve speed: always the same spot, where the big screen at a real court has it. Off the ball.
-  const speed = (v, c) => fx.say(v + ' MPH', s.tall ? Math.round(s.w / 2) : s.cover.x + s.cover.w + 35, s.board + (s.tall ? 32 : 9), c, 0.9)
+  const speed = (v, c) => s.tall ? fx.say(v + ' MPH', Math.round(s.w / 2), s.board + 32, c, 0.9) : fx.board(v + ' MPH', c)
+  const remark = (t, x, y, c, life) => s.tall ? fx.say(t, x, y, c, life) : fx.board(t, c)
   const beside = (t) => { if (m.phase === 'live') { const q = over(m.me, 0), half = wide(t) / 2 + 6; return { x: Math.max(half + s.left, Math.min(s.w - half - s.right, q.x)), y: Math.max(s.top + 40, q.y - 80) } } const q = over(m.foe, 4), side = m.ball.to.x > m.foe.x ? -1 : 1, off = wide(t) / 2 + 20, fits = (k) => q.x + k * off > wide(t) / 2 && q.x + k * off < s.w - wide(t) / 2; return { x: q.x + (fits(side) ? side : -side) * off, y: q.y } }
   if (name === 'hit') {
     if (d.who === 'me') tale.shot = d.kind === 'serve' ? '' : { smash: 'SMASHED IT', dive: 'DIVING', tween: 'BY A TWEENER' }[d.trick] || shotName(d)
@@ -5252,7 +5187,7 @@ function heard(name, d) {
         s.shake = d.trick === 'smash' ? 9 : 4; hold(d.trick === 'smash' ? 60 : 30)
         s.crowd = Math.max(s.crowd, 0.7)
         fx.burst(p.x, p.y, 14, ['#ffffff', ink.gold], 110); fx.ring(p.x, p.y, ink.gold, 30)
-        fx.say({ smash: 'SMASH', dive: 'DIVE', tween: 'TWEENER' }[d.trick], p.x, y - 62, ink.gold, 0.8)
+        remark({ smash: 'SMASH', dive: 'DIVE', tween: 'TWEENER' }[d.trick], p.x, y - 62, ink.gold, 0.8)
         talk(d.trick, { chance: 0.7 })
       } else if (d.signature) {
         taught[d.signature] = (taught[d.signature] || 0) + 1
@@ -5261,20 +5196,20 @@ function heard(name, d) {
         fx.burst(p.x, p.y, 16, [ink.gold, '#ff8f3c', '#ff5a3c'], 120); fx.ring(p.x, p.y, ink.gold, 34)
         if (d.kind === 'serve' || mph(m.ball) >= 90) speed(mph(m.ball), ink.gold)
         // A serve needs no name: you hear it, and the speed is up there.
-        if (d.kind !== 'serve') fx.say(bigs[d.signature], Math.max(44, Math.min(s.w - 44, p.x)), d.signature === 'oop' ? y - 62 : y + 6, ink.gold, 0.8)
+        if (d.kind !== 'serve') remark(bigs[d.signature], Math.max(44, Math.min(s.w - 44, p.x)), d.signature === 'oop' ? y - 62 : y + 6, ink.gold, 0.8)
       } else if (d.q === 'perfect') {
         hold(d.dead ? 40 : 25); s.shake = d.dead ? 6 : 4; s.punch = d.dead ? 0.045 : 0.02
         fx.burst(p.x, p.y, d.dead ? 16 : 11, d.dead ? ['#ffffff', ink.gold] : ['#ffffff', ink.ball, ink.gold], d.dead ? 120 : 90); fx.ring(p.x, p.y, d.dead ? ink.gold : ink.ball, d.dead ? 34 : 27)
-        if (d.kind === 'serve') speed(mph(m.ball), ink.ball); else if (!m.flurry && !['CLEAN', 'CROSSCOURT', 'SLIDING', 'SLICE', 'VOLLEY'].includes(shotName(d))) fx.say(shotName(d), p.x, y + 6, ink.ball, 0.75)
+        if (d.kind === 'serve') speed(mph(m.ball), ink.ball); else if (!m.flurry && !['CLEAN', 'CROSSCOURT', 'SLIDING', 'SLICE', 'VOLLEY'].includes(shotName(d))) remark(shotName(d), p.x, y + 6, ink.ball, 0.75)
         if (d.kind === 'lob') talk('lob', { chance: 0.4 })
         else if (d.passing) talk('pass', { chance: 0.5 })
       } else {
         const bad = d.q === 'soft' || d.fault || d.shank, side = BAD
-        if (bad) { s.shake = d.shank || d.fault ? 7 : 3; fx.burst(p.x, p.y, 9, [side, '#8b93a8', '#5c6478'], 42); s.sore = m.time } else if (d.loose) { s.shake = 2; fx.burst(p.x, p.y, 4, [side, '#8b93a8'], 34) } else fx.burst(p.x, p.y, 6, ['#ffffff'], 45)
+        if (bad) { s.shake = s.tall && (d.shank || d.fault) ? 7 : 3; fx.burst(p.x, p.y, 9, [side, '#8b93a8', '#5c6478'], 42); s.sore = m.time } else if (d.loose) { s.shake = 2; fx.burst(p.x, p.y, 4, [side, '#8b93a8'], 34) } else fx.burst(p.x, p.y, 6, ['#ffffff'], 45)
         // A bad one hurts: the edges go red and you know the next one is coming twice as fast.
         if (bad || d.loose) { s.grip = 1; s.sore = m.time; sound('sore') }
         // Every ball that was not clean shows why on the ring itself: outside is early, inside is late. A word only when it cost you.
-        if (d.off !== undefined && (bad || d.loose)) { const w = d.off > 0 ? 'EARLY' : 'LATE', much = bad ? 2 : d.loose ? 1 : 0; fx.say(['', '', 'TOO '][much] + w, Math.max(34, Math.min(s.w - 34, p.x)), y + 6, '#ff7480', 0.35) }
+        if (d.off !== undefined && (bad || d.loose)) { const w = d.off > 0 ? 'EARLY' : 'LATE', much = bad ? 2 : d.loose ? 1 : 0; s.tall ? fx.say(['', '', 'TOO '][much] + w, Math.max(34, Math.min(s.w - 34, p.x)), y + 6, '#ff7480', 0.35) : fx.say(['', '', 'TOO '][much] + w, p.x + (p.x < over(m.me, 0).x ? -1 : 1) * (wide(w) / 2 + 26), p.y - 4, '#ff7480', 0.9) }
       }
       if (d.kind !== 'serve' && d.q !== 'soft') {
         taught.hit = (taught.hit || 0) + 1
@@ -5295,8 +5230,8 @@ function heard(name, d) {
       const known = d.fault ? null : d.move === 'tween' ? 'TWEENER' : d.move === 'smash' ? 'OVERHEAD' : { nadal: { heavy: 'LASSO' }, federer: { rush: m.shots === 2 && 'SNEAK ATTACK' }, alcaraz: { drop: 'DROP SHOT' }, kyrgios: { drop: 'UNDERARM' }, dellavedova: m.shots > 9 && { [d.move]: 'STILL GOING' }, djokovic: m.foe.slid ? { [d.move]: 'THE SPLITS' } : {}, mannarino: { junk: 'BUNT' }, tomic: { drop: m.shots < 2 && 'SECOND BALL', slice: 'YAWN', handle: 'WRONG END', banana: 'BANANA' } }[id]?.[d.move]
       // The big one is called when it is big, and shows how big. Not when he only looked like it.
       const big = d.hard && { sinner: 'LASER', kyrgios: 'BOMB', shelton: 'CANNON', alcaraz: d.crush && 'ROCKET' }[id]
-      if (big && d.mph > (called[big] || 0)) { called[big] = d.mph; const q = beside(`${big} ${d.mph}`); fx.say(`${big} ${d.mph}`, q.x, q.y, '#fff', 0.8); talk('signature', { chance: 0.8 }) }
-      if (known && !called[known] && !(known === 'UNDERARM' && m.shots > 1)) { called[known] = 1; const q = beside(known); fx.say(known, q.x, q.y, '#fff', 0.8); talk('signature', { chance: 0.8 }) }
+      if (big && d.mph > (called[big] || 0)) { called[big] = d.mph; const q = beside(`${big} ${d.mph}`); remark(`${big} ${d.mph}`, q.x, q.y, '#fff', 0.8); talk('signature', { chance: 0.8 }) }
+      if (known && !called[known] && !(known === 'UNDERARM' && m.shots > 1)) { called[known] = 1; const q = beside(known); remark(known, q.x, q.y, '#fff', 0.8); talk('signature', { chance: 0.8 }) }
       else if (d.move === 'drop') talk('drop', { chance: 0.4 })
       if (m.shots === 12) talk('rally')
     }
@@ -5306,7 +5241,7 @@ function heard(name, d) {
     // The next one comes twice as fast, and it was your ball that did it. Heard, felt and seen off your own racket. The reason is said once a match.
     sound('danger')
     const w = blame[d.why]
-    if (w && !called[d.why]) { called[d.why] = 1; const q = beside(w); fx.say(w, q.x, q.y, '#ffb3a8', 0.9) }
+    if (w && !called[d.why]) { called[d.why] = 1; const q = beside(w); remark(w, q.x, q.y, '#ffb3a8', 0.9) }
   } else if (name === 'hurt') {
     // That one did damage: he takes it off balance, sweat flying, and the crowd feels it.
     const p = over(m.foe, 0)
@@ -5320,15 +5255,15 @@ function heard(name, d) {
     s.crowd = Math.max(s.crowd, 0.8)
     fx.burst(p.x, p.y, 8, ['#ffffff', ink.gold], 60)
     const w = 'STEP IN', low = Math.min(s.h - s.foot - 26, Math.round(s.yN) + (s.tall ? 30 : 6))
-    fx.say(w, Math.round(s.w / 2), low, ink.gold, 0.9, wide(w) * 2 < s.w - 20 ? 2 : 1)
+    if (s.tall) fx.say(w, Math.round(s.w / 2), low, ink.gold, 0.9, wide(w) * 2 < s.w - 20 ? 2 : 1)
   } else if (name === 'loaded') {
     sound('loaded')
   } else if (name === 'shank') {
-    s.shake = 7
+    s.shake = s.tall ? 7 : 3
   } else if (name === 'saved') {
     // Out of jail. The crowd knows it before you do.
     s.crowd = Math.max(s.crowd, 0.9)
-    const p = s.pt(m.me.x, m.me.z); fx.say('STILL IN IT', p.x, p.y - 58, ink.gold, 0.9)
+    const p = s.pt(m.me.x, m.me.z); remark('STILL IN IT', p.x, p.y - 58, ink.gold, 0.9)
   } else if (name === 'wrong') {
     sound('squeak', 1)
     s.crowd = Math.max(s.crowd, d.ok ? 0.3 : 0.6)
@@ -5346,7 +5281,7 @@ function heard(name, d) {
     s.crowd = Math.max(s.crowd, 1)
     const p = s.pt(m.me.x, m.me.z)
     fx.burst(p.x, p.y - 20, 22, [ink.red, '#ff8f3c', ink.gold, '#fff0b0'], 120)
-    onFire = now
+    onFire = now; if (!s.tall) fx.board('ON FIRE', ink.gold)
     talk('heat')
   } else if (name === 'tell') {
     sound('tell')
@@ -5356,7 +5291,7 @@ function heard(name, d) {
     fx.burst(p.x, p.y, 4, ['#bfe0ff'], 26)
     s.scuff(d.x, d.z)
   } else if (name === 'toss') sound('toss')
-  else if (name === 'cord') { const q = s.pt(m.ball.x, NET, 6), p = over(d.who === 'me' ? m.me : m.foe, d.who === 'me' ? 0 : 13); sound('net'); s.crowd = Math.max(s.crowd, 0.5); fx.burst(q.x, q.y, 6, ['#ffffff'], 40); fx.say('SORRY', p.x, p.y + (d.who === 'me' ? 6 : 0), '#fff', 1) }
+  else if (name === 'cord') { const q = s.pt(m.ball.x, NET, 6), p = over(d.who === 'me' ? m.me : m.foe, d.who === 'me' ? 0 : 13); sound('net'); s.crowd = Math.max(s.crowd, 0.5); fx.burst(q.x, q.y, 6, ['#ffffff'], 40); remark('SORRY', p.x, p.y + (d.who === 'me' ? 6 : 0), '#fff', 1) }
   else if (name === 'miss') { const p = s.pt(m.me.x, m.me.z); talk('late', { chance: 0.4 }); fx.say(d.swung ? 'TOO LATE' : m.ball.rushed ? 'TOO EARLY' : 'SWING', p.x, p.y + 6, ink.red, 0.9) }
   else if (name === 'let') { const q = s.pt(0, NET, 5); sound('net'); fx.say('LET', q.x, q.y, '#fff', 0.9, 2) }
   else if (name === 'fault') { const q = s.pt(0, NET, 5); sound('net'); fx.say('FAULT', q.x, q.y, ink.red, 0.9, 2) }
@@ -5561,9 +5496,16 @@ function versus() {
   go('versus')
   booth.call('intro', { player: id, force: true })
 }
-// The load screen is the ball. You hit it, it spins up at you until there is nothing but felt, and it goes away from you again and lands on the court in Melbourne.
-// One ball all the way, and it never stops turning. The place changes while the felt is over everything.
-const PRESS = 0.08, FULL = 0.5, LANDS = 1.02, WAIT = 9
+// The load screen is the ball, the real picture of it, bouncing. Tap and it takes one more hop, the court opens out from behind it, and it lands in Melbourne.
+// The same picture at the same size all the way: it never turns, grows or swaps for another (Jerry, December 30: "a lot better static").
+const HOP = 0.66, OPEN = 0.52, WAIT = 9, BEAT = 0.92
+// One bounce after another. How high it is, and how much it gives where it lands.
+const bounce = (t, high) => { const p = (t / BEAT + 0.5) % 1, near = Math.min(p, 1 - p) * BEAT; return [high * 4 * p * (1 - p), Math.max(0, 1 - near / 0.055) ** 2 * 0.06] }
+const crisp = (v) => Math.round(v * 2) / 2
+function still(x, floor, up, give) {
+  const b = art.ball, W = crisp(b.width * (1 + give)), H = crisp(b.height * (1 - give)); s.g.imageSmoothingEnabled = false
+  s.g.drawImage(b, crisp(x - W / 2), crisp(floor - H - up), W, H)
+}
 let served = null
 function gate() {
   step = -1
@@ -5574,28 +5516,25 @@ function enter() {
   if (served) return
   sound('through')
   if (calm.matches) return title()
-  served = { at: now, w: s.w, open: false }
+  served = { at: now, w: s.w, h: s.h, was: now - at, menu, from: [...views.gate.spot], up: views.gate.up }
+  title()
 }
 function flying() {
-  const t = now - served.at, far = Math.hypot(s.w, s.h) / 2, r0 = art.ball.width / 2, R = far * 1.5
-  if (served.w !== s.w || t >= LANDS) { const open = served.open; served = null; if (!open) title(); at = now - 0.5; landed = now; sound('bounce', 1.4); feel.event('menu'); s.begin(); return views.title(0.5) }
-  if (t >= FULL && !served.open) { served.open = true; title(); return orb(s.g, art.ball, s.w, s.h, s.w / 2, s.h / 2, R, 5 * 3.1416) }
-  // Three and a half turns coming, and the rest going, so that the letters face you as it lands.
-  const turns = 5 * 6.2832, go1 = Math.min(1, t / LANDS), turn = turns * (go1 < 0.5 ? 2 * go1 * go1 : 1 - 2 * (1 - go1) ** 2)
-  if (t < FULL) {
-    const [x, y] = views.gate.spot, u = Math.max(0, (t - PRESS) / (FULL - PRESS)), k = u * u * u, dip = t < PRESS ? Math.sin((t / PRESS) * 3.1416) : 0
-    orb(s.g, art.ball, s.w, s.h, x + (s.w / 2 - x) * u, y + (s.h / 2 - y) * u, r0 * (1 - dip * 0.1) + (R - r0) * k, turn)
-  } else {
-    const [x, y] = views.title.spot, v = (t - FULL) / (LANDS - FULL), k = (1 - v) ** 3, up = Math.sin(v * 3.1416) * Math.min(70, y * 0.6)
-    orb(s.g, art.ball, s.w, s.h, s.w / 2 + (x - s.w / 2) * (1 - k), s.h / 2 + (y - s.h / 2) * (1 - k) - up * (1 - k), r0 + (R - r0) * k, turn)
-  }
+  const t = now - served.at, r = art.ball.width / 2
+  if (served.w !== s.w || served.h !== s.h || t >= HOP) { served = null; at = now - 0.5; landed = now; sound('bounce', 1.4); feel.event('menu'); s.begin(); stripe(); return views.title(0.5) }
+  const [x0, y0] = served.from, [x1, y1] = views.title.spot, u = Math.min(1, t / OPEN), k = u * u * (3 - 2 * u), v = t / HOP, g = s.g
+  // What is left of the white page, with a hole in it that opens from the ball.
+  if (u < 1) { const kept = rows; g.save(); g.beginPath(); g.rect(0, 0, s.w, s.h); g.arc(x0, y0 - served.up, r * 0.8 + (Math.hypot(s.w, s.h) - r * 0.8) * k, 0, 6.2832, true); g.clip('evenodd'); views.gate(served.was); g.restore(); rows = kept }
+  // Up off the page and down onto the court, the way a ball goes.
+  const a = y0 - served.up, high = Math.min(46, Math.max(10, Math.min(a, y1) - r - s.top - 4))
+  still(x0 + (x1 - x0) * v, a + (y1 - a) * v + r, high * 4 * v * (1 - v), 0)
 }
 let landed = -9, warmed = ''
 function title() {
   step = -1
   booth.stop()
-  if (save.round > 7) Object.assign(save, { round: 0, won: 0, lost: 0, fell: 0 })
-  go('title', [['PLAY', () => { bars.take(); who(); sound('slide'); if (!calm.matches) curtain = { at: now - 0.2, then: null } }], ...(framed ? [] : [['SHOP', shop]])])
+  if (save.round > 7) Object.assign(save, { round: 1, won: 0, lost: 0, fell: 0 })
+  go('title', [['PLAY', () => { bars.take(); who(); sound('slide'); if (!calm.matches) curtain = { at: now - 0.2, then: null } }], ...(framed ? [] : [['SHOP', shop]]), ...(save.ready ? [['PRACTICE', () => { sound('slide'); practice() }]] : [])])
 }
 function mute() {
   audio.on = save.sound = !save.sound
@@ -5610,14 +5549,14 @@ function pause() {
   const list = () => [
     ['RESUME', () => { mode = 'play'; bars.watch(); tellApp(); menu = null; paused = null; last = performance.now() }],
     [save.sound ? 'SOUND ON' : 'SOUND OFF', () => { mute(); redo() }],
-    step >= 0 ? ['CHAPTERS', () => { paused = null; practice(chapter) }] : ['QUIT TENNIS', () => { paused = null; title() }],
+    step >= 0 && first ? ['SKIP PRACTICE', () => { paused = null; played() }] : step >= 0 ? ['CHAPTERS', () => { paused = null; practice(chapter) }] : ['QUIT TENNIS', () => { paused = null; title() }],
   ]
   const redo = () => { const p = pick; menu = list(); pick = p }
   go('pause', list())
 }
 
 // One small arrow in the corner of every screen that leads to the next one.
-const backs = { chapters: () => who(), rivals: () => practice(), road: () => who(), who: () => title(), versus: () => (save.kept ? rivals() : who()), card: () => title(), meme: () => title() }
+const backs = { chapters: () => title(), rivals: () => practice(), road: () => who(), who: () => title(), versus: () => (save.kept ? rivals() : who()), card: () => title(), meme: () => title() }
 function arrow() {
   const x = s.left + 8, y = s.top + 9
   for (const [c, o] of [[ink.dark, 1], ['#ffffff', 0]]) { s.g.fillStyle = c; for (let k = 0; k < 6; k++) for (const d of [-1, 1]) s.g.fillRect(x + k - o, y + 6 + d * k - o, 2 + 2 * o, 2 + 2 * o) }
@@ -5653,7 +5592,6 @@ addEventListener('keydown', (e) => {
   if (menu) {
     // Any arrow wakes the title up.
     if (demo && mode === 'title' && d) { at = now - 2; demo = null; return }
-    if (mode === 'who' && (d === 'u' || d === 'd')) { court = d === 'd' ? 1 : 0; return sound('move') }
     if (picking() && d) return look(d === 'r' || d === 'd' ? 1 : -1)
     if (d === 'u' || d === 'l') { pick = (pick + menu.length - 1) % menu.length; sound('move') }
     if (d === 'd' || d === 'r') { pick = (pick + 1) % menu.length; sound('move') }
@@ -5690,6 +5628,7 @@ el.addEventListener('pointerdown', (e) => {
   }
   if (mode === 'versus' || mode === 'road') return skip()
   if (mode !== 'play') return
+  if (skipping() && x > s.w - s.right - 74 && y < s.top + 32) { if (!curtain) { sound('move'); drawn(played) } return }
   if (x > s.w - s.right - 30 && y < s.top + 32) return pause()
   if (m.phase === 'point') { if (m.age > 0.45) m.advance(); return }
   if (finger) return
@@ -5714,6 +5653,7 @@ el.addEventListener('pointermove', (e) => {
   finger.sent = true
   m.pending = false
 })
+const skipping = () => first && step >= 0
 function lift(e) {
   wake()
   if (!finger || e.pointerId !== finger.id) return
@@ -5724,7 +5664,7 @@ function lift(e) {
     const [x, y] = spot(e), dx = x - f.x, i = rows.find((r) => Math.abs(x - r.x) < r.w / 2 && Math.abs(y - r.y) < r.h / 2)
     if (e.type !== 'pointerup' || !settled(0.25)) return
     if (Math.abs(dx) > 16) return look(dx < 0 ? 1 : -1)
-    if (i?.court !== undefined) { court = i.court; return choose(pick) }
+    if (i?.court !== undefined) return choose(pick)
     return i && i.of !== pick ? look(i.of - pick) : choose(pick)
   }
   if (f.menu !== undefined) { if (e.type === 'pointerup' && settled(0.2)) choose(f.menu); return }
@@ -5979,33 +5919,32 @@ function demoing(t) {
   return demo
 }
 const views = {
-  // The first thing anyone sees: the ball, turning.
+  // The first thing anyone sees: the ball, bouncing.
   // Laid out like his own site: white, the ball, the clock, a black box and a white one. The clock runs, and both boxes work.
   gate(t) {
-    const g = s.g, tall = s.tall, size = art.ball.width, r = size / 2, x = Math.round(tall ? s.w / 2 : s.w * 0.3), q = Math.round(tall ? s.w / 2 : s.w * 0.68), block = 112
-    const y = tall ? Math.round(s.top + (s.h - s.top - s.foot - size - 26 - block) * 0.42 + r) : Math.round(s.h * 0.5), by = tall ? y + r + 26 : Math.round((s.h - block) / 2)
+    const g = s.g, tall = s.tall, size = art.ball.width, r = size / 2, x = Math.round(tall ? s.w / 2 : s.w * 0.3), q = Math.round(tall ? s.w / 2 : s.w * 0.68), block = 112, spare = tall ? s.h - s.top - s.foot - size - 26 - block : s.h - size - 20, high = Math.round(Math.max(5, Math.min(26, spare * 0.5)))
+    const y = tall ? Math.round(s.top + high + (spare - high) * 0.42 + r) : Math.round(s.h * 0.5 + high / 2), by = tall ? y + r + 26 : Math.round((s.h - block) / 2)
     // The court is built and the sound is opened behind the ball, before the tap, so nothing stops while it flies.
     if (warmed !== s.key && t > 0.15 && !served) { warmed = s.key; this.title(9); preheat() }
     this.gate.spot = [x, y]
     // In two halves: a browser throws away anything one rectangle hides, and then the court is not ready after all.
     g.fillStyle = '#ffffff'; g.fillRect(0, 0, s.w, s.h >> 1); g.fillRect(0, s.h >> 1, s.w, s.h)
-    if (served) return
-    if (calm.matches) g.drawImage(art.ball, x - r, y - r, r * 2, r * 2)
-    // It swings the letters away and back, then once in a while goes all the way over.
-    else { const c = t % 3.2, over = Math.max(0, Math.min(1, (c - 2.1) / 0.9)); orb(g, art.ball, s.w, s.h, x, y, r, Math.sin(Math.min(c, 2.1) * 2.99) * 0.16 + (over * over * (3 - 2 * over)) * 6.2832) }
+    const [up, give] = calm.matches ? [0, 0] : bounce(t, high), air = up / high
+    this.gate.up = up
+    if (!served) { s.oval(x, y + r + 5, size * (0.33 - 0.09 * air), 4 - 1.4 * air, `rgba(20,24,40,${(0.2 - 0.1 * air).toFixed(3)})`); still(x, y + r, up, give) }
     const left = Math.max(0, Math.ceil(WAIT - t)), face = '"Arial Black", Inter, "Helvetica Neue", Arial, sans-serif'
     g.textBaseline = 'alphabetic'; g.textAlign = 'center'; g.fillStyle = '#000000'
     g.font = `900 25px ${face}`; for (const [i, n] of [[-1, '00'], [0, '00'], [1, String(left).padStart(2, '0')]]) g.fillText(n, q + i * 47, by + 20)
     for (const i of [-1, 1]) g.fillText(':', q + i * 23.5, by + 18)
     g.font = `800 6px ${face}`; ['HRS', 'MIN', 'SEC'].forEach((n, i) => g.fillText(n, q + (i - 1) * 47, by + 30))
-    const W = 118; rows = menu.map(([name], i) => {
+    const W = 118; rows = (served?.menu || menu).map(([name], i) => {
       const v = by + 48 + i * 28
       g.fillStyle = i ? '#000000' : '#1c1c1c'; g.fillRect(q - W / 2, v, W, 22); if (i) { g.fillStyle = '#ffffff'; g.fillRect(q - W / 2 + 1, v + 1, W - 2, 20) }
       g.fillStyle = i ? '#000000' : '#ffffff'; g.font = `900 9px ${face}`; g.fillText(name, q, v + 14.5)
       return { y: v + 6, x: q - W / 2, w: W }
     })
     g.textAlign = 'left'
-    if (t > WAIT) enter()
+    if (t > WAIT && !served) enter()
   },
   title(t) {
     // Two builds of this game are being compared. This says which one it is.
@@ -6044,7 +5983,7 @@ const views = {
     }
     const by = Math.min(low, ty + (mark ? room + 8 : tall ? 54 : 48)), hit = button('PLAY', mid, by, 2, true)
     rows = [{ y: by + 6, x: hit.x - hit.w / 2, w: hit.w }]
-    if (menu[1]) { const w = wide('SHOP'), x = s.w - s.right - w - 7; text(g, 'SHOP', x, s.top + 6, pick === 1 ? ink.ball : '#fff', { edge: ink.dark }); rows.push({ y: s.top + 6, x: x - 10, w: w + 20 }) }
+    for (const [name] of menu.slice(1)) if (name === 'SHOP') { const w = wide('SHOP'), x = s.w - s.right - w - 7; text(g, 'SHOP', x, s.top + 6, menu[pick]?.[0] === name ? ink.ball : '#fff', { edge: ink.dark }); rows.push({ y: s.top + 6, x: x - 10, w: w + 20 }) } else { const w = wide(name); text(g, name, mid, by + 26, menu[pick]?.[0] === name ? ink.ball : '#fff', { align: 0.5, edge: ink.dark }); rows.push({ y: by + 27, x: mid - w / 2 - 12, w: w + 24 }) }
   },
   // Loading. His face, his name, one line you can read in a second.
   // The contents.
@@ -6071,8 +6010,8 @@ const views = {
     const all = cast(), foe = mode === 'rivals', h = all[pick], g = s.g, tall = s.tall, since = now - turnedAt, does = h.does || ''
     const { q, y } = poster({ id: h.id, color: foe ? bandColor(h) : h.color, mood: 0, head: h.name, t: Math.min(t, turnedAt ? 9 : t), tray: does ? 0.4 : 0.35, bob: calm.matches || !turnedAt ? 0 : Math.round(22 * Math.exp(-since * 16)) })
     // What he does, on one row. Then the faces, the one you are on bigger and in colour, and the way in.
-    const room = (tall ? s.w : side() + 10) - 8, size = does ? fits2(does, room - 6) : 0, pile = tall || q + (wide('TOURNAMENT') + wide('PRACTICE') + 36) / 2 > s.w - s.right - 4, n = Math.min(5, all.length), gap = Math.min(tall ? 44 : 50, room / n), foot = s.h - s.foot
-    const top = y + (tall ? -3 : -6), go1 = foot - (tall ? (foe ? 34 : 46) : pile && !foe ? 40 : 30), under = top + 8 * size + 3, base = go1 - 11, most = (base - under) / 35
+    const room = (tall ? s.w : side() + 10) - 8, size = does ? fits2(does, room - 6) : 0, n = Math.min(5, all.length), gap = Math.min(tall ? 44 : 50, room / n), foot = s.h - s.foot
+    const top = y + (tall ? -3 : -6), go1 = foot - (tall ? 34 : 30), under = top + 8 * size + 3, base = go1 - 11, most = (base - under) / 35
     if (does) text(g, does, q, top, ink.ball, { align: 0.5, scale: size, edge: ink.dark })
     // More than five of them go round.
     rows = Array.from({ length: n }, (_, k) => (all.length > n ? (pick + k - (n >> 1) + all.length) % all.length : k)).map((of, i) => {
@@ -6081,26 +6020,22 @@ const views = {
       if (on) { g.fillStyle = ink.ball; g.fillRect(Math.round(x - gap * 0.36), Math.round(base + 5), Math.round(gap * 0.72), 2) }
       return { of, x, y: base - 16 * k, w: gap, h: 46 }
     })
-    if (foe) return void rows.push({ ...button('PLAY', q, go1), court: 0 })
-    // Upright one under the other. Sideways next to each other.
-    const k = tall ? 1.5 : 1, bw = wide('TOURNAMENT') * k + 22, pw = wide('PRACTICE'), px = pile ? q : Math.round(q + (bw + 14) / 2), bx = pile ? q : Math.round(q - (pw + 14) / 2), py = pile ? foot - 14 : go1 + 5
-    rows.push({ ...button('TOURNAMENT', bx, go1, k, !court), court: 0 })
-    text(g, 'PRACTICE', px, py, court ? ink.ball : '#fff', { align: 0.5, edge: ink.dark }); rows.push({ x: px, y: py + 4, w: pw + 14, h: 20, court: 1 })
+    rows.push({ ...button('PLAY', q, go1), court: 0 })
   },
   rivals(t) { this.who(t) },
   // The same seven stops every time, whoever is next. You walk up to him and his page opens.
   // The draw sheet, the way it is pinned up at the club. Two names on a match, a line to the next round, the winner's name on it.
   road(t) {
-    const g = s.g, tall = s.tall, n = Math.min(6, save.round), info = ed.all ? bald : rival(), [from, N] = n < 2 ? [0, 4] : n < 4 ? [2, 4] : [4, 8], deep = n - from, rounds = Math.log2(N), won = hopFrom < n && deep > 0
+    const g = s.g, tall = s.tall, n = Math.max(1, Math.min(6, save.round)), info = ed.all ? bald : rival(), [from, N] = n < 4 ? [1, 8] : [4, 8], deep = n - from, rounds = Math.log2(N), won = hopFrom < n && deep > 0
     const others = heroes.filter((h) => h.id !== save.hero), foe = (i) => (ed.all ? bald : foes[i]), me = { id: save.hero, name: hero(save.hero).name }, H = others.map((h) => ({ id: h.id, name: h.name }))
-    const line = N === 8 ? [foe(5), H[0], foe(4), me, H[1], ed.all ? H[3] : bald, H[2], foe(6)] : from ? [foe(2), me, { id: 'tomic', name: 'TOMIC' }, foe(3)] : [foe(0), me, H[0], foe(1)]
+    const bye = { name: 'BYE' }, line = from > 1 ? [foe(5), H[0], foe(4), me, H[1], ed.all ? H[3] : bald, H[2], foe(6)] : [foe(2), bye, foe(1), me, H[3], { id: 'tomic', name: 'TOMIC' }, bye, foe(3)]
     const mine = line.indexOf(me)
     // Who comes out of each match. You, as far as you have got. The men on your road, up to the day they meet you. After that, blank.
-    const seat = N === 8 ? [2, 0, 7] : [0, 3], who = (k, i) => { if (!k) return line[i]; if (k > deep) return null; if (mine >> k === i) return me; for (let j = k; j < rounds; j++) if (seat[j] >> k === i) return line[seat[j]]; return who(k - 1, i * 2 + ((i + k) % 2)) }
+    const seat = [2, 0, 7], who = (k, i) => { if (!k) return line[i]; if (k > deep) return null; if (mine >> k === i) return me; for (let j = k; j < rounds; j++) if (seat[j] >> k === i) return line[seat[j]]; return who(k - 1, i * 2 + ((i + k) % 2)) }
     g.fillStyle = '#ffffff'; g.fillRect(0, 0, s.w, s.h)
     const blue = '#0b57d0', grey = '#aab2c2', x0 = s.left + (tall ? 8 : 34), top = s.top + 40, high = s.h - s.foot - top - (tall ? 16 : 6), step = high / N, stub = tall ? 7 : 40
     // The faces sit where the match is. Upright, once you are past the first round, the first names stand alone, the way they do on a sheet.
-    const named = Math.max(...line.map((p) => wide(p.name))), span = (p) => { const b = headBox(p.id); return b.l + b.r }, broad = Math.max(...line.map(span)), full = s.w - s.right - x0 - stub
+    const named = Math.max(...line.map((p) => wide(p.name))), span = (p) => { if (!p.id) return 0; const b = headBox(p.id); return b.l + b.r }, broad = Math.max(...line.map(span)), full = s.w - s.right - x0 - stub
     // A name in every round if the screen is wide enough for it with a face you can make out.
     const both = !tall && full >= rounds * (named + 12 + broad * 0.42), faces = both || !deep
     const k1 = Math.min(0.84, (step - 3) / 43, faces ? (full - named - 9 - (both ? (rounds - 1) * (named + 12 + broad * 0.42) : 8)) / broad : 9), face = faces ? Math.ceil(broad * k1) + 4 : 1, first = Math.min(full - 8, face + named + 5), wide1 = (full - first) / (rounds - 1)
@@ -6118,9 +6053,9 @@ const views = {
       bar(X(k), y, to, y, '#8b94a8', 1); if (!last) bar(to, y, to, Y(k + 1, i >> 1), '#8b94a8', 1)
       if (mark && (k < deep || !won || part > 0)) { const go = k === deep ? part : 1; bar(X(k), y, X(k) + (to - X(k)) * go, y, blue, 2); if (k < deep) { const v = Y(k + 1, i >> 1), z = k === deep - 1 && won ? Math.min(1, Math.max(0, t / 0.3)) : 1; bar(to, y, to, y + (v - y) * z, blue, 2) } }
       if (!p || (fresh && part < 0.25)) continue
-      const out = k < deep && !(who(k + 1, i >> 1) === p), up = fresh ? mix((part - 0.25) / 0.5) : 1, live = k === deep && i >> 1 === mine >> k >> 1, z = kOf(k) * (live ? 0.9 + 0.1 * show : 0.9), b = headBox(p.id)
+      const out = k < deep && !(who(k + 1, i >> 1) === p), up = fresh ? mix((part - 0.25) / 0.5) : 1, live = k === deep && i >> 1 === mine >> k >> 1, z = kOf(k) * (live ? 0.9 + 0.1 * show : 0.9), b = p.id && headBox(p.id)
       g.globalAlpha = (out ? 0.38 : 1) * up
-      if (k || faces) headshot(g, p.id, 0, X(k) + (k && !both ? Math.round((end(k) - X(k) - (b.l + b.r) * z) / 2 + b.l * z) : 2 + b.l * z), y - 1, z)
+      if (b && (k || faces)) headshot(g, p.id, 0, X(k) + (k && !both ? Math.round((end(k) - X(k) - (b.l + b.r) * z) / 2 + b.l * z) : 2 + b.l * z), y - 1, z)
       if (!k || both) text(g, p.name, X(k) + (k ? Math.ceil(broad * k2) + 4 : face), y - 11, yours ? blue : ink.dark)
       g.globalAlpha = 1
     }
@@ -6130,12 +6065,14 @@ const views = {
   play() {
     s.play(m, fx, now)
     coach()
-    if (now - onFire < 0.8 && !note && m.phase === 'live' && !fx.words.length) text(s.g, 'ON FIRE', s.w / 2, s.h - s.foot - 26, Math.floor(now * 14) % 2 ? ink.gold : '#ff8f3c', { scale: 2, align: 0.5, edge: ink.dark })
-    for (const x of [0, 5]) { s.g.fillStyle = ink.dark; s.g.fillRect(s.w - s.right - 16 + x, s.top + 8, 4, 10); s.g.fillStyle = '#fff'; s.g.fillRect(s.w - s.right - 15 + x, s.top + 9, 2, 8) }
+    if (s.tall && now - onFire < 0.8 && !note && m.phase === 'live' && !fx.words.length) text(s.g, 'ON FIRE', s.w / 2, s.h - s.foot - 26, Math.floor(now * 14) % 2 ? ink.gold : '#ff8f3c', { scale: 2, align: 0.5, edge: ink.dark })
+    if (skipping()) text(s.g, 'SKIP', s.w - s.right - 14, s.top + 9, '#fff', { align: 1, edge: ink.dark })
+    else for (const x of [0, 5]) { s.g.fillStyle = ink.dark; s.g.fillRect(s.w - s.right - 16 + x, s.top + 8, 4, 10); s.g.fillStyle = '#fff'; s.g.fillRect(s.w - s.right - 15 + x, s.top + 9, 2, 8) }
     if (finger?.trail?.length > 2) finger.trail.forEach(([x, y], i) => { s.g.fillStyle = i > 9 ? '#fff' : ink.ball; s.g.fillRect(Math.round(x) - 1, Math.round(y) - 1, i > 6 ? 3 : 2, i > 6 ? 3 : 2) })
     if (note && !(m.result?.close && m.phase === 'point' && m.age > 0.3 && m.age < 1.5)) {
       // After a close call the score comes in under the close-up, not on top of it.
-      const y = Math.max(Math.round(s.pt(0, 30).y), m.result?.close && m.phase === 'point' ? Math.round(s.pt(0, NET).y) + 33 : 0)
+      if (!s.tall && note.y === undefined) { const p = s.pt(m.me.x, m.me.z), top = Math.round(s.pt(0, NET).y) + 2; note.y = Math.abs(p.x - s.off - s.w / 2) < 84 && p.y > top && p.y - 48 < top + 34 ? Math.min(s.h - s.foot - 38, Math.round(p.y) + 8) : top }
+      const y = Math.max(s.tall ? Math.round(s.pt(0, 30).y) : note.y, m.result?.close && m.phase === 'point' ? Math.round(s.pt(0, NET).y) + 33 : 0)
       const call = wide(note.call, 2) > s.w - 8 ? note.call.split(' ') : [note.call], y2 = y + 6 + call.length * 18
       call.forEach((l, i) => text(s.g, l, s.w / 2, y + i * 18, note.won ? ink.ball : '#fff', { scale: 2, align: 0.5, edge: ink.dark }))
       if (note.line) wrap(note.line, s.w - 16).forEach((l, i) => text(s.g, l, s.w / 2, y2 + i * 11, '#fff', { align: 0.5, edge: ink.dark }))
@@ -6206,7 +6143,8 @@ function lesson() {
     if (!m.serving || (m.points > 1 && m.age < 2.5)) return null
     return m.foeInfo.id === 'alcaraz' ? { move: m.court > 0 ? 'right' : 'left', word: 'SERVE T' } : { move: 'tap', word: 'SERVE' }
   }
-  if (m.phase !== 'live' || m.ball.by !== 'foe' || m.arm || m.ball.gone || m.ball.fault || m.ball.edge) return null
+  if (m.phase !== 'live' || m.ball.by !== 'foe' || m.arm || m.ball.gone || m.ball.fault || (m.ball.edge && s.tall)) return null
+  if (m.ball.edge) return { move: m.answer()[1] < 0 ? 'left' : 'right', word: 'STEP IN' }
   const k = save.taught, mv = m.ball.move
   if (m.primed) return m.gift.sig === 'oop' && (k.oop || 0) < 3 ? { move: 'up', word: 'FLOAT IT' } : null // the court says it
   if (mv === 'flurry') return k.flurry ? null : { move: 'tap', word: 'KEEP SWINGING' }
@@ -6242,11 +6180,11 @@ function teach() {
   const say = (see, word, dy, a, c1, n, k) => {
     // Looked at again for every new ball, and only moved if the ball is coming through.
     const key = [step, see, word, m.phase, m.serving, !!c, s.w, s.h].join()
-    if (!ride || ride.key !== key || ride.ball !== m.ball) {
+    if (!ride || ride.key !== key || (ride.ball !== m.ball && (s.tall || c))) {
       const area = { x: s.left + 4, y: s.tall ? Math.round(s.pt(0, NET).y) + 8 : s.top + 36, w: s.w - s.left - s.right - 8 }; area.h = s.h - s.foot - 5 - area.y
       const spare = { ...area, y: s.top + 40 }; spare.h = s.h - s.foot - 5 - spare.y
-      const p = c || s.pt(m.me.x, m.me.z, 4), near = { x: c ? c.x : p.x - s.off, y: p.y + (s.tall ? 46 : 0) }, was = ride
-      ride = { ...settle(was && now - was.last < 0.5 && was, { see, word, pips: n, area, spare, near, busy: s.busy(m, c && !passed ? v : null) }), key, ball: m.ball, at: was?.at ?? -9 }
+      const p = c || s.pt(m.me.x, m.me.z, 4), near = { x: c ? c.x : p.x - s.off, y: p.y + (s.tall ? 46 : c ? 0 : -16) }, was = ride
+      ride = { ...(s.tall ? settle : hug)(was && now - was.last < 0.5 && was, { see, word, pips: n, area, spare, near, busy: s.busy(m, c && !passed ? v : null) }), key, ball: m.ball, at: was?.at ?? -9 }
       if (was && Math.hypot(was.x - ride.x, was.y - ride.y) > 1) ride.at = now
     }
     ride.last = now
@@ -6264,11 +6202,13 @@ function teach() {
     if (u < 0.75) return say('', passed.d.bad ? 'LATE' : passed.d.word || 'YES', -Math.round(8 * mix(Math.max(0, u - 0.5) / 0.2)), 1 - Math.max(0, u - 0.55) / 0.2, passed.d.bad ? ink.red : ink.gold, passed.d.n, passed.d.n)
     passed = null; stepAt = now
     // On to the next chapter without leaving the court: one sweep, with its name on it.
-    if (!d) { const i = chapter + 1; return i < chapters.length ? drawn(() => lessons(i), chapters[i].name) : drawn(() => { sound('game'); step = -1; who() }) }
+    if (!d) { const i = chapter + 1; return i < chapters.length ? drawn(() => lessons(i), chapters[i].name) : drawn(() => { sound('game'); if (first) return played(); step = -1; practice() }) }
   }
   if (!d) return
   const u = mix((now - stepAt) / 0.22)
-  say(d.see, d.own ? bigs[m.gift.sig] : d.word, Math.round(8 * (1 - u)), u, ink.ball, d.n, reps)
+  // Wide: the reason once, then only the word, and only while a ball is coming. Less to read (Jerry, December 30: "chaotic to read everything").
+  if (!s.tall && reps && !c) return
+  say(!s.tall && reps ? '' : d.see, d.own ? bigs[m.gift.sig] : d.word, Math.round(8 * (1 - u)), u, ink.ball, d.n, reps)
   if (!c || !its(d) || (m.arm && suits(d, m.arm)) || m.toss?.q || (m.eta ?? 9) > 0.7) return
   // A dot leaves the target the way you swipe. A tap needs no hand: the target says when.
   if (d.move === 'tap') return
@@ -6285,15 +6225,14 @@ function coach() {
   // Sideways your man and the ring stand where the words would go, so they go where neither is. Picked once a ball, so they do not wander.
   let free = false
   if (!s.tall) {
-    const id = l.word + m.shots + !!c
+    const key = !touch && ((save.taught.hit || 0) < 4 || m.phase !== 'live'), id = l.word + m.shots + !!c + touch, p = c || s.pt(m.me.x, m.me.z, 6)
     if (aside.id !== id) {
-      const half = wide(l.word) / 2 + (touch ? 26 : 37), busy = [[s.pt(m.me.x, m.me.z).x - s.off, 14], ...(c ? [[c.x - s.off, 24]] : [])], lo = s.left + half + 4, hi = s.w - s.right - half - 4
-      const clear = (v) => v >= lo && v <= hi && busy.every(([b, r]) => Math.abs(b - v) > half + r), at = [x, ...busy.flatMap(([b, r]) => [b - half - r - 2, b + half + r + 2])].filter(clear).sort((a, b) => Math.abs(a - x) - Math.abs(b - x))[0]
-      aside = { id, x: Math.round(at ?? x), free: at !== undefined }
+      const W = touch ? wide(l.word) + (['up', 'down'].includes(l.move) ? 34 : 6) : (l.move !== 'tap' ? 17 : 0) + (key ? 53 : 0) + wide(l.word) + 6, v = c && { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[l.move], area = { x: s.left + 4, y: s.top + 38, w: s.w - s.left - s.right - 8, h: s.h - s.foot - s.top - 43 }
+      aside = { id, key, ...hug(null, { box: { w: W, h: touch ? 32 : 16 }, area, near: { x: p.x - s.off, y: p.y }, busy: s.busy(m, touch ? v : null).filter((q) => q[4] !== 1.5) }) }
     }
-    x = aside.x; free = aside.free
+    x = aside.x - (touch && ['up', 'down'].includes(l.move) ? Math.round(wide(l.word) / 2) - 2 : 0); free = true
   }
-  let y = Math.min(low, Math.round(s.yN) + (s.tall ? 40 : 10))
+  let y = s.tall ? Math.min(low, Math.round(s.yN) + 40) : aside.y + (touch ? 20 : 4)
   if (!free && c && Math.abs(c.x - s.off - x) < wide(l.word) / 2 + 34 && Math.abs(c.y - y) < 32) y = Math.round(c.y + 34 <= low ? c.y + 34 : c.y - 38)
   if (!touch) {
     const cap = (cx, w, t, arrow) => {
@@ -6301,11 +6240,11 @@ function coach() {
       if (arrow) { g.fillStyle = ink.dark; for (let k = 0; k < 4; k++) { const a = cx + 6, b = y + 3; if (arrow === 'left') g.fillRect(a - 3 + k, b - k, 1, 2 * k + 1); if (arrow === 'right') g.fillRect(a + 3 - k, b - k, 1, 2 * k + 1); if (arrow === 'up') g.fillRect(a - k, b - 3 + k, 2 * k + 1, 1); if (arrow === 'down') g.fillRect(a - k, b + 3 - k, 2 * k + 1, 1) } }
       else text(g, t, cx + 4, y, ink.dark)
     }
-    const word = wide(l.word), arrow = l.move !== 'tap', w = (arrow ? 17 : 0) + 47 + 6 + word
+    const word = wide(l.word), arrow = l.move !== 'tap', key = s.tall || aside.key, w = (arrow ? 17 : 0) + (key ? 53 : 0) + word
     let a = Math.round(x - w / 2)
     if (arrow) { cap(a, 13, '', l.move); a += 17 }
-    cap(a, 47, 'SPACE')
-    text(g, l.word, a + 53, y, ink.ball, { edge: ink.dark })
+    if (key) { cap(a, 47, 'SPACE'); a += 53 }
+    text(g, l.word, a, y, ink.ball, { edge: ink.dark })
     return
   }
   const t = (now * 1.1) % 1, go = Math.min(1, t / 0.6), d = { tap: [0, 0], left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[l.move]
@@ -6414,7 +6353,6 @@ const assets = globalThis.ASSETS || { ball: 'art/pack/ball.webp', mark: 'art/pac
 if (!globalThis.ASSETS) for (const n of ['ao', 'rg', 'wim', 'uso', 'iw', 'mc', 'dubai']) { assets[n] = `art/logos/${n}.png`; assets[n + 'Wall'] = `art/logos/${n}-wall.png` }
 load(assets).then(() => {
   fit()
-  ready(art.ball)
   // Inside a shop page the page has its own picture of the ball already.
   if (framed || host || (params.has('test') && params.get('test') !== 'gate')) title(); else gate()
   document.documentElement.dataset.ready = '1'

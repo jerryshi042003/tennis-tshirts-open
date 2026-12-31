@@ -13,8 +13,8 @@ button,a{color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:t
 button{border:0;padding:0;background:none}
 :focus-visible{outline:3px solid #2b68ae;outline-offset:4px}
 #ball{width:72%;margin:0 0 32px}
-#ball img{display:block;width:100%;height:auto;animation:lift 5s ease-in-out infinite}
-@keyframes lift{0%,78%,100%{transform:none}89%{transform:translateY(-2px)}}
+#ball img{display:block;width:100%;height:auto;animation:lift 4.8s ease-in-out infinite;transform-origin:50% 94%}
+@keyframes lift{0%,69%,100%{transform:none}82%{transform:translateY(-5px) rotate(-1.4deg)}92%{transform:scale(1.008,.992)}}
 .clock{display:flex;align-items:center;gap:6px;margin-bottom:48px}
 .clock span{display:flex;flex-direction:column;align-items:center;min-width:60px;font:inherit;font-size:48px;line-height:1;letter-spacing:-.025em}
 .clock small{font:inherit;font-size:10px;line-height:15px;letter-spacing:.2em;color:oklch(44.6% .03 256.802);margin-top:4px}
@@ -46,19 +46,41 @@ button{border:0;padding:0;background:none}
   .signup{margin-bottom:0}
 }
 html:has(dialog[open]){overflow:hidden}
+html.phone main{position:sticky;top:0}
+html.phone body{min-height:calc(100lvh + 220px)}
+html.phone:has(dialog[open]){overflow:auto;touch-action:none}
+html.phone #ball{touch-action:pan-y}
+html:has(dialog[open]) #ball img{visibility:hidden}
+#flight{clip-path:url(#felt);position:absolute;pointer-events:none;z-index:1;transform-origin:center;object-fit:contain}
+#flight.wait{animation:press .26s ease-out both, hover 1.05s .26s ease-in-out infinite}
+@keyframes press{0%{transform:none}30%{transform:translateY(4%) scale(1.03,.91)}75%{transform:translateY(-7%) scale(.99,1.02)}100%{transform:translateY(-4%)}}
+@keyframes hover{0%,100%{transform:translateY(-4%)}50%{transform:translateY(-7%)}}
+#close,#status{z-index:2}
+#close{color:#101830}
+#status{top:76%;bottom:auto}
+dialog:not(.ready) #close::before{background:#0a0d1f}
+#close{z-index:3}
+
 dialog{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:transparent;overscroll-behavior:none}
 dialog::backdrop{background:transparent}
-iframe{position:relative;display:block;width:100%;height:100%;border:0;opacity:0;pointer-events:none;transition:opacity .17s ease-out}
+iframe{position:relative;display:block;width:100%;height:100%;border:0;opacity:0;pointer-events:none}
 dialog.ready iframe{opacity:1;pointer-events:auto}
 #close{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 4px);left:calc(env(safe-area-inset-left) + 4px);display:grid;place-items:center;width:44px;height:44px}
 #close::before{content:'×';display:grid;place-items:center;width:30px;height:30px;border-radius:50%;color:white;background:#0a0d1fd9;font:500 24px/1 system-ui,sans-serif}
-#status{position:absolute;inset:0;margin:auto;width:fit-content;height:fit-content;padding:12px 18px;background:#fff;opacity:0;animation:show .14s .28s forwards}
+#status{position:absolute;inset:0;margin:auto;width:fit-content;height:fit-content;padding:12px 18px;background:#fff;opacity:0;animation:show .14s 1.25s forwards}
 @keyframes show{to{opacity:1}}
 dialog.ready #status{visibility:hidden;transition:visibility 0s .17s}
-@media(prefers-reduced-motion:reduce){#ball img,#status{animation:none}iframe{transition:none}#status{opacity:1}}
+@media(prefers-reduced-motion:reduce){#ball img,#status,#flight.wait{animation:none}iframe{transition:none}#status{opacity:1}}
 </style>
 </head>
 <body>
+<!-- The reference PNG has white corners. Trace the three felt panels so
+     the waitlist stays white but the moving ball can cross the dark court. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs><clipPath id="felt" clipPathUnits="objectBoundingBox">
+    <path transform="scale(.0037593985 .0036630037)" d="M58 49 Q54 42 62 36 C98 4 175 -2 217 48 C258 77 272 161 230 211 Q224 219 211 216 Q212 225 207 230 C152 276 55 254 37 206 Q36 201 30 197 C1 166 7 91 39 57 Q46 50 58 49Z"/>
+  </clipPath></defs>
+</svg>
 <main>
   <button id="ball" type="button" aria-haspopup="dialog" aria-label="Play Tennis Game Codex"><img src="ball.png" width="266" height="273" alt="Tennis T-Shirts" draggable="false"></button>
   <div class="clock" aria-label="00 hours, 00 minutes, 00 seconds">
@@ -72,16 +94,75 @@ dialog.ready #status{visibility:hidden;transition:visibility 0s .17s}
   </a>
 </main>
 <dialog aria-label="Tennis Game Codex">
+  <img id="flight" alt="" src="ball.png" hidden>
   <div id="status" role="status">LOADING...</div>
   <button id="close" type="button" aria-label="Close game"></button>
 </dialog>
 <script>
 const ball=document.querySelector('#ball'),dialog=document.querySelector('dialog')
 const statusLine=document.querySelector('#status')
-let game,timer
+const flight=document.querySelector('#flight'), calm=matchMedia('(prefers-reduced-motion: reduce)')
+const style=new URLSearchParams(location.search).get('v')
+const phone=/iPhone|iPod/.test(navigator.userAgent) && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches
+if(phone)document.documentElement.classList.add('phone')
+let game,timer,ownFull=false,origin,swipe,jobs=[]
+function restore(){
+  for(const a of jobs)a.cancel()
+  jobs=[]
+  flight.hidden=true
+  flight.className=''
+  if(game)game.style.pointerEvents=''
+}
+function position(){
+  origin=ball.getBoundingClientRect()
+  Object.assign(flight.style,{left:origin.left+'px',top:origin.top+'px',width:origin.width+'px',height:origin.height+'px'})
+}
+function reveal(frame){
+  flight.className=''
+  if(calm.matches || !frame.animate || !CSS.supports('clip-path','circle(1px)'))return restore()
+  position()
+  const x=origin.left+origin.width/2, y=origin.top+origin.height/2
+  const circle=r=>'circle('+r+'px at '+x+'px '+y+'px)'
+  const reach=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y))+2
+  const end=circle(reach), start=circle(0), first='translateY(-4%)'
+  const play=(el,keyframes,duration)=>jobs.push(el.animate(keyframes,{duration,fill:'both',easing:'linear'}))
+  frame.style.pointerEvents='none'
+  try{
+    if(style==='zoom'){
+      // A push straight through the seam. The picker expands from the same centre.
+      play(flight,[{transform:first},{offset:.18,transform:'scale(.94)'},{transform:'scale('+Math.max(2,reach*2.35/origin.width)+') rotate(-10deg)',easing:'ease-out'}],370)
+      flight.style.zIndex='0'
+      frame.style.zIndex='1'
+      play(frame,[{clipPath:start},{offset:.28,clipPath:start,easing:'cubic-bezier(.47,0,.14,1)'},{clipPath:end}],530)
+    }else if(style==='toss'){
+      // The bottom of the ball lifts the court into place.
+      const top='translateY('+Math.round(y+origin.height*.5)+'px)'
+      play(flight,[{transform:first},{offset:.19,transform:'translateY(9%) scale(1.04,.91)',easing:'cubic-bezier(.4,0,.55,1)'},{transform:'translateY(-'+(y+origin.height*.8)+'px) rotate(32deg)'}],495)
+      play(frame,[{transform:'translateY(101%)'},{offset:.19,transform:'translateY(101%)',easing:'ease-in'},{offset:.38,transform:top,easing:'cubic-bezier(.18,.53,.23,1)'},{transform:'translateY(0)'}],570)
+    }else{
+      const drop=Math.min(origin.height*.36,(innerHeight-y)*.4)
+      const at=r=>'circle('+r+'px at '+x+'px '+(y+drop)+'px)'
+      play(flight,[{transform:first,easing:'ease-in'},{offset:.34,transform:'translateY('+drop+'px) scale(1.09,.88)',easing:'ease-out'},{offset:.68,transform:'translateY(-22%) scale(.66) rotate(-9deg)',opacity:1},{transform:'translateY(-35%) scale(.12)',opacity:0}],470)
+      play(frame,[{clipPath:at(0)},{offset:.25,clipPath:at(0),easing:'cubic-bezier(.3,.1,.16,1)'},{clipPath:at(reach+drop)}],540)
+    }
+    Promise.all(jobs.map(a=>a.finished)).then(()=>{if(game===frame)restore()},()=>{})
+  }catch{restore()}
+}
+function resized(){
+  if(!game)return
+  if(dialog.classList.contains('ready'))restore()
+  else position()
+}
+addEventListener('resize',resized)
+window.visualViewport?.addEventListener('resize',resized)
+calm.addEventListener?.('change',resized)
+
 function leave(fromBack=false){
   if(!game)return
   clearTimeout(timer)
+  restore()
+  if(ownFull && document.fullscreenElement===document.documentElement)document.exitFullscreen().catch(()=>{})
+  ownFull=false
   game.remove()
   game=null
   dialog.classList.remove('ready')
@@ -90,7 +171,7 @@ function leave(fromBack=false){
   if(!fromBack && history.state?.tennisDemo)history.back()
 }
 function escape(event){
-  if(event.key==='Escape'){
+  if(game && event.key==='Escape'){
     event.preventDefault()
     event.stopImmediatePropagation()
     leave()
@@ -102,14 +183,35 @@ function openGame(){
   game=frame
   frame.title='Tennis Game Codex'
   frame.allow='autoplay; fullscreen'
-  frame.src='../v/136/?entry=ball'
+  frame.src='../v/139/?entry=ball'
+  flight.style.zIndex=''
+  position()
+  flight.hidden=false
+  flight.className='wait'
   statusLine.textContent='LOADING...'
   dialog.showModal()
   statusLine.after(frame)
-  timer=setTimeout(()=>{statusLine.textContent='GAME UNAVAILABLE. CLOSE TO RETRY.'},20000)
+  timer=setTimeout(()=>{restore();statusLine.textContent='GAME UNAVAILABLE. CLOSE TO RETRY.'},20000)
+}
+// A tap always works. On iPhone a deliberate upward swipe on the ball
+// gives Safari real scroll input before the modal takes over.
+if(phone){
+  ball.addEventListener('touchstart',e=>{swipe=e.touches.length===1?e.touches[0]:null},{passive:true})
+  ball.addEventListener('touchcancel',()=>{swipe=null},{passive:true})
+  ball.addEventListener('touchend',e=>{
+    const from=swipe,to=e.changedTouches[0]
+    swipe=null
+    if(from && to && from.clientY-to.clientY>Math.max(45,Math.abs(from.clientX-to.clientX)*1.5))ball.click()
+  },{passive:true})
 }
 ball.onclick=()=>{
   if(game)return
+  if(self===top && document.fullscreenEnabled && !document.fullscreenElement && !navigator.standalone){
+    try{document.documentElement.requestFullscreen({navigationUI:'hide'}).then(()=>{
+      if(game)ownFull=true
+      else if(document.fullscreenElement===document.documentElement)document.exitFullscreen().catch(()=>{})
+    },()=>{})}catch{}
+  }
   history.pushState({tennisDemo:true},'')
   openGame()
 }
@@ -129,6 +231,7 @@ addEventListener('message',e=>{
   }
   clearTimeout(timer)
   dialog.classList.add('ready')
+  reveal(game)
   game.contentWindow.addEventListener('keydown',escape,true)
   game.contentWindow.focus()
 })

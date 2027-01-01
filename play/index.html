@@ -5142,8 +5142,10 @@ let touch = coarse.matches
 // Somebody whose phone is set to move less gets no shaking, spinning, flashing or falling.
 const calm = matchMedia('(prefers-reduced-motion: reduce)')
 const params = new URLSearchParams(location.search)
+// ?admin: pick any round for anybody, with WIN and LOSE in the corner. It keeps its own notes, so your real place in the draw is left alone (Jerry, December 31: "can you have admin url that lets me choose every round").
+const admin = params.has('admin'), MINE = admin ? 'tts-admin-' : 'tts-open-', YOU = MINE + 'you'
 // Where he is on the tour is remembered, so a reload does not send a champion back to the start.
-const were = () => { try { const at = JSON.parse(localStorage.getItem('tts-open-you') || '{}').at; return tour.some((e) => e.id === at) ? at : null } catch { return null } }
+const were = () => { try { const at = JSON.parse(localStorage.getItem(YOU) || '{}').at; return tour.some((e) => e.id === at) ? at : null } catch { return null } }
 let ed = s.ed = pickEdition(params.get('v') || were())
 // Inside someone else's frame, downloads and new windows are refused, so those rows go.
 // The shirt site's own frame (embed/loader.js) is not somebody else's.
@@ -5159,7 +5161,7 @@ const blank = () => ({ round: 1, won: 0, lost: 0, fell: 0, tips: {}, taught: {},
 let save
 function recall() {
   save = blank()
-  try { save = { ...save, ...((old) => old && { road: 1, ...old })(JSON.parse(localStorage.getItem('tts-open-' + ed.id) || 'null')), ...JSON.parse(localStorage.getItem('tts-open-you') || '{}') } } catch {}
+  try { save = { ...save, ...((old) => old && { road: 1, ...old })(JSON.parse(localStorage.getItem(MINE + ed.id) || 'null')), ...JSON.parse(localStorage.getItem(YOU) || '{}') } } catch {}
   if (!(Number.isInteger(save.round) && save.round >= 0 && save.round <= 7)) save.round = 1
   for (const k of ['tips', 'taught']) if (!save[k] || typeof save[k] !== 'object') save[k] = {}
   for (const k of ['posts', 'seen', 'runs', 'learned', 'kept', 'best']) if (save[k] && typeof save[k] !== 'object') delete save[k]
@@ -5175,7 +5177,7 @@ recall()
 // What is true of you wherever you play: what you have learned, and how you like it.
 const yours = () => ({ sound: save.sound, taught: save.taught, hero: save.hero, lag: save.lag, learned: save.learned, ready: save.ready, ...(touring() ? { at: ed.id, runs: save.runs, who: save.who } : {}) })
 const touring = () => !params.get('v') && tour.includes(ed)
-const keep = () => { try { localStorage.setItem('tts-open-' + ed.id, JSON.stringify(save)); localStorage.setItem('tts-open-you', JSON.stringify({ ...JSON.parse(localStorage.getItem('tts-open-you') || '{}'), ...yours() })) } catch {} }
+const keep = () => { try { localStorage.setItem(MINE + ed.id, JSON.stringify(save)); localStorage.setItem(YOU, JSON.stringify({ ...JSON.parse(localStorage.getItem(YOU) || '{}'), ...yours() })) } catch {} }
 // Win it and the draw starts again. With more than one stop on the tour (later/courts.mjs) this is the way to the next.
 function venue(step) {
   const won = save.titles, mine = yours()
@@ -5203,10 +5205,14 @@ const played = () => { first = false; save.ready = 1; keep(); step = -1; tournam
 const picking = () => mode === 'who' || mode === 'rivals', cast = () => (mode === 'rivals' ? everyone : heroes)
 function who() {
   first = false
-  go('who', heroes.map((h) => [h.name, () => { save.hero = h.id; keep(); if (save.ready) return tournament(); first = true; drawn(() => lessons(0), 'PRACTICE') }]))
+  go('who', heroes.map((h) => [h.name, () => { save.hero = h.id; keep(); if (admin) return rounds(); if (save.ready) return tournament(); first = true; drawn(() => lessons(0), 'PRACTICE') }]))
   pick = Math.max(0, heroes.findIndex((h) => h.id === save.hero))
   look(0)
   sound('card', pick)
+}
+function rounds() {
+  sound('slide')
+  go('chapters', foes.slice(1).concat(lord).map((f, i) => [`${['Q1', 'Q2', 'Q3', 'QF', 'SF', 'FINAL', 'BOSS'][i]} ${f.name}`, () => { delete save.kept; delete save.vs; Object.assign(save, { who: save.hero, round: i + 1, won: 0, lost: 0, fell: 0, posts: {}, ready: 1 }); keep(); i > 5 ? versus(true) : road() }]))
 }
 function rivals() {
   const was = save.vs
@@ -5234,6 +5240,10 @@ function tournament() {
 // The way through the draw, between matches: where you have been, and who is next. Nobody after him.
 let hopFrom = 0
 function road(won) { hopFrom = won ? save.round - 1 : save.round; go('road'); say(`${ROUNDS[save.round]}. Next, ${rival().name}.`) }
+// Back to the first round of qualifying, for the man you are playing and nobody else (Jerry, December 31: "why when i play its not letting me play the qualies").
+const again = () => mode === 'road' && save.round > 1 && !ed.all
+const over = (x, y) => again() && (s.tall ? y > s.h - s.foot - 24 && Math.abs(x - s.w / 2) < 60 : x > s.w - s.right - 90 && y > s.h - s.foot - 26)
+function restart() { if (!settled(0.25)) return; Object.assign(save, { round: 1, won: 0, lost: 0, fell: 0, posts: {} }); keep(); sound('slide'); road() }
 function look(step) {
   const all = cast()
   if (step) { pick = (pick + step + all.length) % all.length; sound('card', pick); feel.event('menu'); turnedAt = now }
@@ -5631,7 +5641,7 @@ function shotName(d) {
 }
 // Jerry's way through: add ?win to the link and there are two words under the pause mark, one wins the match and one loses it. The 1 and 0 keys do the same. The link everybody has shows nothing.
 // (December 31: "build an auto win feature so i can skip and test for everyone".)
-const cheat = params.has('win'), jump = (won) => { if (!cheat || mode !== 'play' || !m || m.lesson) return false; const quit = !won && retires(); m[won ? 'you' : 'him'] = quit ? 3 : 4; if (quit) { if (m.phase === 'quit') m.leave(); else { note = null; m.ball = null; m.quits = true; m.stop() } return true } m.phase = 'over'; finish(won); return true }
+const cheat = admin || params.has('win'), jump = (won) => { if (!cheat || mode !== 'play' || !m || m.lesson) return false; const quit = !won && retires(); m[won ? 'you' : 'him'] = quit ? 3 : 4; if (quit) { if (m.phase === 'quit') m.leave(); else { note = null; m.ball = null; m.quits = true; m.stop() } return true } m.phase = 'over'; finish(won); return true }
 const jumps = () => { if (cheat && mode === 'play' && !m.lesson) for (const [i, l] of ['WIN', 'LOSE'].entries()) text(s.g, l, s.w - s.right - 8, s.top + 44 + i * 26, i ? '#fff' : ink.ball, { align: 1, edge: ink.dark }) }
 function finish(won, quit = false) {
   lastWon = won; retired = quit
@@ -5897,7 +5907,7 @@ function pause() {
 
 // One small arrow in the corner of every screen that leads to the next one.
 const back = () => { backing = true; try { backs[mode]() } finally { backing = false } }
-const backs = { chapters: () => title(), rivals: () => practice(), road: () => who(), who: () => title(), versus: () => (save.kept ? rivals() : who()), card: () => title(), meme: () => title() }
+const backs = { chapters: () => (admin && !menu.some((i) => i[0] === 'PRACTICE MATCH') ? who() : title()), rivals: () => practice(), road: () => who(), who: () => title(), versus: () => (save.kept ? rivals() : who()), card: () => title(), meme: () => title() }
 function arrow() {
   const x = s.left + 8, y = s.top + 9
   for (const [c, o] of [[ink.dark, 1], ['#ffffff', 0]]) { s.g.fillStyle = c; for (let k = 0; k < 6; k++) for (const d of [-1, 1]) s.g.fillRect(x + k - o, y + 6 + d * k - o, 2 + 2 * o, 2 + 2 * o) }
@@ -5940,6 +5950,7 @@ addEventListener('keydown', (e) => {
     if (hit && settled(0.25)) choose(pick)
     return
   }
+  if (again() && e.code === 'KeyR') return restart()
   if ((mode === 'versus' || mode === 'road') && hit) return skip()
   if (mode !== 'play') return
   hand = 'keys'
@@ -5970,6 +5981,7 @@ el.addEventListener('pointerdown', (e) => {
     else if (mode === 'title' || mode === 'gate') finger = { id: e.pointerId, menu: 0, y }
     return
   }
+  if (over(x, y)) return restart()
   if (mode === 'versus' || mode === 'road') return void (finger = { id: e.pointerId, menu: 0, turn: true, y })
   if (mode !== 'play') return
   if (skipping() && x > s.w - s.right - 74 && y < s.top + 32) { if (!curtain) { sound('move'); drawn(played) } return }
@@ -6105,12 +6117,12 @@ function faces() {
 // ---------- how he took it ----------
 // x, y: where he stands in the picture, y for his head when the phone is sideways. hit: when the racket goes, in seconds.
 const films = {
-  'tien-t': { x: 0.5, y: 0.2, hit: 4 }, 'fonseca-t': { x: 0.5, y: 0.2, hit: 2 }, 'michelsen-t': { x: 0.5, y: 0.1, hit: 3 }, 'zheng-t': { x: 0.4, y: 0.1, hit: 0 }, 'dellavedova-t': { x: 0.45, y: 0.1, hit: 0 },
+  'tien-t': { x: 0.5, y: 0.1, hit: 2.2 }, 'fonseca-t': { x: 0.5, y: 0.6, hit: 0.8 }, 'michelsen-t': { x: 0.5, y: 0.2, hit: 2.6 }, 'zheng-t': { x: 0.5, y: 0, hit: 2 }, 'dellavedova-t': { x: 0.5, y: 0.2, hit: 3 },
   'federer-r': { wide: 1, hit: 2.4 }, 'nadal-r': { wide: 1, x: 0.4, hit: 1.6 },
   'alcaraz-l': { x: 0.45, hit: 1, smash: 1, always: 1, y: 0.4 }, 'alcaraz-w': { x: 0.55, y: 0.05 }, 'kyrgios-l': { x: 0.55, y: 0.15, hit: 1.2, smash: 1 }, 'kyrgios-w': { x: 0.5, y: 0.1 }, 'shelton-l': { x: 0.5, y: 0.5 }, 'shelton-w': { x: 0.5 },
   'djokovic-l': { x: 0.5, y: 0.1 }, 'djokovic-w': { x: 0.55 }, 'mannarino-l': { x: 0.95, y: 0.9, rise: 1.6 }, 'mannarino-w': { x: 0.5 }, 'federer-l': { x: 0.3, y: 0.05 }, 'nadal-w': { x: 0.75, y: 0 }, 'sinner-w': { x: 0.45, y: 0.05 }, 'tomic-l': { x: 0.6, y: 0.1 }, 'tomic-w': { x: 0.3, y: 0.1 }, 'sinner-l': { x: 0.5, y: 0.2 }, 'federer-w': { x: 0.5, y: 0.2 }, 'nadal-l': { x: 0.45, y: 0.3 },
 }, reels = {}
-// Win the whole thing and it is his own trophy, not the other man losing (Jerry, December 31: "something better personal for each player if they win championship"). Where each is from: docs/moments.md.
+// Win the whole thing and it is him being himself about it: no trophies, they were all from somewhere else (Jerry, December 31: "rather have funny celebrating.. or iconic meme"). Where each is from: docs/moments.md.
 const crown = () => reel(m.hero.id, false, false, true)
 function reel(id, lost, quit, won) {
   const n = won ? id + '-t' : `${id === 'tomic' ? id : ed.all || id}-${quit ? 'r' : lost ? 'l' : 'w'}`
@@ -6436,7 +6448,7 @@ const views = {
   // Loading. His face, his name, one line you can read in a second.
   // The contents.
   chapters(t) {
-    const { q, y } = poster({ id: 'federer', color: '#2a6fd0', mood: 0, head: 'PRACTICE', t, tray: 0.33 }), g = s.g, gap = Math.min(17, (s.h - s.foot - 17 - y) / (menu.length - 1)), w = Math.max(...menu.map((i) => wide(i[0]))), x = Math.round(q - w / 2) + 6
+    const { q, y } = poster({ id: 'federer', color: '#2a6fd0', mood: 0, head: menu.some((i) => i[0] === 'PRACTICE MATCH') ? 'PRACTICE' : 'ANY ROUND', t, tray: 0.33 }), g = s.g, gap = Math.min(17, (s.h - s.foot - 17 - y) / (menu.length - 1)), w = Math.max(...menu.map((i) => wide(i[0]))), x = Math.round(q - w / 2) + 6
     rows = menu.map(([name], i) => {
       const v = y + i * gap, done = save.learned?.[name], u = mix((t - i * 0.05) / 0.22)
       g.globalAlpha = u; text(g, name, x + Math.round((1 - u) * 14), v, i === pick ? ink.ball : '#fff', { edge: ink.dark })
@@ -6489,6 +6501,7 @@ const views = {
     const k1 = Math.min(0.84, (step - 3) / 43, faces ? (full - named - 9 - (both ? (rounds - 1) * (named + 12 + broad * 0.42) : 8)) / broad : 9), face = faces ? Math.ceil(broad * k1) + 4 : 1, first = Math.min(full - 8, face + named + 5), wide1 = (full - first) / (rounds - 1)
     const k2 = Math.min(0.84, (step * 2 - 3) / 43, (wide1 - (both ? named + 10 : 4)) / broad), kOf = (k) => (k ? k2 : k1)
     text(g, ROUNDS[n], s.w / 2, s.top + 10, ink.dark, { align: 0.5, scale: fits2(ROUNDS[n], s.w - 80) })
+    if (again()) tall ? text(g, 'START OVER', s.w / 2, s.h - s.foot - 13, blue, { align: 0.5 }) : text(g, 'START OVER', s.w - s.right - 8, s.h - s.foot - 14, blue, { align: 1 })
     const X = (k) => k === rounds ? s.w - s.right - stub : Math.round(x0 + (k ? first + (k - 1) * wide1 : 0)), Y = (k, i) => Math.round(top + (i + 0.5) * step * 2 ** k + step * 0.28), end = (k) => (k === rounds - 1 ? s.w - s.right - stub : X(k + 1))
     const ink1 = calm.matches || !won ? 1 : Math.min(1, Math.max(0, (t - 0.3) / 0.6)), show = calm.matches ? 1 : mix((t - (won ? 0.95 : 0.35)) / 0.25)
     const bar = (a, b, c, d, col, th) => { globalThis.BARS?.push([a, b, c, d]); g.fillStyle = col; g.fillRect(Math.min(a, c) - (a === c ? th / 2 : 0), Math.min(b, d) - (b === d ? th / 2 : 0), a === c ? th : Math.abs(c - a), b === d ? th : Math.abs(d - b)) }
@@ -6587,6 +6600,7 @@ const views = {
     g.drawImage(film.live || !film.still ? v : film.still, (v.videoWidth - cw) * film.x, (v.videoHeight - ch) * (film.rise ? film.y * Math.max(0, 1 - v.currentTime / film.rise) : film.y ?? 0.5), cw, ch, 0, 0, W, H)
     g.imageSmoothingEnabled = false
     g.fillStyle = tint(color, 1.25); tall ? g.fillRect(0, H, s.w, 2) : g.fillRect(W, 0, 2, s.h)
+    if (king && m.hero.id === 'zheng') result(g, (W - Math.min(W - 16, 220)) / 2, H - 64, Math.min(W - 16, 220))
     // You feel the racket go.
     if (film.smash && !calm.matches) { const now0 = v.currentTime; if (film.was < film.hit && now0 >= film.hit) { sound('smash'); s.shake = 9; feel.event('shank', { alone: true }) } film.was = now0 }
     const q = tall ? s.w / 2 : Math.round(W + (s.w - s.right - W) / 2), y = tall ? H + Math.max(14, Math.round((s.h - s.foot - H - need) / 2) + 14) : Math.round((s.h - need) / 2) + 4
@@ -6594,6 +6608,22 @@ const views = {
     lines.forEach((l, i) => text(g, l, q, y + heads.length * 20 + 3 + i * 11 * size, ink.ball, { align: 0.5, scale: size, edge: ink.dark }))
     drawMenu(y + heads.length * 20 + lines.length * 11 * size + 14, 18, q)
   },
+}
+// @michaelzhenglover's picture came with another man's score on it. This goes in its place: the final you just won (Jerry, December 31: "if you remake it should be with right scorecard", and only there).
+const full = { zheng: ['Michael Zheng', 'US'], alcaraz: ['Carlos Alcaraz', 'ES'] }
+const flagOf = (c) => String.fromCodePoint(...[...c].map((l) => 127397 + l.charCodeAt(0)))
+function result(g, x, y, w) {
+  const font = (n, b) => (g.font = `${b} ${n}px -apple-system, "Helvetica Neue", Arial, sans-serif`), put = (str, a, b, c, n, bold = 700, right) => { font(n, bold); g.fillStyle = c; g.textAlign = right ? 'right' : 'left'; g.fillText(str, a, b); g.textAlign = 'left' }
+  g.save(); g.textBaseline = 'alphabetic'; g.fillStyle = '#fbfcfa'; g.beginPath(); g.roundRect(x, y, w, 56, 5); g.fill()
+  put('Final', x + 8, y + 12, '#14124f', 8.5); put('Australian Open', x + w - 8, y + 12, '#6d7280', 7, 500, true)
+  for (const [i, id, n] of [[0, m.hero.id, m.you], [1, m.foeInfo.id, m.him]]) {
+    const v = y + 26 + i * 19, b = headBox(id), k = 12.5 / b.u
+    g.save(); g.beginPath(); g.arc(x + 16, v, 7.5, 0, 6.2832); g.fillStyle = '#14124f'; g.fill(); g.clip(); headshot(g, id, 0, x + 16, v + 5.6, k); g.restore()
+    put(flagOf(full[id][1]), x + 28, v + 3.5, '#14124f', 10); put(full[id][0], x + 43, v + 3, '#1c5a78', 8.5)
+    if (!i) { font(8.5, 700); const a = x + 43 + g.measureText(full[id][0]).width + 6; g.strokeStyle = '#1e8a3c'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(a, v); g.lineTo(a + 2.4, v + 2.6); g.lineTo(a + 7, v - 3.2); g.stroke() }
+    put(String(n), x + w - 10, v + 3.4, '#14124f', 10, 700, true)
+  }
+  g.restore()
 }
 // What he says at the net, on the empty court in front of you.
 const words = { federer: ['I HAVE WON ENOUGH', 'IT IS YOUR TIME'], nadal: ['MY BODY SAYS NO', 'YOUR TIME. VAMOS'] }

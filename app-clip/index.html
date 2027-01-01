@@ -1797,8 +1797,9 @@ M.announcer={booth}}
 //   native   the iOS app listens: every event goes to it and nothing else happens here
 //   vibrate  Android
 //   switch   iPhone browsers. The only tick a website can get is the one a real finger causes on
-//            <input type=checkbox switch>. So an invisible one covers the court: lifting the finger
-//            ticks, and a finger held longer than 0.2 s ticks on events as it moves.
+//            <input type=checkbox switch>. So an invisible one covers the court. In a match it is kept
+//            armed from one touch to the next: it ticks as the finger lands and moves, more for a
+//            bigger hit. A finger too still for that ticks when it lifts.
 
 // name: [strength, vibrate pattern]. A weaker one never cuts a stronger one short.
 const buzz = {
@@ -1846,14 +1847,18 @@ const native = () => win.webkit?.messageHandlers?.tennis
 const safari = +(UA.match(/Version\/(\d+\.\d+)/)?.[1] || 99)
 const byScript = phone && safari < 26.5
 let pad = null, hidden = null // the switch under the finger, and the old kind
-let since = 0, lifted = -9e9, flipped = false, owed = 0
+let since = 0, lifted = -9e9
 let until = 0, rank = 0
-const HELD = 215 // WebKit starts following the finger 200 ms after it lands
+const HELD = 205 // WebKit starts following the finger 200 ms after it lands
 const FAR = 5000
+const GAP = 22 // closer together than this, two ticks are one
+// Armed: WebKit is already following the switch when the finger lands, so the first move ticks.
+let armed = false, on = false, left = 0, due = 0, last = 0, clock = 0
+let ticked = false, slid = false, live = false, rest = 0, wait = 0
 
 function tick(count) {
   const t = performance.now()
-  if (pad && !byScript) { owed = t + 140; return }
+  if (pad && !byScript) { left = Math.max(left, count); due = t + 160; return }
   if (!byScript || (!since && t - lifted > 900)) return
   if (!hidden) {
     hidden = document.createElement('label')
@@ -1875,8 +1880,13 @@ function makeSwitch() {
 // While the finger is down the switch stands far to one side of it. Jumping to the other side
 // carries the finger across the middle, which is what makes it tick.
 function stand() {
-  pad.style.transform = `translateX(${pad.checked !== flipped ? -FAR : FAR}px)`
+  pad.style.transform = `translateX(${on ? -FAR : FAR}px)`
   pad.getBoundingClientRect()
+}
+// Setting it from script is what makes WebKit let go of it.
+function disarm() {
+  armed = false
+  pad.checked = !pad.checked
 }
 function cover(el) {
   pad = makeSwitch()
@@ -1887,19 +1897,43 @@ function cover(el) {
     pad.addEventListener(type, (e) => { e.stopPropagation(); const n = new PointerEvent(type, e); Object.defineProperty(n, 'timeStamp', { value: e.timeStamp }); el.dispatchEvent(n) })
   pad.addEventListener('contextmenu', (e) => e.preventDefault())
   pad.addEventListener('click', (e) => e.stopPropagation())
-  pad.addEventListener('touchstart', (e) => { if (e.targetTouches.length === 1) { since = performance.now(); flipped = false; owed = 0 } }, { passive: true })
+  pad.addEventListener('touchstart', (e) => {
+    if (e.targetTouches.length !== 1) return
+    since = performance.now()
+    ticked = slid = false
+    // In a match the landing itself is felt. Everything after it is the hit.
+    left = live ? 1 : 0
+    due = since + 160
+    clearTimeout(clock)
+    clock = setTimeout(() => { armed = true; on = pad.checked; if (!live && !since) disarm() }, HELD)
+  }, { passive: true })
   // The page cancels touchmove, which would stop the switch from following. It must not see these.
   pad.addEventListener('touchmove', (e) => {
     e.stopPropagation()
+    slid = true
+    if (!armed) return
+    if (!feel.on) return disarm()
     const t = performance.now()
-    if (!feel.on || t - since < HELD) return
-    if (owed > t) { flipped = !flipped; owed = 0 }
+    if (left && t > due) left = 0
+    if (left && t - last >= GAP) { on = !on; left--; last = t; due = t + 160; ticked = true }
     stand()
   }, { passive: true })
   const up = (e) => {
     if (e.targetTouches.length) return
-    if (!feel.on && e.cancelable) e.preventDefault()
-    since = 0
+    // Lifting ticks, and makes WebKit let go. A touch that was already felt is kept from doing that, so
+    // the next one is felt as it lands too. To get there, one moving touch gives up its tick.
+    let keep = false
+    if (live && feel.on && e.cancelable) {
+      if (armed) { keep = ticked; if (ticked) rest = 0; else wait = rest = Math.min(8, rest * 2 || 1) }
+      else if (slid && wait-- <= 0) keep = true
+    }
+    if (keep || (!feel.on && e.cancelable)) e.preventDefault()
+    else {
+      clearTimeout(clock)
+      if (armed && live && !ticked) disarm() // so that this lift ticks
+      armed = false
+    }
+    since = left = 0
     lifted = performance.now()
     // After WebKit has read the lift.
     setTimeout(() => { if (!since) pad.style.transform = '' })
@@ -1983,6 +2017,7 @@ const feel = {
       wanted = data.mode === 'play' || data.mode === 'versus'
       if (wanted) awake()
       else if (lock?.release) { lock.release().catch(() => {}); lock = null }
+      if (live !== wanted) { live = wanted; if (!live && armed && !since) disarm() }
       return
     }
     const key = this.on && nameOf(name, data)
@@ -1991,7 +2026,7 @@ const feel = {
     if (t < until && power < rank) return
     until = t + (Array.isArray(pattern) ? pattern.reduce((x, y) => x + y) : pattern)
     rank = power
-    if (phone) return tick(Array.isArray(pattern) ? Math.min(3, (pattern.length + 1) >> 1) : 1)
+    if (phone) return tick(byScript ? (Array.isArray(pattern) ? Math.min(3, (pattern.length + 1) >> 1) : 1) : power > 6 ? 6 : power > 4 ? 4 : power > 2 ? 2 : 1)
     if (win.navigator?.vibrate && navigator.userActivation?.hasBeenActive !== false) navigator.vibrate(pattern)
   },
   // Once, with the element the game listens on.

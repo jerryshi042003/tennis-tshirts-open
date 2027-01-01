@@ -6560,6 +6560,8 @@ const views = {
     const f = m.foeInfo, info = ed.all && f.id !== 'tomic' ? bald : f, id = info.id, king = lastWon && m.final, film = king ? crown() : reel(id, lastWon, retired)
     // Kyrgios breaks one now and then: the first time, then one in three. Alcaraz did it once, and that is the clip.
     if (filmed === null) filmed = film?.ok ? true : !curtain || curtain.at !== null ? false : null
+    // The title and the two goodbyes are worth a change of picture: on a slow line, or straight through with WIN, the clip comes in when it lands.
+    if (!filmed && film?.ok && (king || retired)) filmed = true
     if (filmed && film?.ok && !(film.smash && !film.always && save.snaps % 3 !== 1)) return this.reel(t, film, info)
     const roar = !lastWon && !calm.matches && t > 0.3 && t < 1.1 ? Math.round(Math.sin(t * 60)) : 0
     const { q, y, floor } = king ? poster({ id: m.hero.id, color: '#8a6a14', mood: 3, head: `${m.hero.name} CHAMPION`, t }) : poster({ id, color: lastWon ? '#1f7a4d' : bandColor(info), mood: lastWon ? (id === 'alcaraz' ? 1 : 3) : 2, head: retired ? `${info.name} RETIRES` : lastWon ? 'YOU WIN' : `${info.name} WINS`, line: lastWon ? '' : why(), t, bob: roar, walk: id === 'tomic' && lastWon ? 'leave' : (id === 'alcaraz' && !!lastWon) || (id === 'mannarino' && !lastWon) })

@@ -3952,6 +3952,125 @@ function outback(g, w, floor, t, still, way = w) {
 }
 
 M.outback={leap,land,outback}}
+{// What comes after the title (Jerry, December 31: "i won the australian open and all i got was this tshirt", "move cut scene to airport... but get stopped... you have to beat the lord.. his face with cape and red carpet and throne... australian things start coming out... then its like pokemon battle scene").
+// Drawn here, on the game's own canvas. o: g, w, h, foot, tall, t, still, id, name, text, wide, person, portrait, headshot, ink.
+const { leap, land }=M.outback;
+const sprite = (g, rows, x, y, k, flip) => rows.forEach((l, j) => { for (let i = 0; i < l.length; i++) if (l[i] === '#') g.fillRect(Math.round(x + (flip ? l.length - 1 - i : i) * k), Math.round(y + j * k), k, k) })
+const ease = (u) => 1 - (1 - Math.min(1, Math.max(0, u))) ** 3, clamp1 = (u) => Math.min(1, Math.max(0, u))
+const fits = (o, str, room) => Math.max(1, Math.min(3, Math.floor((room / o.wide(str)) * 2) / 2))
+const say = (o, lines, y, color = '#fff', room = o.w - 12) => { const k = Math.min(...lines.map((l) => fits(o, l, room))); lines.forEach((l, i) => o.text(o.g, l, o.w / 2, y + i * (k * 8 + 5), color, { align: 0.5, scale: k, edge: o.ink.dark })); return y + lines.length * (k * 8 + 5) }
+
+// The shirt, held up to the light with him in it.
+function tee(o) {
+  const { g, w, h, tall, t } = o, room = h - o.foot - (tall ? 58 : 8), S = tall ? Math.min(w * 1.02, room * 0.84) : Math.min(w * 0.56, h * 0.98), cx = tall ? w / 2 : w * 0.33, drop = o.still ? 0 : (1 - ease(t / 0.45)) * -60
+  g.fillStyle = '#1557b8'; g.fillRect(0, 0, w, h); g.fillStyle = '#1b66d1'; for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.2832 + (o.still ? 0 : t * 0.1), R = w + h, v = tall ? h * 0.42 : h * 0.55, u = tall ? w / 2 : w * 0.33; g.beginPath(); g.moveTo(u, v); g.lineTo(u + Math.cos(a) * R, v + Math.sin(a) * R); g.lineTo(u + Math.cos(a + 0.26) * R, v + Math.sin(a + 0.26) * R); g.fill() }
+  const top = Math.round(tall ? Math.max(46, (room - S * 0.94) / 2 + 34) : h * 0.27) + drop, X = (u) => cx + u * S, Y = (v) => top + v * S
+  const body = () => { g.beginPath(); g.moveTo(X(-0.13), Y(0)); g.quadraticCurveTo(X(0), Y(0.1), X(0.13), Y(0)); g.lineTo(X(0.27), Y(0.045)); g.quadraticCurveTo(X(0.34), Y(0.08), X(0.37), Y(0.15)); g.lineTo(X(0.47), Y(0.35)); g.lineTo(X(0.33), Y(0.42)); g.lineTo(X(0.285), Y(0.32)); g.quadraticCurveTo(X(0.27), Y(0.6), X(0.29), Y(0.93)); g.quadraticCurveTo(X(0), Y(0.965), X(-0.29), Y(0.93)); g.quadraticCurveTo(X(-0.27), Y(0.6), X(-0.285), Y(0.32)); g.lineTo(X(-0.33), Y(0.42)); g.lineTo(X(-0.47), Y(0.35)); g.lineTo(X(-0.37), Y(0.15)); g.quadraticCurveTo(X(-0.34), Y(0.08), X(-0.27), Y(0.045)); g.closePath() }
+  g.save(); g.translate(5, 6); body(); g.fillStyle = '#0b123830'; g.fill(); g.restore()
+  // The neck goes in behind the collar.
+  { const k = S / 125; o.headshot(g, o.id, 1, cx, Y(0.045), k) }
+  body(); g.fillStyle = '#ffffff'; g.fill()
+  g.save(); body(); g.clip(); g.fillStyle = '#dfe4ee'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(X(0.285 * s), Y(0.3)); g.quadraticCurveTo(X(0.235 * s), Y(0.55), X(0.25 * s), Y(0.97)); g.lineTo(X(0.3 * s), Y(0.97)); g.lineTo(X(0.3 * s), Y(0.3)); g.fill() } g.restore()
+  g.strokeStyle = '#c3cad8'; g.lineWidth = Math.max(1, S * 0.012); g.beginPath(); g.moveTo(X(-0.135), Y(0.004)); g.quadraticCurveTo(X(0), Y(0.115), X(0.135), Y(0.004)); g.stroke()
+  const rows = [['I WON THE', 1], ['AUSTRALIAN', 1], ['OPEN', 1.6], ['AND ALL I GOT WAS', 0.55], ['THIS T-SHIRT', 0.95]], wideIn = S * 0.47; let y = Y(0.19)
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic'
+  for (const [l, much] of rows) { const font = (n) => (g.font = `italic 900 ${n}px "Arial Black", "Helvetica Neue", Arial, sans-serif`); font(100); const n = Math.min((wideIn / g.measureText(l).width) * 100, S * 0.115 * much); font(n); y += n * 0.84; g.fillStyle = l === 'OPEN' ? '#e5261f' : '#111318'; g.fillText(l, cx, y); y += S * 0.022 }
+  g.textAlign = 'left'
+}
+
+const HOME = { tien: 'L.A.', michelsen: 'L.A.', zheng: 'NEW YORK', fonseca: 'RIO', dellavedova: 'PARIS' }
+const beats = [3.9, 8.6, 11.9] // the airport, the throne, the battle
+// Part one. He is at the gate with his bag and the board turns over.
+function airport(o, t) {
+  const { g, w, h, tall, id } = o, floor = Math.round(h - o.foot - (tall ? h * 0.2 : 34)), stop = t > 1.55
+  g.fillStyle = '#b9dcf2'; g.fillRect(0, 0, w, h); g.fillStyle = '#e4f3fc'; g.fillRect(0, floor - 74, w, 40)
+  // Glass, and the plane that is not going anywhere.
+  g.fillStyle = '#8b98a8'; g.fillRect(0, floor - 34, w, 34); g.fillStyle = '#a5b1bf'; g.fillRect(0, floor - 34, w, 3)
+  { const x = w * (tall ? 0.6 : 0.72), y = floor - 40; g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(x, y, 66, 12, 0, 0, 6.3); g.fill(); g.fillStyle = '#e5261f'; g.beginPath(); g.moveTo(x + 42, y - 6); g.lineTo(x + 60, y - 34); g.lineTo(x + 72, y - 34); g.lineTo(x + 64, y - 2); g.fill(); g.fillStyle = '#31435a'; for (let i = 0; i < 10; i++) g.fillRect(x - 46 + i * 9, y - 4, 4, 4); g.fillStyle = '#c9d3de'; g.beginPath(); g.moveTo(x - 12, y + 3); g.lineTo(x + 18, y + 3); g.lineTo(x + 34, y + 17); g.lineTo(x + 22, y + 17); g.fill() }
+  g.fillStyle = '#5d6b7c'; for (let x = (w / 2) % 62; x < w; x += 62) g.fillRect(Math.round(x), floor - 110, 3, 110)
+  g.fillStyle = '#dfe3e8'; g.fillRect(0, floor, w, h - floor); g.fillStyle = '#cbd1d9'; for (let i = 0; i < 7; i++) g.fillRect(0, floor + 4 + i * i * 2.4, w, 1)
+  // The board.
+  const bw = Math.min(w - 12, 236), bx = Math.round((w - bw) / 2), by = tall ? Math.round(h * 0.13) : 8, rh = tall ? 17 : 14, rows = [['SYDNEY', 1], [HOME[id] || 'PARIS', 0], ['TOKYO', 1]].slice(0, tall ? 3 : 2).sort((a, b) => b[1] - a[1] || 0)
+  g.fillStyle = '#10141c'; g.fillRect(bx, by, bw, 20 + rows.length * rh + 4); o.text(g, 'DEPARTURES', bx + 7, by + 6, '#ffd23c')
+  rows.forEach(([city, ok], i) => { const y = by + 21 + i * rh, off = !ok && stop, u = clamp1((t - 1.55) / 0.3), flap = off && u < 1; g.fillStyle = off && Math.floor(t * 5) % 2 && t < 3 ? '#4a0d10' : '#1b212c'; g.fillRect(bx + 4, y - 2, bw - 8, rh - 2); o.text(g, city, bx + 7, y + 1, '#ffffff'); const word = flap ? ['X#K?LQ', 'C?N#E', 'CAN?EL'][Math.floor(u * 3)] : off ? 'CANCELLED' : ok ? 'DEPARTED' : 'BOARDING'; o.text(g, word, bx + bw - 7, y + 1, off ? '#ff4b45' : ok ? '#7f8a99' : '#7dff9a', { align: 1 }) })
+  // Him, walking in, and his bag.
+  const x = Math.round(-20 + (w * 0.42 + 20) * (o.still ? 1 : Math.min(1, t / 1.5))), y = floor + (tall ? 26 : 22), k = tall ? 1.5 : 1.15, go = t < 1.5 && !o.still
+  { const bag = x - 26 * k, r = go ? Math.round(Math.sin(t * 16)) : 0; g.fillStyle = '#0b123840'; g.fillRect(bag - 9 * k, y - 1, 20 * k, 3); g.fillStyle = '#20252f'; g.fillRect(bag + 5 * k, y - 34 * k + r, 2, 14 * k); g.fillStyle = '#d8f23c'; g.fillRect(bag - 8 * k, y - 22 * k + r, 17 * k, 20 * k); g.fillStyle = '#9fb81a'; for (const i of [-3, 2]) g.fillRect(bag + i * k, y - 22 * k + r, 2, 20 * k); g.fillStyle = '#20252f'; g.fillRect(bag - 7 * k, y - 2 * k, 4, 3); g.fillRect(bag + 5 * k, y - 2 * k, 4, 3) }
+  o.person(g, id, 'ready', 0, x, y, { side: 1, time: t, beat: go ? t * 2.7 : null, way: 1, scale: k })
+  if (t > 1.9) say(o, tall ? ['IF YOU WANT TO', 'LEAVE AUSTRALIA'] : ['IF YOU WANT TO LEAVE AUSTRALIA'], tall ? by + 20 + rows.length * rh + 18 : by + 20 + rows.length * rh + 10)
+  return stop
+}
+
+const boom = ['....####....', '..########..', '.####..####.', '.###....###.', '###......###', '##........##']
+const croc = ['..............##........', '.............####.......', '##.#.#.#.#.###########..', '.######################.', '..#####################.', '....##############......', '....##..##..#####.#.#.#.', '...###.###..###########.']
+// Part two. The carpet rolls out, and there he is.
+function throne(o, t) {
+  const { g, w, h, tall } = o, floor = Math.round(h - o.foot - (tall ? h * 0.15 : 22)), cx = w / 2, lit = ease(t / 0.5)
+  g.fillStyle = '#2a0f3d'; g.fillRect(0, 0, w, h)
+  // Light from behind him.
+  g.fillStyle = '#4b1c66'; for (let i = 0; i < 14; i += 1) { const a = (i / 14) * 6.2832 + (o.still ? 0 : t * 0.12), b = a + 0.22, R = h + w, y = floor - 110; g.beginPath(); g.moveTo(cx, y); g.lineTo(cx + Math.cos(a) * R, y + Math.sin(a) * R); g.lineTo(cx + Math.cos(b) * R, y + Math.sin(b) * R); g.fill() }
+  g.fillStyle = '#9a4a1c'; g.fillRect(0, floor, w, h - floor); g.fillStyle = '#b55a24'; g.fillRect(0, floor, w, 3)
+  // The steps and the carpet coming down them.
+  const K = tall ? Math.min(1.1, w / 190, (h - o.foot) / 330) : Math.min(0.78, h / 290), roll = ease(t / 0.8)
+  for (let i = 0; i < 3; i++) { g.fillStyle = ['#e9c04a', '#cfa233', '#b4861f'][i]; g.fillRect(cx - (62 + i * 14) * K, floor - 18 * K + i * 7 * K, (124 + i * 28) * K, 8 * K) }
+  g.fillStyle = '#c3121f'; g.beginPath(); g.moveTo(cx - 30 * K, floor - 18 * K); g.lineTo(cx + 30 * K, floor - 18 * K); const end = floor - 18 * K + (h - floor + 20 * K) * roll, wider = 30 * K + 46 * K * roll; g.lineTo(cx + wider, end); g.lineTo(cx - wider, end); g.fill()
+  g.strokeStyle = '#ffd75e'; g.lineWidth = 2; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(cx + s * 26 * K, floor - 18 * K); g.lineTo(cx + s * (wider - 6 * K), end); g.stroke() }
+  const T = o.still ? 2.6 : t - 1.5
+  if (T > 0) for (let i = 0; i < 5; i++) { const v = T * 0.55 + i * 0.37, u = v % 1, x = (i % 2 ? 1 - u : u) * (w + 40) - 20, y = (tall ? h * 0.3 : h * 0.34) + i * 11 - Math.sin(u * 3.1416) * 20; if (v < i * 0.37 + 0.01) continue; g.save(); g.translate(x, y); g.rotate(T * 14 + i); g.fillStyle = '#c8792c'; sprite(g, boom, -12, -6, 2); g.restore() }
+  // The throne.
+  const sink = (1 - ease((t - 0.25) / 0.6)) * 90 * (o.still ? 0 : 1), by = floor - 14 * K
+  g.save(); g.beginPath(); g.rect(0, 0, w, floor - 10 * K); g.clip(); g.translate(0, sink)
+  const arch = (c, r, up) => { g.fillStyle = c; g.beginPath(); g.moveTo(cx - r, by); g.lineTo(cx - r, by - up + r * 0.7); g.quadraticCurveTo(cx - r, by - up, cx, by - up - r * 0.25); g.quadraticCurveTo(cx + r, by - up, cx + r, by - up + r * 0.7); g.lineTo(cx + r, by); g.fill() }
+  arch('#8a6212', 70 * K, 212 * K); arch('#f0c648', 66 * K, 208 * K); arch('#8e0f1c', 55 * K, 194 * K); arch('#b01726', 50 * K, 188 * K)
+  g.fillStyle = '#8e0f1c'; for (let j = 0; j < 7; j++) for (let i = -2; i <= 2; i++) g.fillRect(cx + (i + (j % 2) / 2) * 20 * K - 1, by - 180 * K + j * 22 * K, 3, 3)
+  g.fillStyle = '#f0c648'; for (const s of [-1, 1]) { g.beginPath(); g.arc(cx + s * 66 * K, by - 172 * K, 9 * K, 0, 6.3); g.fill() }
+  // The cape behind, him, and the cape and the fur in front.
+  const py = by - 30 * K, red = '#d3182a'
+  g.fillStyle = '#a30f1e'; g.beginPath(); g.moveTo(cx - 40 * K, py - 62 * K); g.quadraticCurveTo(cx - 88 * K, py - 30 * K, cx - 92 * K, by + 6); g.lineTo(cx + 92 * K, by + 6); g.quadraticCurveTo(cx + 88 * K, py - 30 * K, cx + 40 * K, py - 62 * K); g.fill()
+  o.portrait(g, 'tomic', 0, Math.round(cx), Math.round(py + 6 * K), K)
+  g.fillStyle = red; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(cx + s * 30 * K, py - 66 * K); g.quadraticCurveTo(cx + s * 92 * K, py - 62 * K, cx + s * 104 * K, by + 8); g.lineTo(cx + s * 16 * K, by + 8); g.quadraticCurveTo(cx + s * 34 * K, py - 20 * K, cx + s * 30 * K, py - 66 * K); g.fill() }
+  g.fillStyle = red; g.fillRect(cx - 60 * K, py + 2 * K, 120 * K, by + 8 - py)
+  for (const s of [-1, 1]) { const at = (u) => [cx + s * (35 - 15 * u * u) * K, py + (-70 + 98 * u) * K]; g.fillStyle = '#fffaf0'; for (let i = 0; i <= 26; i++) { const [x, y] = at(i / 26); g.beginPath(); g.arc(x + Math.sin(i * 2.4) * K, y, (9.5 + Math.sin(i * 1.7)) * K, 0, 6.3); g.fill() } g.fillStyle = '#1b1b22'; for (let i = 0; i < 7; i++) { const [x, y] = at((i + 0.5) / 7); g.beginPath(); g.ellipse(x + (i % 2 ? 3.5 : -3.5) * K, y, 1.6 * K, 3.2 * K, 0, 0, 6.3); g.fill() } }
+  // The crown. Too big.
+  { const x = cx - 2 * K, y = py - (138 + (o.still ? 0 : Math.max(0, 1 - (t - 0.9) / 0.35) * 60)) * K; g.fillStyle = '#f5cf4e'; g.beginPath(); g.moveTo(x - 31 * K, y + 24 * K); g.lineTo(x - 37 * K, y - 8 * K); g.lineTo(x - 18 * K, y + 7 * K); g.lineTo(x, y - 15 * K); g.lineTo(x + 18 * K, y + 7 * K); g.lineTo(x + 37 * K, y - 8 * K); g.lineTo(x + 31 * K, y + 24 * K); g.fill(); g.fillStyle = '#c99a20'; g.fillRect(x - 31 * K, y + 17 * K, 62 * K, 7 * K); g.fillStyle = '#e5261f'; for (const i of [-20, 0, 20]) { g.beginPath(); g.arc(x + i * K, y + 20 * K, 3 * K, 0, 6.3); g.fill() } g.fillStyle = '#d8f23c'; for (const [i, j] of [[-37, -8], [0, -15], [37, -8]]) { g.beginPath(); g.arc(x + i * K, y + j * K, 4.5 * K, 0, 6.3); g.fill() } }
+  g.restore()
+  // And then the whole country turns up.
+  if (T > 0) {
+    for (let i = 0; i < (tall ? 5 : 6); i++) { const s = i % 2 ? 1 : -1, size = 2, span = w / 2 + 60, x0 = (T - i * (tall ? 0.85 : 0.45)) * 92, u = (T * 1.5 + i * 0.37) % 1, air = Math.min(1, u / 0.78); if (x0 < 0) continue; const x = s > 0 ? x0 - 48 : w - x0 + 48 - 24 * size; if (x0 > w + 90) continue; g.fillStyle = ['#4a1d08', '#331204', '#5b260c'][i % 3]; sprite(g, air < 1 && air > 0.08 ? leap : land, x, floor + (12 + i * 7) * (tall ? 1 : 0.3) - 18 * size + 8 - Math.sin(air * 3.1416) * 15 * size, size, s < 0) }
+    for (let i = 0; i < 2; i++) { const x0 = (T - 0.3 - i * 0.7) * 46; if (x0 < 0) continue; g.fillStyle = '#3f7a34'; sprite(g, croc, i ? w - x0 : x0 - 48, h - o.foot - 20 - (tall ? i * 20 : i * 4), 2, !!i) }
+  }
+  const y = tall ? Math.max(12, h * 0.035) : 7
+  if (t > 1.1) say(o, tall ? ['YOU HAVE TO', 'BEAT THE LORD'] : ['YOU HAVE TO BEAT THE LORD'], tall ? y + 14 : y, o.ink.ball, w - (tall ? 20 : 90))
+  return lit
+}
+
+// Part three. Stripes, a flash, and the two of them across from each other.
+function battle(o, t) {
+  const { g, w, h, tall, id } = o, box0 = h - o.foot - (tall ? 66 : 46), low = box0
+  g.fillStyle = '#eef6d8'; g.fillRect(0, 0, w, h); g.fillStyle = '#dcebb8'; for (let y = 0; y < low; y += 8) g.fillRect(0, y, w, 3)
+  const inn = o.still ? 1 : ease((t - 0.55) / 0.7), disc = (x, y, r) => { g.fillStyle = '#a9c56b'; g.beginPath(); g.ellipse(x, y, r, r * 0.24, 0, 0, 6.3); g.fill(); g.fillStyle = '#c6dd8a'; g.beginPath(); g.ellipse(x, y - 1, r * 0.86, r * 0.18, 0, 0, 6.3); g.fill() }
+  const k = tall ? 1 : Math.min(1, h / 230), hx = w * (tall ? 0.74 : 0.72) + (1 - inn) * w, hy = tall ? low * 0.56 : low * 0.66, mx = w * (tall ? 0.33 : 0.27) - (1 - inn) * w, my = low - 4
+  disc(hx, hy, 62 * k); g.save(); g.beginPath(); g.rect(0, 0, w, hy + 2); g.clip(); g.translate(Math.round(hx), 0); g.scale(-1, 1); o.portrait(g, 'tomic', 1, 0, Math.round(hy + 2), (tall ? 0.72 : 0.72) * k); g.restore()
+  disc(mx, my, 70 * k); o.person(g, id, 'ready', 0, mx, my, { near: true, side: 1, time: t, scale: (tall ? 2.5 : 1.75) * k })
+  const plate = (x, y, n, lv, full, right) => { const W = Math.max(tall ? Math.min(w * 0.52, 124) : 132, o.wide(n) + 14), X = right ? x - W : x; g.fillStyle = '#20301c'; g.fillRect(X - 2, y - 2, W + 4, 32); g.fillStyle = '#fbfff0'; g.fillRect(X, y, W, 28); o.text(g, n, X + 6, y + 5, '#20301c'); g.fillStyle = '#20301c'; g.fillRect(X + 6, y + 17, W - 12, 6); g.fillStyle = full > 0.5 ? '#3ec45a' : '#e8a92c'; g.fillRect(X + 7, y + 18, (W - 14) * full, 4); void lv }
+  plate((tall ? 6 : 30) - (1 - inn) * w, tall ? 30 : 26, 'LORD TOMIC', 99, 1, false); plate(w - 8 + (1 - inn) * w, tall ? low * 0.64 : low * 0.76, o.name, 7, 0.35, true)
+  g.fillStyle = '#20301c'; g.fillRect(0, low, w, h - low); g.fillStyle = '#fbfff0'; g.fillRect(4, low + 4, w - 8, h - o.foot - low - 8)
+  const words = tall ? ['LORD TOMIC', 'WANTS TO BATTLE!'] : ['LORD TOMIC WANTS TO BATTLE!'], n = o.still ? 99 : Math.floor(Math.max(0, t - 1.2) * 34), sk = Math.min(1.5, (w - 30) / o.wide(words[words.length - 1])); let used = 0
+  words.forEach((l, i) => { o.text(g, l.slice(0, Math.max(0, n - used)), 14, low + 13 + i * 18, '#20301c', { scale: sk }); used += l.length })
+  // Shutters closing and opening, and nothing that flashes.
+  if (t < 0.9 && !o.still) { const u = t < 0.45 ? t / 0.45 : 1 - (t - 0.45) / 0.45, N = 10; g.fillStyle = '#0b0d14'; for (let i = 0; i < N; i++) { const q = Math.ceil((h / N) * 1), len = w * clamp1(u * 1.5 - (i % 5) * 0.1); g.fillRect(i % 2 ? w - len : 0, Math.floor((i * h) / N), len, q + 1) } return t >= 0.45 }
+  return true
+}
+const part = (t) => (t < beats[0] ? 0 : t < beats[1] ? 1 : 2)
+function escape(o) {
+  const n = part(o.t), t = o.t - (n ? beats[n - 1] : 0)
+  if (n === 2 && t < 0.45 && !o.still) throne(o, beats[1] - beats[0] + t)
+  const cut = (k) => { if (o.still) return; const u = clamp1(t / 0.3); if (u < 1) { o.g.fillStyle = '#0b0d14'; o.g.fillRect(0, 0, o.w, (o.h / 2) * (1 - ease(u))); o.g.fillRect(0, o.h - (o.h / 2) * (1 - ease(u)), o.w, o.h / 2 + 1) } void k }
+  if (n === 0) airport(o, t); else if (n === 1) { throne(o, t); cut() } else if (o.still || t >= 0.45) battle(o, t)
+  else { const u = t / 0.45, N = 10; o.g.fillStyle = '#0b0d14'; for (let i = 0; i < N; i++) { const len = o.w * clamp1(u * 1.5 - (i % 5) * 0.1); o.g.fillRect(i % 2 ? o.w - len : 0, Math.floor((i * o.h) / N), len, Math.ceil(o.h / N) + 1) } }
+}
+
+M.ending={tee,beats,part,escape}}
 {// What his big shot looks like while it is in the air, and what the ground does about it. One for each man, from where he is from.
 // Fonseca: Brazil. The drums, his colours behind the ball, GOOOOL. No smoke and no drawn flag in the stand (Jerry, December 31: "this smoke animation is rly bad").
 // Dellavedova: Australia. A kangaroo takes the ball over the other man's head.
@@ -4273,6 +4392,8 @@ const b0 = (m) => m.ball && m.phase === 'live'
 class Screen {
   constructor(el) {
     this.el = el
+    // Black, 300 by 150 in the top left corner, until it has a size and a picture. Nobody sees it before then: main.mjs shows it after the first frame.
+    el.style.visibility = 'hidden'
     this.g = el.getContext('2d', { alpha: false })
     this.back = canvas(1, 1)
     this.crowd = 0
@@ -5121,6 +5242,7 @@ const { foes, everyone, lord, ROUNDS }=M.foes;
 const { Screen, Fx, load, text, wide, wrap, wordmark, tinted, art, ink }=M.screen;
 const { person, bust, people }=M.people;
 const { outback }=M.outback;
+const { tee, escape, part, beats }=M.ending;
 const { editions, pickEdition, tour }=M.editions;
 const { booth }=M.announcer;
 const { feel }=M.feel;
@@ -5204,17 +5326,19 @@ const resume = () => { const k = save.kept; delete save.kept; delete save.vs; if
 // Practice lives on the title page from then on, not beside the tournament (Jerry, December 30: "idk if we need practice and tournament in same place").
 let first = false
 const played = () => { first = false; save.ready = 1; keep(); step = -1; tournament() }
+// Round one from the top is practice first, with SKIP in the corner (Jerry, December 31: "for any normal person.. they should be prompted to practice before the first round").
+const warmup = () => { first = true; drawn(() => lessons(0), 'PRACTICE') }
 const picking = () => mode === 'who' || mode === 'rivals', cast = () => (mode === 'rivals' ? everyone : heroes)
 function who() {
   first = false
-  go('who', heroes.map((h) => [h.name, () => { save.hero = h.id; keep(); if (admin) return rounds(); if (save.ready) return tournament(); first = true; drawn(() => lessons(0), 'PRACTICE') }]))
+  go('who', heroes.map((h) => [h.name, () => { save.hero = h.id; keep(); if (admin) return rounds(); if (save.ready) return tournament(); warmup() }]))
   pick = Math.max(0, heroes.findIndex((h) => h.id === save.hero))
   look(0)
   sound('card', pick)
 }
 function rounds() {
   sound('slide')
-  go('chapters', foes.slice(1).concat(lord).map((f, i) => [`${['Q1', 'Q2', 'Q3', 'QF', 'SF', 'FINAL', 'BOSS'][i]} ${f.name}`, () => { delete save.kept; delete save.vs; Object.assign(save, { who: save.hero, round: i + 1, won: 0, lost: 0, fell: 0, posts: {}, ready: 1 }); keep(); i > 5 ? versus(true) : road() }]))
+  go('chapters', foes.slice(1).concat(lord).map((f, i) => [`${['Q1', 'Q2', 'Q3', 'QF', 'SF', 'FINAL', 'BOSS'][i]} ${f.name}`, () => { delete save.kept; delete save.vs; Object.assign(save, { who: save.hero, round: i + 1, won: 0, lost: 0, fell: 0, ready: 1 }); keep(); i > 5 ? getaway() : i ? road() : warmup() }]))
 }
 function rivals() {
   const was = save.vs
@@ -5245,7 +5369,7 @@ function road(won) { hopFrom = won ? save.round - 1 : save.round; go('road'); sa
 // Back to the first round of qualifying, for the man you are playing and nobody else (Jerry, December 31: "why when i play its not letting me play the qualies").
 const again = () => mode === 'road' && save.round > 1 && !ed.all
 const over = (x, y) => again() && (s.tall ? y > s.h - s.foot - 24 && Math.abs(x - s.w / 2) < 60 : x > s.w - s.right - 90 && y > s.h - s.foot - 26)
-function restart() { if (!settled(0.25)) return; Object.assign(save, { round: 1, won: 0, lost: 0, fell: 0, posts: {} }); keep(); sound('slide'); road() }
+function restart() { if (!settled(0.25)) return; Object.assign(save, { round: 1, won: 0, lost: 0, fell: 0 }); keep(); sound('slide'); warmup() }
 function look(step) {
   const all = cast()
   if (step) { pick = (pick + step + all.length) % all.length; sound('card', pick); feel.event('menu'); turnedAt = now }
@@ -5670,11 +5794,17 @@ function finish(won, quit = false) {
   keep()
   if (!quit) talk(won ? 'yourMatch' : 'hisMatch', { force: true })
   if (won && !quit && !m.final) fetchPost(); else post = drop(post)
-  go('card', won ? save.round > 6 ? [['PLAY AGAIN', then(next)], ...(framed ? [] : [['SHOP', shop]])] : [['NEXT', then(forward)]] : [['REMATCH', then(() => versus())]])
+  go('card', won ? save.round > 7 || (save.round > 6 && ed.all) ? ed.all || inApp ? [['PLAY AGAIN', then(next)], ...(framed ? [] : [['SHOP', shop]])] : [['NEXT', prize]] : [['NEXT', then(save.round > 6 ? next : forward)]] : [['REMATCH', then(() => versus())]])
 }
+const FREE = 'YOU MADE IT OUT OF AUSTRALIA'
 let onFire = -9, thud = 0
-// The title is won. PLAY AGAIN, and somebody has pulled up a chair.
-const next = () => { if (save.round === 7 && !save.lord && !ed.all) return versus(); venue(1); who() }
+// The title is won, and somebody is in the way of the airport. Every time, not only the first (Jerry, December 31: "you have to beat tomic to make it out of australia").
+const next = () => { if (save.round === 7 && !ed.all) return go('tee', [['NEXT', getaway], ...(framed ? [] : [['SHOP', shop]])]); venue(1); who() }
+const getaway = () => { cue = -1; go('escape') }
+// Beat him and there is a number to text. They write first, from their own phone, so nothing is collected here (Jerry, December 31: "easiest way that we get contact with them").
+// On the web only. The app has no prize in it.
+const PRIZE = '8059149076', SAYS = 'I BEAT TOMIC', inApp = !!globalThis.webkit?.messageHandlers?.tennis
+const prize = () => { cue = -1; go('prize', [['TEXT IT', () => { location.href = `sms:+1${PRIZE}?&body=${encodeURIComponent(SAYS)}` }], ['PLAY AGAIN', next], ...(framed ? [] : [['SHOP', shop]])]) }
 function forward() { save.round < 7 ? road(true) : versus(true) }
 /*web*/
 // Play as Zheng and the fan page has something to say about it. His own page is one tap away.
@@ -5909,7 +6039,7 @@ function pause() {
 
 // One small arrow in the corner of every screen that leads to the next one.
 const back = () => { backing = true; try { backs[mode]() } finally { backing = false } }
-const backs = { chapters: () => (admin && !menu.some((i) => i[0] === 'PRACTICE MATCH') ? who() : title()), rivals: () => practice(), road: () => who(), who: () => title(), versus: () => (save.kept ? rivals() : who()), card: () => title(), meme: () => title() }
+const backs = { chapters: () => (admin && !menu.some((i) => i[0] === 'PRACTICE MATCH') ? who() : title()), rivals: () => practice(), road: () => who(), who: () => title(), versus: () => (save.kept ? rivals() : who()), card: () => title(), meme: () => title(), tee: () => title(), escape: () => title(), prize: () => title() }
 function arrow() {
   const x = s.left + 8, y = s.top + 9
   for (const [c, o] of [[ink.dark, 1], ['#ffffff', 0]]) { s.g.fillStyle = c; for (let k = 0; k < 6; k++) for (const d of [-1, 1]) s.g.fillRect(x + k - o, y + 6 + d * k - o, 2 + 2 * o, 2 + 2 * o) }
@@ -5953,7 +6083,7 @@ addEventListener('keydown', (e) => {
     return
   }
   if (again() && e.code === 'KeyR') return restart()
-  if ((mode === 'versus' || mode === 'road') && hit) return skip()
+  if ((mode === 'versus' || mode === 'road' || mode === 'escape') && hit) return skip()
   if (mode !== 'play') return
   hand = 'keys'
   if (m.phase === 'quit') return hit && m.age > 0.6 && m.leave()
@@ -5984,7 +6114,7 @@ el.addEventListener('pointerdown', (e) => {
     return
   }
   if (over(x, y)) return restart()
-  if (mode === 'versus' || mode === 'road') return void (finger = { id: e.pointerId, menu: 0, turn: true, y })
+  if (mode === 'versus' || mode === 'road' || mode === 'escape') return void (finger = { id: e.pointerId, menu: 0, turn: true, y })
   if (mode !== 'play') return
   if (skipping() && x > s.w - s.right - 74 && y < s.top + 32) { if (!curtain) { sound('move'); drawn(played) } return }
   if (x > s.w - s.right - 30 && y < s.top + 32) return pause()
@@ -6067,7 +6197,7 @@ const bars = {
 if (bars.phone) { document.documentElement.classList.add('tall'); addEventListener('scroll', () => { bars.moved = performance.now() }, { passive: true }) }
 // A finger going up, only while Safari is sitting on the game, and only where there is nothing to play yet.
 function lifts() {
-  if (!bars.pan || s.tall || !['gate', 'title', 'who', 'rivals', 'road', 'chapters', 'versus', 'pause', 'meme', 'post', 'card'].includes(mode)) return
+  if (!bars.pan || s.tall || !['gate', 'title', 'who', 'rivals', 'road', 'chapters', 'versus', 'pause', 'meme', 'post', 'card', 'tee', 'escape', 'prize'].includes(mode)) return
   const g = s.g, w = wide('SWIPE UP'), x = Math.round(s.w - s.right - w / 2 - 6), low = s.h - s.foot - 14, u = calm.matches ? 0.3 : (now * 0.9) % 1
   text(g, 'SWIPE UP', x, low, ink.ball, { align: 0.5, edge: ink.dark })
   for (let i = 0; i < 2; i++) { const y = Math.round(low - 10 - i * 7 - u * 6); g.globalAlpha = Math.min(1, 2 - 2 * u); for (const [c, o] of [[ink.dark, 1], [ink.ball, 0]]) { g.fillStyle = c; for (let k = 0; k < 5; k++) for (const d of [-1, 1]) g.fillRect(x + d * k - o, y + k - o, 2 + 2 * o, 2 + 2 * o) } g.globalAlpha = 1 }
@@ -6076,7 +6206,7 @@ document.addEventListener('gesturestart', (e) => e.preventDefault())
 
 // ---------- pictures ----------
 let rows = []
-function skip() { if (settled(0.25)) mode === 'road' ? versus(true) : begin() }
+function skip() { if (mode === 'escape') { const n = part(now - at); if (now - at - (n ? beats[n - 1] : 0) > 0.35) n > 1 ? versus() : (at = now - beats[n]); return } if (settled(0.25)) mode === 'road' ? versus(true) : begin() }
 function drawMenu(y, gap = 15, mid = s.w / 2) {
   const g = s.g, w = Math.max(...menu.map((i) => wide(i[0])))
   const x = Math.round(mid - w / 2)
@@ -6094,6 +6224,7 @@ function button(label, x, y, k = 2, on = true) {
   text(g, label, Math.round(x), y + 5, ink.dark, { align: 0.5, scale: k })
   return { x, y: y + h / 2, w: w + 8, h: h + 8 }
 }
+const kit = (t) => ({ g: s.g, w: s.w, h: s.h, foot: s.foot, tall: s.tall, t: calm.matches && mode === 'tee' ? 9 : t, still: calm.matches, id: save.hero, name: hero(save.hero).name, text, wide, person, portrait, headshot, ink })
 const mix = (t) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3
 const tint = (c, k) => '#' + [1, 3, 5].map((i) => Math.max(0, Math.min(255, Math.round(parseInt(c.slice(i, i + 2), 16) * k))).toString(16).padStart(2, '0')).join('')
 const bald = everyone.find((f) => f.id === 'mannarino')
@@ -6461,11 +6592,33 @@ const views = {
     const by = y + pick * gap + 4
     s.disc(x - 12, Math.round(by), 5, ink.dark); s.disc(x - 12, Math.round(by), 4, ink.ball)
   },
+  tee(t) {
+    tee(kit(t)); if (t < 0.03) at1(0, 'game')
+    if (s.tall) return drawMenu(s.h - s.foot - 16 - (menu.length - 1) * 18, 18)
+    drawMenu(Math.round(s.h / 2 - menu.length * 10), 22, Math.round(s.w * 0.8))
+  },
+  escape(t) {
+    const n = part(t); escape(kit(t))
+    if (n === 0 && t > 1.55) at1(1, 'sore'); if (n === 1) at1(2, 'boom', 0, 8); if (n === 2) at1(3, 'boom', 0, 5)
+    if (t > beats[2]) versus()
+  },
+  // A text, ready to send. The number in big letters, for somebody at a desk.
+  prize(t) {
+    const g = s.g, { tall } = s, room = s.w - 16, top = tall ? Math.max(s.top + 30, Math.round(s.h * 0.1)) : Math.max(8, Math.round(s.h * 0.1) - 6), W = Math.min(room, 230), k = fits2('WOAH', W)
+    g.fillStyle = '#0b1238'; g.fillRect(0, 0, s.w, s.h)
+    text(g, 'WOAH', s.w / 2, top, ink.ball, { align: 0.5, scale: tall ? Math.max(4, k) : 3 })
+    const y = top + (tall ? 50 : 34), in1 = calm.matches ? 1 : mix((t - 0.35) / 0.35), say = Math.min(2, fits2(SAYS, W - 30)), bw = Math.min(W, wide(SAYS) * say + 30), bx = (s.w + W) / 2 - bw + (1 - in1) * s.w, bh = tall ? 40 : 30
+    g.fillStyle = '#34c759'; g.beginPath(); g.roundRect(bx, y, bw, bh, 15); g.fill(); g.beginPath(); g.moveTo(bx + bw - 18, y + bh - 12); g.quadraticCurveTo(bx + bw - 2, y + bh + 2, bx + bw + 6, y + bh + 2); g.quadraticCurveTo(bx + bw - 1, y + bh - 6, bx + bw - 1, y + bh - 16); g.fill()
+    text(g, SAYS, bx + bw / 2, y + bh / 2 - 4 * say, '#fff', { align: 0.5, scale: say }); if (t > 0.35) at1(1, 'pick')
+    const num = `${PRIZE.slice(0, 3)}-${PRIZE.slice(3, 6)}-${PRIZE.slice(6)}`, y2 = y + bh + (tall ? 20 : 12)
+    text(g, 'TEXT IT TO', s.w / 2, y2, '#fff', { align: 0.5, scale: tall ? 1.5 : 1 }); text(g, num, s.w / 2, y2 + (tall ? 20 : 13), '#fff', { align: 0.5, scale: Math.min(2, fits2(num, W)) }); text(g, 'FOR A SECRET PRIZE', s.w / 2, y2 + (tall ? 46 : 35), ink.ball, { align: 0.5, scale: tall ? fits2('FOR A SECRET PRIZE', W) : 1 })
+    drawMenu(tall ? Math.min(s.h - s.foot - menu.length * 20, y2 + 84) : Math.min(s.h - s.foot - 2 - menu.length * 16, y2 + 50), tall ? 20 : 15)
+  },
   versus(t) {
     if (t < 0) return
     const f = rival(), info = ed.all && f !== lord ? bald : f, id = info.id, u = t, seen = save.seen?.[f.id] || 0
     if (u < 0.02) cue = -1
-    poster({ id, plan: f, u, color: bandColor(info), mood: seen % 2, head: info.name, sub: save.kept ? 'PRACTICE MATCH' : ROUNDS[save.round], walk: true, t })
+    poster({ id, plan: f, u, color: bandColor(info), mood: seen % 2, head: info.name, sub: save.kept ? 'PRACTICE MATCH' : save.round === 7 ? 'ESCAPE AUSTRALIA' : ROUNDS[save.round], walk: true, t })
     if (u > planTime(f) + (seen ? 0.2 : 0.7)) begin()
   },
   who(t) {
@@ -6490,7 +6643,7 @@ const views = {
   road(t) {
     const g = s.g, tall = s.tall, n = Math.max(1, Math.min(6, save.round)), info = ed.all ? bald : rival(), [from, N] = n < 4 ? [1, 8] : [4, 8], deep = n - from, rounds = Math.log2(N), won = hopFrom < n && deep > 0
     const others = heroes.filter((h) => h.id !== save.hero), foe = (i) => (ed.all ? bald : foes[i]), me = { id: save.hero, name: hero(save.hero).name }, H = others.map((h) => ({ id: h.id, name: h.name }))
-    const bye = { name: 'BYE' }, line = from > 1 ? [foe(5), H[0], foe(4), me, H[1], ed.all ? H[3] : bald, H[2], foe(6)] : [foe(2), bye, foe(1), me, H[3], { id: 'tomic', name: 'TOMIC' }, bye, foe(3)]
+    const bye = { name: 'BYE' }, line = from > 1 ? [foe(5), H[0], foe(4), me, H[1], ed.all ? H[3] : bald, H[2], foe(6)] : [foe(2), bye, foe(1), me, bye, H[3], bye, foe(3)] // Lord Tomic is not in any draw: you meet him after you have won it
     const mine = line.indexOf(me)
     // Who comes out of each match. You, as far as you have got. The men on your road, up to the day they meet you. After that, blank.
     const seat = [2, 0, 7], who = (k, i) => { if (!k) return line[i]; if (k > deep) return null; if (mine >> k === i) return me; for (let j = k; j < rounds; j++) if (seat[j] >> k === i) return line[seat[j]]; return who(k - 1, i * 2 + ((i + k) % 2)) }
@@ -6566,7 +6719,7 @@ const views = {
     if (!filmed && film?.ok && (king || retired)) filmed = true
     if (filmed && film?.ok && !(film.smash && !film.always && save.snaps % 3 !== 1)) return this.reel(t, film, info)
     const roar = !lastWon && !calm.matches && t > 0.3 && t < 1.1 ? Math.round(Math.sin(t * 60)) : 0
-    const { q, y, floor } = king ? poster({ id: m.hero.id, color: '#8a6a14', mood: 3, head: `${m.hero.name} CHAMPION`, t }) : poster({ id, color: lastWon ? '#1f7a4d' : bandColor(info), mood: lastWon ? (id === 'alcaraz' ? 1 : 3) : 2, head: retired ? `${info.name} RETIRES` : lastWon ? 'YOU WIN' : `${info.name} WINS`, line: lastWon ? '' : why(), t, bob: roar, walk: id === 'tomic' && lastWon ? 'leave' : (id === 'alcaraz' && !!lastWon) || (id === 'mannarino' && !lastWon) })
+    const { q, y, floor } = king ? poster({ id: m.hero.id, color: '#8a6a14', mood: 3, head: `${m.hero.name} CHAMPION`, t }) : poster({ id, color: lastWon ? '#1f7a4d' : bandColor(info), mood: lastWon ? (id === 'alcaraz' ? 1 : 3) : 2, head: retired ? `${info.name} RETIRES` : lastWon ? 'YOU WIN' : `${info.name} WINS`, line: lastWon ? (id === 'tomic' && save.round > 7 ? FREE : '') : why(), t, bob: roar, walk: id === 'tomic' && lastWon ? 'leave' : (id === 'alcaraz' && !!lastWon) || (id === 'mannarino' && !lastWon) })
     drawMenu(s.tall ? Math.min(s.h - s.foot - 18, y + 10) : y + 12, 18, q)
   },
   // The joke, in whatever shape suits him, and the account under it. Real type, real photos.
@@ -6592,7 +6745,7 @@ const views = {
   },
   // Upright he fills the top and the words stand under him. Sideways he fills the left.
   reel(t, film, info) {
-    const g = s.g, tall = s.tall, { v } = film, king = lastWon && m.final, color = king ? ink.gold : lastWon ? '#1f7a4d' : bandColor(info), head = king ? `${m.hero.name} CHAMPION` : retired ? `${info.name} RETIRES` : lastWon ? 'YOU WIN' : `${info.name} WINS`, line = king ? 'AUSTRALIAN OPEN' : lastWon ? '' : why()
+    const g = s.g, tall = s.tall, { v } = film, king = lastWon && m.final, color = king ? ink.gold : lastWon ? '#1f7a4d' : bandColor(info), head = king ? `${m.hero.name} CHAMPION` : retired ? `${info.name} RETIRES` : lastWon ? 'YOU WIN' : `${info.name} WINS`, line = king ? 'AUSTRALIAN OPEN' : lastWon ? (m.foeInfo.id === 'tomic' && save.round > 7 ? FREE : '') : why()
     if (calm.matches) { if (!v.paused) v.pause(); if (Math.abs(v.currentTime - film.hit) > 0.2) v.currentTime = film.hit } else if (v.paused) v.play().catch(() => {})
     const W = tall ? s.w : Math.round(s.w * (film.wide ? 0.64 : 0.56)), room = (tall ? s.w : s.w - W - s.right) - 12, heads = biggest(head, room) > 1 || !head.includes(' ') ? [head] : head.split(' '), k = Math.min(...heads.map((h) => named(h, room + 6)))
     const lines = king ? [line] : line ? wrap(line, Math.floor(room / fits2(line.split(' ').sort((a, b) => wide(b) - wide(a))[0], room))) : [], size = lines.length ? Math.min(...lines.map((l) => fits2(l, room))) : 1, need = heads.length * 20 + lines.length * 11 * size + 32 + menu.length * 18
@@ -6875,6 +7028,7 @@ function frame(t) {
   // A phone that cannot keep up gets the plainer picture, once, for good.
   heavy += (performance.now() - from - heavy) * 0.02
   if (heavy > 10 && !s.plain && mode === 'play') { s.plain = true; s.key = '' }
+  if (el.style.visibility) el.style.visibility = ''
   requestAnimationFrame(frame)
 }
 let heavy = 0
@@ -6886,7 +7040,7 @@ if (host) {
 // Swinging the phone, or an app around the game, plays through the same three verbs.
 const swing = (kind = 'drive', aim = 0, ago = 0) => {
   if (picking()) return aim ? look(aim) : settled(0.4) && choose(pick)
-  if (mode === 'versus' || mode === 'road') return skip()
+  if (mode === 'versus' || mode === 'road' || mode === 'escape') return skip()
   if (mode === 'play' && m.phase === 'quit') return m.age > 0.6 && m.leave()
   if (mode === 'play') return m.phase === 'point' ? m.age > 0.45 && m.advance() : m.press(kind, aim, when(performance.now() - ago * 1000))
 }

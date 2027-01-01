@@ -1400,6 +1400,7 @@ class Match {
       this.stats[why === 'ace' ? 'aces' : why === 'winner' ? 'winners' : 'errors']++
     } else { this.him++; this.heat = 0 }
     if (this.sets && this.setOver) this.sets[won ? 0 : 1]++
+    if (!this.lesson) (this.log ??= []).push([won, this.shots])
     const tanked = this.tank && won && this.shots < 3
     this.result = { won, why, how: this.ball.fault, move: won ? null : this.ball.move, shots: this.shots, caught: won ? null : this.lately }
     // On the line, or a whisker over it: how many millimetres, from the edge of the ball to the edge of the line.
@@ -6430,7 +6431,7 @@ function faces() {
 // ---------- how he took it ----------
 // x, y: where he stands in the picture, y for his head when the phone is sideways. hit: when the racket goes, in seconds.
 const films = {
-  'tien-t': { x: 0.5, y: 0.1, hit: 2.2 }, 'fonseca-t': { x: 0.5, y: 0.6, hit: 0.8 }, 'michelsen-t': { x: 0.5, y: 0.2, hit: 2.6 }, 'zheng-t': { x: 0.5, y: 0, hit: 2 }, 'dellavedova-t': { x: 0.5, y: 0.2, hit: 3 },
+  'tien-t': { x: 0.5, y: 0.1, hit: 2.2 }, 'fonseca-t': { x: 0.5, y: 0.6, hit: 0.8 }, 'michelsen-t': { x: 0.5, y: 0.2, hit: 2.6 }, 'zheng-t': { x: 0, y: 0, hit: 2 }, 'dellavedova-t': { x: 0.5, y: 0.2, hit: 3 },
   'federer-r': { wide: 1, hit: 2.4 }, 'nadal-r': { wide: 1, x: 0.4, hit: 1.6 },
   'alcaraz-l': { x: 0.45, hit: 1, smash: 1, always: 1, y: 0.4 }, 'alcaraz-w': { x: 0.55, y: 0.05 }, 'kyrgios-l': { x: 0.55, y: 0.15, hit: 1.2, smash: 1 }, 'kyrgios-w': { x: 0.5, y: 0.1 }, 'shelton-l': { x: 0.5, y: 0.5 }, 'shelton-w': { x: 0.5 },
   'djokovic-l': { x: 0.5, y: 0.1 }, 'djokovic-w': { x: 0.55 }, 'mannarino-l': { x: 0.95, y: 0.9, rise: 1.6 }, 'mannarino-w': { x: 0.5 }, 'federer-l': { x: 0.3, y: 0.05 }, 'nadal-w': { x: 0.75, y: 0 }, 'sinner-w': { x: 0.45, y: 0.05 }, 'tomic-l': { x: 0.6, y: 0.1 }, 'tomic-w': { x: 0.3, y: 0.1 }, 'tomic-a': { x: 1, y: 0.2 }, 'tomic-b': { x: 0.5, y: 0.2 }, 'tomic-c': { x: 0.5, y: 0.4 }, 'sinner-l': { x: 0.5, y: 0.2 }, 'federer-w': { x: 0.5, y: 0.2 }, 'nadal-l': { x: 0.45, y: 0.3 },
@@ -6934,7 +6935,7 @@ const views = {
     g.drawImage(film.live || !film.still ? v : film.still, (v.videoWidth - cw) * film.x, (v.videoHeight - ch) * (film.rise ? film.y * Math.max(0, 1 - v.currentTime / film.rise) : film.y ?? 0.5), cw, ch, 0, 0, W, H)
     g.imageSmoothingEnabled = false
     g.fillStyle = tint(color, 1.25); tall ? g.fillRect(0, H, s.w, 2) : g.fillRect(W, 0, 2, s.h)
-    if (king && m.hero.id === 'zheng') result(g, (W - Math.min(W - 16, 220)) / 2, H - 64, Math.min(W - 16, 220))
+    if (king && m.hero.id === 'zheng' && m.over) result(g, (W - Math.min(W - 16, 220)) / 2, H - 64, Math.min(W - 16, 220))
     // You feel the racket go.
     if (film.smash && !calm.matches) { const now0 = v.currentTime; if (film.was < film.hit && now0 >= film.hit) { sound('smash'); s.shake = 9; feel.event('shank', { alone: true }) } film.was = now0 }
     const q = tall ? s.w / 2 : Math.round(W + (s.w - s.right - W) / 2), y = tall ? H + Math.max(14, Math.round((s.h - s.foot - H - need) / 2) + 14) : Math.round((s.h - need) / 2) + 4
@@ -6944,18 +6945,27 @@ const views = {
   },
 }
 // @michaelzhenglover's picture came with another man's score on it. This goes in its place: the final you just won (Jerry, December 31: "if you remake it should be with right scorecard", and only there).
-const full = { zheng: ['Michael Zheng', 'US'], alcaraz: ['Carlos Alcaraz', 'ES'] }
+const full = { zheng: ['Zheng', 'US'], alcaraz: ['Alcaraz', 'ES'] }
 const flagOf = (c) => String.fromCodePoint(...[...c].map((l) => 127397 + l.charCodeAt(0)))
+// A final is best of five (Jerry, December 31: "it should be best of 5 for scoreline"). One match here is first to four points, so each point is a set, in the order they went:
+// a clean 4-0 is three straight, every point he took is a set he took, and 4-3 goes to a tiebreak in the fifth. How long the rallies were sets how close it was.
+function fiveSets(m) {
+  let run = m.log?.length === m.you + m.him ? [...m.log] : [...Array(m.him).fill([false, 3]), ...Array(m.you).fill([true, 4])]
+  const drop = (won, keep) => { while (run.filter((p) => p[0] === won).length > keep) run.splice(run.findIndex((p) => p[0] === won), 1) }
+  drop(true, 3); drop(false, 2)
+  return run.map(([won, shots], i) => { const a = i === 4 && m.him === 3 ? [7, 6] : [6, 2 + (shots + i) % 3]; return won ? a : a.reverse() })
+}
 function result(g, x, y, w) {
   const font = (n, b) => (g.font = `${b} ${n}px -apple-system, "Helvetica Neue", Arial, sans-serif`), put = (str, a, b, c, n, bold = 700, right) => { font(n, bold); g.fillStyle = c; g.textAlign = right ? 'right' : 'left'; g.fillText(str, a, b); g.textAlign = 'left' }
   g.save(); g.textBaseline = 'alphabetic'; g.fillStyle = '#fbfcfa'; g.beginPath(); g.roundRect(x, y, w, 56, 5); g.fill()
   put('Final', x + 8, y + 12, '#14124f', 8.5); put('Australian Open', x + w - 8, y + 12, '#6d7280', 7, 500, true)
-  for (const [i, id, n] of [[0, m.hero.id, m.you], [1, m.foeInfo.id, m.him]]) {
+  const sets = fiveSets(m)
+  for (const [i, id] of [[0, m.hero.id], [1, m.foeInfo.id]]) {
     const v = y + 26 + i * 19, b = headBox(id), k = 12.5 / b.u
     g.save(); g.beginPath(); g.arc(x + 16, v, 7.5, 0, 6.2832); g.fillStyle = '#14124f'; g.fill(); g.clip(); headshot(g, id, 0, x + 16, v + 5.6, k); g.restore()
     put(flagOf(full[id][1]), x + 28, v + 3.5, '#14124f', 10); put(full[id][0], x + 43, v + 3, '#1c5a78', 8.5)
-    if (!i) { font(8.5, 700); const a = x + 43 + g.measureText(full[id][0]).width + 6; g.strokeStyle = '#1e8a3c'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(a, v); g.lineTo(a + 2.4, v + 2.6); g.lineTo(a + 7, v - 3.2); g.stroke() }
-    put(String(n), x + w - 10, v + 3.4, '#14124f', 10, 700, true)
+    if (!i) { font(8.5, 700); const a = x + 43 + g.measureText(full[id][0]).width + (w < 190 ? 4 : 6); g.strokeStyle = '#1e8a3c'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(a, v); g.lineTo(a + 2.4, v + 2.6); g.lineTo(a + 7, v - 3.2); g.stroke() }
+    sets.forEach((q, k) => put(String(q[i]), x + w - 10 - (sets.length - 1 - k) * (w < 190 ? 10 : 14), v + 3.4, q[i] > q[1 - i] ? '#14124f' : '#8b90a0', 10, q[i] > q[1 - i] ? 700 : 500, true))
   }
   g.restore()
 }

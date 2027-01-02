@@ -7805,6 +7805,10 @@ function controller() {
 function frame(t) {
   const dt = Math.min(0.05, Math.max(0, (t - last) / 1000))
   last = t
+  // In a shop page the X is in the corner the pause mark needs during a point, so it waits for the pause.
+  // And half a second more: it comes up under the finger that paused, and that same tap would close the game.
+  if (mode === 'play') playedAt = t
+  if (host) frameElement.classList.toggle('tto-playing', t - playedAt < 500)
   if (!seen) return requestAnimationFrame(frame) // scrolled away
   if (!hand0) advance(dt)
   try { controller() } catch {} // some frames are not allowed to look
@@ -7822,18 +7826,17 @@ function frame(t) {
   if (served) flying()
   sweep()
   s.end(now)
-  // In a shop page the X is in the corner the pause mark needs during a point, so it waits for the pause.
-  if (host) frameElement.classList.toggle('tto-playing', mode === 'play')
   // A phone that cannot keep up gets the plainer picture, once, for good.
   heavy += (performance.now() - from - heavy) * 0.02
   if (heavy > 10 && !s.plain && mode === 'play') { s.plain = true; s.key = '' }
   if (el.style.visibility) el.style.visibility = ''
   requestAnimationFrame(frame)
 }
-let heavy = 0
+let heavy = 0, playedAt = -1e9
 let hand0 = false, seen = true
 if (host) {
-  new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (!seen) pause() }).observe(el)
+  new IntersectionObserver((all) => { seen = all.at(-1).isIntersecting; // a slow phone sends gone and back together: the last one is now
+    if (!seen) pause() }).observe(el)
   globalThis.tennisOpen = { start() { booth.load(globalThis.TENNIS_VOICE); wake(); el.focus(); if (mode === 'title' || mode === 'gate') choose(0) }, stop: () => (mode === 'versus' ? title() : pause()) }
 }
 // Swinging the phone, or an app around the game, plays through the same three verbs.

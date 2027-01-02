@@ -3897,7 +3897,7 @@ function person(g, id, act, t, x, y, { near = false, side = 1, time = 0, scale =
     // Where the middle of the strings landed.
     const q = strings(p.fix ? struck(p, p.fix, on, id) : p, S, m, id)
     const o = hat()
-    return Object.assign([x + q[0] * k, y + q[1] * k], o && { head: [X + o.x * k - x, Y + o.y * k - y, o.k * k, o.tilt] })
+    return Object.assign([x + q[0] * k, y + q[1] * k], o && { head: [X + o.x * k - x, Y + o.y * k - y, o.k * k, o.tilt, turned || !near] })
   }
   build(id, p, { near: near && !turned, S, m, time, look: look * m, trail: sweep(who, act, t, side * m, S, m, near) })
   if (flash) { cg.globalCompositeOperation = 'source-atop'; cg.globalAlpha = solid; cg.fillStyle = flash; cg.fillRect(0, 0, N, N); cg.globalAlpha = 1; cg.globalCompositeOperation = 'source-over' }
@@ -4136,10 +4136,10 @@ M.outback={leap,land,outback}}
 // Jerry, January 1: "making him into iron literally polished. iron man... fully shiny bc of his challenger run". His own body, recast: no suit and no mask.
 // He is drawn as he always is, on a sheet of his own, and a shader works out the shape of him from that and puts the ground, the sky and the lights in it.
 const vs = 'attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;gl_Position=vec4(a,0.,1.);}'
-const top = 'precision highp float;varying vec2 v;uniform sampler2D s,m;uniform vec2 n;uniform float unit,level,t,foot,tall,hot,gleam;'
+const top = 'precision highp float;varying vec2 v;uniform sampler2D s,m;uniform vec2 n;uniform vec3 bust;uniform float unit,level,t,foot,tall,hot,gleam,big,over;'
 // First the shape of him: how near every part is, his edge with the steps taken out of it, and his own light and dark. Worked out once.
 const shape = top + `
-vec2 B(float r,float a0){vec2 o=vec2(r)/vec2(124.,92.);float k=max(0.,log2(r*2.6)-log2(4.13/unit));vec4 c=texture2D(s,v,k)*2.;for(int i=0;i<8;i++){float a=float(i)*.7854+a0;vec2 d=vec2(cos(a),sin(a));c+=texture2D(s,v+d*o,k)+texture2D(s,v+d*o*.5,k);}c/=18.;return vec2(c.a,dot(c.rgb,vec3(.3,.55,.15)));}
+vec2 B(float r,float a0){vec2 o=vec2(r)/vec2(124.,92.);float k=max(0.,log2(r*2.6)-log2(4.13/unit)+big);vec4 c=texture2D(s,v,k)*2.;for(int i=0;i<8;i++){float a=float(i)*.7854+a0;vec2 d=vec2(cos(a),sin(a));c+=texture2D(s,v+d*o,k)+texture2D(s,v+d*o*.5,k);}c/=18.;return vec2(c.a,dot(c.rgb,vec3(.3,.55,.15)));}
 void main(){vec2 e=B(.7,0.),a=B(1.5,.4),b=B(2.8,.2),c=B(4.6,0.);float h=(b.x*b.x*2.4+c.x*c.x*3.2+a.y*1.3+b.y*1.5)/8.4*255.;gl_FragColor=vec4(floor(h)/255.,fract(h),e.x,a.y);}`
 const fs = top + `
 float H(vec2 o){vec4 q=texture2D(m,v+o);return(floor(q.r*255.+.5)+q.g)/255.*8.4;}
@@ -4154,15 +4154,22 @@ void main(){vec4 q=texture2D(m,v),p=texture2D(s,v);float a=smoothstep(.34,.62,q.
  float shine=gleam;vec3 rough=vec3(.20,.22,.26)+max(0.,dot(mm,normalize(vec3(-.5,.7,.6))))*vec3(.42,.44,.48);
  vec3 iron=mix(rough,sky(r)*vec3(.94,.97,1.02)*(.72+.5*q.a),.35+.65*shine);iron+=pow(max(0.,dot(mm,normalize(vec3(-.4,.66,.64)))),38.)*1.2;iron*=mix(.5,1.,smoothstep(.45,.95,q.b));iron+=vec3(.30,.34,.42)*smoothstep(.55,.15,mm.z)*smoothstep(.5,.8,q.b);
  float glint=fract(t*.42)*2.6-.8;iron+=vec3(1.)*smoothstep(.07,.0,abs(h-v.x*.5+.25-glint))*.9*shine;
+ // From behind, his head is steel like the rest. Turned to you it is a bust: his own face, every line of it, cut in steel, with the same light going over it.
+ // (Jerry, January 1, 2027: "after and during Delladova ult Matt face is blurred fix that head and top".)
+ vec2 hd=(v-bust.xy)*vec2(124.,92.)/max(bust.z,.01);float face=bust.z>0.?smoothstep(1.,.86,length(hd/vec2(21.,20.))):0.;
+ float l=dot(p.rgb/max(p.a,.01),vec3(.3,.55,.15)),soft=q.a/max(q.b,.2),cut=clamp(l+(l-soft)*.9,0.,1.);
+ vec3 bronze=mix(vec3(.05,.07,.11),vec3(.46,.55,.69),smoothstep(.05,.42,cut));bronze=mix(bronze,vec3(.80,.87,.95),smoothstep(.42,.95,cut));bronze=mix(bronze,bronze*(.55+.6*sky(r)),.45);
+ bronze+=pow(max(0.,dot(mm,normalize(vec3(-.5,.6,.62)))),14.)*.22*smoothstep(.12,.4,l)+vec3(1.)*smoothstep(.09,.0,abs(h-v.x*.5+.25-glint))*.5*shine;
+ iron=mix(iron,bronze,face);a=mix(a,p.a,face);
  float line=smoothstep(.035,.0,abs(h-edge))*(1.-step(.999,level))*hot;
- vec3 c=mix(p.rgb/max(p.a,.01),iron,on)+vec3(1.,.72,.3)*line*on;float k=mix(p.a,a,on);gl_FragColor=vec4(min(c,1.)*k,k);}`
+ vec3 c=mix(mix(p.rgb/max(p.a,.01),iron,on),iron,over)+vec3(1.,.72,.3)*line*on;float k=mix(mix(p.a,a,on),a*on,over);gl_FragColor=vec4(min(c,1.)*k,k);}`
 let gl = null, cv = null, dead = false, progs = [], pic = null, map = null, fb = null
 const begin = () => {
   if (gl || dead) return !!gl
   cv = document.createElement('canvas'); gl = cv.getContext('webgl', { premultipliedAlpha: true, antialias: false }); if (!gl) { dead = true; return false }
   cv.addEventListener('webglcontextlost', () => { gl = null; dead = true })
   const make = (k, q) => { const o = gl.createShader(k); gl.shaderSource(o, q); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.warn(gl.getShaderInfoLog(o)); return o }
-  progs = [shape, fs].map((q) => { const p = gl.createProgram(); gl.attachShader(p, make(gl.VERTEX_SHADER, vs)); gl.attachShader(p, make(gl.FRAGMENT_SHADER, q)); gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) dead = true; return { p, l: Object.fromEntries(['s', 'm', 'n', 'unit', 'level', 't', 'gleam', 'hot', 'foot', 'tall'].map((k) => [k, gl.getUniformLocation(p, k)])) } })
+  progs = [shape, fs].map((q) => { const p = gl.createProgram(); gl.attachShader(p, make(gl.VERTEX_SHADER, vs)); gl.attachShader(p, make(gl.FRAGMENT_SHADER, q)); gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) dead = true; return { p, l: Object.fromEntries(['s', 'm', 'n', 'unit', 'level', 't', 'gleam', 'hot', 'foot', 'tall', 'big', 'bust', 'over'].map((k) => [k, gl.getUniformLocation(p, k)])) } })
   if (dead) { gl = null; return false }
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
   const tex = (u, f) => { const o = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, o); for (const [k, q] of [[gl.TEXTURE_MIN_FILTER, f], [gl.TEXTURE_MAG_FILTER, f], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, q); return o }
@@ -4171,23 +4178,30 @@ const begin = () => {
 }
 // The room he needs round his feet, in units of the court's own grid.
 const L = 62, R = 62, U = 78, D = 14, W = L + R, V = U + D
-let sheet = null, square = null
+let sheet = null, square = null, front = false
 // draw(g, x, y): draws him on g with his feet at x, y. level: 0 to 1, how much of him is iron.
 function cast(g, x, y, level, time, draw, { zoom = 1, hot = 1, shine = Math.max(0, level - 0.3) / 0.7 } = {}) {
   if (level <= 0 || !begin()) return draw(g, x, y)
-  const res = Math.min((g.canvas.res || 2) * zoom, zoom > 1 ? 8 : 4), // he is smooth, so more dots than this are only slower
+  const res = Math.min((g.canvas.res || 2) * zoom, zoom > 1 ? 8 : front ? 6 : 4), // he is smooth, so more dots than this are only slower
      w = Math.round(W * res), h = Math.round(V * res)
   if (!sheet || sheet.width !== w || sheet.height !== h) { sheet = document.createElement('canvas'); sheet.width = cv.width = w; sheet.height = cv.height = h; sheet.q = sheet.getContext('2d'); gl.activeTexture(gl.TEXTURE1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, map, 0) }
   sheet.den = g.canvas.den; sheet.res = res
   const q = sheet.q; q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, w, h); q.setTransform(res, 0, 0, res, 0, 0)
   const fx = L + (x - Math.floor(x)), fy = U + (y - Math.floor(y)), at = draw(q, fx, fy)
+  // What is not steel yet, or not any more, is him as he always is, as sharp as ever: only the steel goes on top. (Jerry: "just when metal comes off shouldn't be blurred".)
+  const part = level < 1 && zoom === 1
+  if (part) { const to = y - 58 * (level * 1.12 - 0.04 - 0.035); g.save(); g.beginPath(); g.rect(x - L, y - U, W, to - y + U); g.clip(); draw(g, x, y); g.restore() }
   // A square of a size the card can halve, so a wide blur costs no more than a narrow one.
-  if (!square) { square = document.createElement('canvas'); square.width = square.height = 512; square.q = square.getContext('2d') }
-  square.q.clearRect(0, 0, 512, 512); square.q.drawImage(sheet, 0, 0, 512, 512)
+  const Q = w > 620 ? 1024 : 512
+  if (!square) { square = document.createElement('canvas'); square.q = square.getContext('2d') }
+  if (square.width !== Q) square.width = square.height = Q
+  square.q.clearRect(0, 0, Q, Q); square.q.imageSmoothingQuality = 'high'; square.q.drawImage(sheet, 0, 0, Q, Q)
+  const hd = at?.head; front = !!hd?.[4]
+  const bust = front ? [(fx + hd[0]) / W, 1 - (fy + hd[1] - 15 * hd[2]) / V, hd[2]] : [0, 0, 0]
   gl.viewport(0, 0, w, h); gl.activeTexture(gl.TEXTURE0); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, square); gl.generateMipmap(gl.TEXTURE_2D)
   progs.forEach(({ p, l }, i) => {
     gl.useProgram(p); gl.bindFramebuffer(gl.FRAMEBUFFER, i ? null : fb); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT)
-    gl.uniform1i(l.s, 0); gl.uniform1i(l.m, 1); gl.uniform2f(l.n, w, h); gl.uniform1f(l.unit, res); gl.uniform1f(l.level, level); gl.uniform1f(l.t, time); gl.uniform1f(l.hot, hot); gl.uniform1f(l.gleam, shine); gl.uniform1f(l.foot, D / V); gl.uniform1f(l.tall, 58 / V)
+    gl.uniform1i(l.s, 0); gl.uniform1i(l.m, 1); gl.uniform2f(l.n, w, h); gl.uniform1f(l.unit, res); gl.uniform1f(l.level, level); gl.uniform1f(l.t, time); gl.uniform1f(l.hot, hot); gl.uniform1f(l.gleam, shine); gl.uniform1f(l.foot, D / V); gl.uniform1f(l.tall, 58 / V); gl.uniform1f(l.big, Q > 512 ? 1 : 0); gl.uniform1f(l.over, part ? 1 : 0); gl.uniform3f(l.bust, ...bust)
     // While the shape is being written it must not also be read.
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, i ? map : null); gl.drawArrays(gl.TRIANGLES, 0, 3)
   }); gl.bindTexture(gl.TEXTURE_2D, map)
@@ -4403,11 +4417,11 @@ function streak(g, at, now, long, wide, color) {
 }
 // GOOOOOOOL, the way it is called in Brazil: one letter after another for as long as he has breath, until it has filled the glass. u: seconds since the point was his.
 function gol(g, text, w, h, top, foot, u, still) {
-  const tall = h > w, per = tall ? 4 : 7, rows = tall ? 3 : 2, n = per * rows, k = Math.max(2, Math.floor((w - 8) / per / 7.2)), cw = (w - 8) / per, ch = k * 9.5, y0 = tall ? top + (h - top - foot - ch * rows) * 0.5 : top + 26 + (h - top - foot - 26 - ch * rows) * 0.5
+  const tall = h > w, per = tall ? 4 : 7, rows = tall ? 3 : 2, n = per * rows, head = top + 38, k = Math.max(2, Math.min(Math.floor((w - 8) / per / 8.4), Math.floor((h - foot - head - 4) / rows / 9.5))), cw = (w - 8) / per, ch = k * 9.5, y0 = tall ? top + (h - top - foot - ch * rows) * 0.5 : head + (h - foot - head - ch * rows) * 0.5
   for (let i = 0; i < n; i++) {
     const v = still ? 1 : Math.min(1, Math.max(0, (u - i * (tall ? 0.065 : 0.055)) / 0.14)); if (v <= 0) continue
     const c = i === 0 ? 'G' : i === n - 1 ? 'L' : 'O', r = (i / per) | 0, beat = still ? 0 : Math.sin(u * 11 - i * 0.6) * 1.6
-    text(g, c, 4 + (i % per + 0.5) * cw, y0 + r * ch - (1 - v) * 16 + beat, (i + r) % 2 ? '#ffd91f' : '#1ed76a', { scale: k, align: 0.5, edge: '#062a5e' })
+    text(g, c, 4 + (i % per + 0.5) * cw, Math.max(head, y0 + r * ch - (1 - v) * 16 + beat), (i + r) % 2 ? '#ffd91f' : '#1ed76a', { scale: k, align: 0.5, edge: '#062a5e' })
   }
 }
 // The bandeirao: the flag the whole stand pulls over its own head. Real cloth, src/zheng.mjs, with the proportions of the real flag.
@@ -4649,7 +4663,6 @@ function bowled(o, top, bot) {
   const got = cast(g, cx, hb + rise, Math.max(0.001, level), S ? 0 : t, (G, X, Y) => o.person(G, id, yes ? 'cheer' : 'ready', yes ? Math.min(0.5, S ? 0.5 : u - 1.5) : 0, X, Y, { near: false, side: 1, time: S ? 0 : t, solid: 0 }), { zoom: z, hot, shine: 1 })
   const hd = got?.head || [0, -44, 1], drop = S ? 0 : Math.max(0, 1 - (u - 0.9) / 0.6) ** 1.6 * -h
   if (S || u > 0.9) crown(g, cx + hd[0] * z, hb + rise + (hd[1] - 31 * (hd[2] || 1)) * z + drop, 0.26 * z, hd[3] || 0)
-  if (!S && u > 1.5 && u < 2.3) { const q = (u - 1.5) / 0.8; g.strokeStyle = `rgba(255,255,255,${0.8 * (1 - q)})`; g.lineWidth = 5 * (1 - q) + 1; g.beginPath(); g.arc(cx, hb - size * 0.5, size * (0.3 + q * 0.9), 0, 6.3); g.stroke() }
   return { u: u - 0.88, cx, hb, ry }
 }
 function reward(o, says, number, menuH) {
@@ -5651,7 +5664,7 @@ class Screen {
   score(m) {
     const { g } = this, names = [m.foeInfo.name, m.meName || (m.hero?.short || m.hero?.name) || 'YOU'], pts = m.lesson ? ['', ''] : [m.him, m.you].map((n) => ['0', '15', '30', '40', m.games && !m.setOver ? 'GAME' : m.sets ? 'SET' : 'W'][n]), sets = m.sets && !m.lesson ? [m.sets[1], m.sets[0]] : null, games = sets && m.games ? [m.games[1], m.games[0]] : null
     // In practice there is no score, so it is only as wide as the names, and SKIP has the other corner to itself.
-    const long = Math.max(names[0].length, names[1].length) * 8, w = (m.lesson ? long + 16 : Math.max(9 * 8 + 32, long + 32)) + (sets ? 14 : 0) + (games ? 18 : 0), x = this.tall && !m.lesson ? Math.max(this.left + 12, Math.round(this.w / 2 - w / 2) - (sets ? 6 : 0)) : Math.max(this.tall ? 14 : 0, this.tall ? this.left + 14 : this.cover.x), y = this.board = this.tall ? this.top + 6 : 7
+    const long = Math.max(names[0].length, names[1].length) * 8, w = (m.lesson ? long + 16 : Math.max(9 * 8 + 32, long + 32)) + (sets ? 14 : 0) + (games ? 24 : 0), x = this.tall && !m.lesson ? Math.max(this.left + 12, Math.round(this.w / 2 - w / 2) - (sets ? 6 : 0)) : Math.max(this.tall ? 14 : 0, this.tall ? this.left + 14 : this.cover.x), y = this.board = this.tall ? this.top + 6 : 7
     this.cover = { x, y, w, h: 23 }
     g.fillStyle = ink.dark
     g.fillRect(x - 2, y - 2, w + 4, 27)
@@ -5661,8 +5674,8 @@ class Screen {
     g.fillRect(x, y + 11, w, 1)
     names.forEach((n, i) => {
       text(g, n, x + 4, y + 2 + i * 12, i ? ink.ball : '#fff')
-      if (games) text(g, String(games[i]), x + w - 32, y + 2 + i * 12, '#fff', { align: 1 })
-      if (sets) text(g, String(sets[i]), x + w - (games ? 44 : 32), y + 2 + i * 12, ink.gold, { align: 1 })
+      if (games) text(g, String(games[i]), x + w - 38, y + 2 + i * 12, '#fff', { align: 1 })
+      if (sets) text(g, String(sets[i]), x + w - (games ? 50 : 32), y + 2 + i * 12, ink.gold, { align: 1 })
       text(g, pts[i], x + w - 3, y + 2 + i * 12, i ? ink.ball : '#fff', { align: 1 })
     })
     const s = m.serving ? 1 : 0
@@ -5685,7 +5698,7 @@ class Fx {
     this.words = this.words.filter((w) => !w.board && Math.abs(w.y - y) > 9 || w.board)
     this.words.push({ s, x, y, c, t: 0, life, scale })
   }
-  // Everything that is only comment goes in one place on a wide screen: beside the score. One at a time, and long enough to read.
+  // Everything that is only comment goes in one place on a wide screen: beside the score, or under it on a window too square for that. One at a time, and long enough to read.
   board(s, c) {
     const up = this.words.find((w) => w.board)
     if (up && up.t < 0.7) return void (up.next = [s, c])
@@ -5717,7 +5730,7 @@ class Fx {
   speak(s) {
     const boxes = s.g.boxes || []
     for (const w of this.words) {
-      if (w.board) { if (s.cover) { s.g.globalAlpha = Math.min(1, w.t / 0.1, (w.life - w.t) / 0.2); text(s.g, w.s, s.cover.x + s.cover.w + 8, s.cover.y + 8, w.c, { edge: ink.dark }); s.g.globalAlpha = 1 } continue }
+      if (w.board) { if (s.cover) { s.g.globalAlpha = Math.min(1, w.t / 0.1, (w.life - w.t) / 0.2); const c = s.cover, beside = c.x + c.w + 8 + wide(w.s) < s.w - s.right - 22; text(s.g, w.s, beside ? c.x + c.w + 8 : c.x, c.y + (beside ? 8 : 31), w.c, { edge: ink.dark }); s.g.globalAlpha = 1 } continue }
       const half = wide(w.s, w.scale) / 2 + 3, H = 8 * w.scale
       const x = Math.max(s.left + half, Math.min(s.w - s.right - half, w.x)), top = s.top + 4, low = s.h - s.foot - H - 5, at = (d) => Math.max(top, Math.min(low, w.y + d - Math.min(6, w.t * 40)))
       const hits = (y) => boxes.some(([a, b, c, d]) => a < x + half && a + c > x - half && b < y + H + 2 && b + d > y - 2)
@@ -5947,7 +5960,14 @@ function who() {
   go('who', heroes.map((h) => [h.name, () => { save.hero = h.id; faces9(h.id); keep(); if (admin) return rounds(); if (h.id === 'dellavedova' && !ed.all) return grind(); go2() }]))
   pick = Math.max(0, heroes.findIndex((h) => h.id === save.hero))
   look(0)
+  ready5()
   sound('card', pick)
+}
+// All five pages are ready before you turn to them: the photos fetched, the code and the steel made once, out of sight, one at a time.
+function ready5() {
+  const off = document.createElement('canvas'); off.width = off.height = 1; const g = off.getContext('2d')
+  const jobs = [...heroes.map((h, i) => () => { h.id === 'shelton' ? phoned() : closeup(h.id, h.id === 'dellavedova' ? 0 : i & 3) }), () => brushed(g, s.w, s.h, 0, 34), () => behind(g, 'tien', '#000000', s.w, s.h, 0, s.res, true, s.tall)]
+  jobs.forEach((job, i) => setTimeout(() => { if (mode === 'who') job() }, 120 + i * 40))
 }
 const go2 = () => (save.ready ? tournament() : warmup())
 // Him and nobody else: are you sure (Jerry, January 1: "it confirms and asks are you ready to grind... before you continue with delladova but no one else").
@@ -6009,8 +6029,33 @@ let striped = '', stripeFlip = 0
 // On an iPhone the strips go on from the picture: the top of it above, the foot of it below, so there is no header to see. Safari 26 takes the top one
 // from the page's background and lets the page itself show under its bar, but not anything fixed, which the game is. So the foot is a plain block behind.
 let edge = null, edgeAt = -1, foot = null, dab = null
+// From one man to the next the whole page fades over, strips and all, in the same few frames. (Jerry, January 1, 2027: "the loading when I switch players is not instant", "it lags the color in top bottom border".)
+const TURN = 0.16, turn = { at: -9, was: null, shown: '', from: null }
+const faded = () => (calm.matches ? 1 : Math.min(1, Math.max(0, (now - turn.at) / TURN)))
+const facing = () => (picking() ? mode + cast()[pick].id : '')
+// Before a frame is drawn: if it is somebody else, what is on the glass is kept to fade out of.
+function turning() {
+  const f = facing()
+  if (f && turn.shown && f !== turn.shown && f.startsWith(mode) && turn.shown.startsWith(mode) && !calm.matches) {
+    const W = s.el.width, H = s.el.height; turn.was ||= document.createElement('canvas'); if (turn.was.width !== W || turn.was.height !== H) { turn.was.width = W; turn.was.height = H }
+    const g = turn.was.getContext('2d'); g.globalCompositeOperation = 'copy'; g.drawImage(s.el, 0, 0)
+    turn.from = edge && { top: edge.now?.top || edge.top, low: edge.now?.low || edge.low }; turn.at = now
+  }
+  turn.shown = f
+}
+function ghost() {
+  const k = faded(); if (k >= 1 || !turn.was || !turn.shown) return
+  const g = s.g; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1 - k * k * (3 - 2 * k); g.drawImage(turn.was, 0, 0, s.el.width, s.el.height); g.restore()
+}
+const blend = (a, b, k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.substr(i, 2), 16) * (1 - k) + parseInt(b.substr(i, 2), 16) * k).toString(16).padStart(2, '0')).join('')
 function edges() {
-  if (!bars.phone || turned || curtain || served || mode === 'gate' || mode === 'road' || (edge && edge.mode === mode && edge.size === s.flat && (mode === 'play' || performance.now() - edgeAt < 400))) return
+  if (!bars.phone || turned || curtain || served || mode === 'gate' || mode === 'road') return
+  const who = facing(), k0 = faded(), k = k0 * k0 * (3 - 2 * k0)
+  if (!edge || edge.mode !== mode || edge.size !== s.flat || edge.who !== who || (mode !== 'play' && performance.now() - edgeAt >= 400 && k >= 1)) sample(who)
+  edge.now = k < 1 && turn.from && who ? { top: blend(turn.from.top, edge.top, k), low: blend(turn.from.low, edge.low, k) } : null
+  stripe()
+}
+function sample(who) {
   edgeAt = performance.now()
   if (!foot) { foot = document.createElement('div'); foot.style.cssText = 'position:absolute;left:0;right:0;top:50vh;bottom:0'; document.body.prepend(foot) }
   dab ||= Object.assign(document.createElement('canvas'), { width: 1, height: 2 }).getContext('2d', { willReadFrequently: true })
@@ -6018,14 +6063,14 @@ function edges() {
   dab.imageSmoothingEnabled = true; dab.drawImage(s.el, 0, 0, side ? 2 : W, side ? H : 2, 0, 0, 1, 1); dab.drawImage(s.el, 0, H - 2, W, 2, 0, 1, 1, 1)
   const d = dab.getImageData(0, 0, 1, 2).data, hex = (i) => '#' + [0, 1, 2].map((k) => d[i + k].toString(16).padStart(2, '0')).join(''), near = (a, b) => a && [1, 3, 5].every((k) => Math.abs(parseInt(a.substr(k, 2), 16) - parseInt(b.substr(k, 2), 16)) < 8)
   const top = hex(0), low = hex(4)
-  edge = { mode, size: s.flat, top: near(edge?.top, top) ? edge.top : top, low: near(edge?.low, low) ? edge.low : low }; stripe()
+  edge = { mode, who, size: s.flat, top: near(edge?.top, top) ? edge.top : top, low: near(edge?.low, low) ? edge.low : low }
 }
 function stripe(again) {
   // Sideways, Chrome keeps the camera's end of the glass for itself and paints it this colour too.
   const plain = mode === 'gate' || mode === 'road' || served
   if (plain) edge = null
-  const c = plain ? '#ffffff' : edge ? edge.top : '#0b1238'
-  if (foot && foot.tone !== (foot.tone = plain ? '#ffffff' : edge ? edge.low : '#0b1238')) foot.style.background = foot.tone
+  const e = edge?.now || edge, c = plain ? '#ffffff' : e ? e.top : '#0b1238'
+  if (foot && foot.tone !== (foot.tone = plain ? '#ffffff' : e ? e.low : '#0b1238')) foot.style.background = foot.tone
   if (host || (striped === c && !again)) return
   striped = c
   // Safari only looks at the colour again when it changes, so after its bars fold it changes by one step nobody can see.
@@ -6354,7 +6399,7 @@ function heard(name, d) {
     say(`${note.line}. ${d.won ? 'Your point' : m.foeInfo.name + "'s point"}. ${call}.`)
     if (stunt?.sig === 'lover') note.line = '' // it has been said
     // The way they call it in Brazil, when his forehand wins him the point.
-    if (stunt?.sig === 'omega' && !m.over) { note = { call: 'GOOOOOL', line: '', won: true, gol: m.time }; sound('gol') }
+    if (stunt?.sig === 'omega' && !m.over) { note = { call: 'GOOOOOL', line: '', won: true, gol: m.time }; fx.words = []; sound('gol') }
     if (!m.over) talk(m.you === 3 && m.him === 3 && !m.games ? 'lastPoint' : m.close || (m.you === 3 && !m.games) ? 'matchPoint' : d.why === 'ace' && d.won ? 'ace' : d.why === 'winner' ? 'winner' : d.won ? 'yourPoint' : 'hisPoint')
     keep()
   } else if (name === 'ready') { note = null
@@ -6646,11 +6691,17 @@ function flying() {
   still(x0 + (x1 - x0) * v, a + (y1 - a) * v + r, high * 4 * v * (1 - v), 0)
 }
 let landed = -9, warmed = ''
+// On a computer, before you play: the whole screen or not. (Jerry, January 1, 2027: "full screen and prompts you if u aren't before playing".)
+function whole() {
+  const on = () => { sound('slide'); who() }
+  go('full', [['YES', () => { document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); on() }], ['NOT NOW', () => { bars.no = true; on() }]])
+  say('Play in full screen?')
+}
 function title() {
   step = -1
   booth.stop()
   if (save.round > 7) Object.assign(save, { hard: 0, round: 1, won: 0, lost: 0, fell: 0 })
-  go('title', [['PLAY', () => { bars.take(); who(); sound('slide') }], ...(framed ? [] : [['SHOP', shop]]), ...(save.ready ? [['PRACTICE', () => { sound('slide'); practice() }]] : [])])
+  go('title', [['PLAY', () => { bars.take(); bars.ask ? whole() : who(); sound('slide') }], ...(framed ? [] : [['SHOP', shop]]), ...(save.ready ? [['PRACTICE', () => { sound('slide'); practice() }]] : [])])
 }
 function mute() {
   audio.on = save.sound = !save.sound
@@ -6673,7 +6724,7 @@ function pause() {
 
 // One small arrow in the corner of every screen that leads to the next one.
 const back = () => { backing = true; try { backs[mode]() } finally { backing = false } }
-const backs = { grind: () => who(), chapters: () => (admin && !menu.some((i) => i[0] === 'PRACTICE MATCH') ? who() : title()), rivals: () => practice(), road: () => who(), who: () => title(), versus: () => (save.kept ? rivals() : who()), card: () => title(), meme: () => title(), escape: () => title(), home: () => title(), prize: () => title() }
+const backs = { full: () => title(), grind: () => who(), chapters: () => (admin && !menu.some((i) => i[0] === 'PRACTICE MATCH') ? who() : title()), rivals: () => practice(), road: () => who(), who: () => title(), versus: () => (save.kept ? rivals() : who()), card: () => title(), meme: () => title(), escape: () => title(), home: () => title(), prize: () => title() }
 function arrow() {
   const x = s.left + 8, y = s.top + 9
   for (const [c, o] of [[ink.dark, 1], ['#ffffff', 0]]) { s.g.fillStyle = c; for (let k = 0; k < 6; k++) for (const d of [-1, 1]) s.g.fillRect(x + k - o, y + 6 + d * k - o, 2 + 2 * o, 2 + 2 * o) }
@@ -6812,6 +6863,8 @@ const bars = {
   // How much of the glass the browser is keeping.
   get kept() { const side = innerWidth > innerHeight, long = Math.max(screen.width, screen.height), short = Math.min(screen.width, screen.height); return (side ? short : long) - innerHeight },
   get can() { return !this.phone && !globalThis.webkit?.messageHandlers?.tennis && !framed && document.fullscreenEnabled && matchMedia('(pointer: coarse)').matches },
+  no: params.has('test') && params.get('test') !== 'full',
+  get ask() { return !this.no && !this.phone && !this.can && !globalThis.webkit?.messageHandlers?.tennis && !framed && !host && !!document.fullscreenEnabled && !document.fullscreenElement && innerHeight < screen.height - 2 },
   watch() {
     if (!this.phone) return
     // Chrome never folds all the way: a strip with the address stays, and its buttons down the side. Once it has given back what it gives, that is it,
@@ -6974,8 +7027,9 @@ function closeup(id, mood) {
 }
 // Ben on the phone, his celebration, from one sharp photo. (Jerry, January 1: "the phone image needs to be cleaner a better one".)
 const call = { img: null, ok: false }
+const phoned = () => { if (call.img) return; const i = call.img = new Image(); i.onload = () => { (i.decode ? i.decode() : Promise.resolve()).then(() => { call.ok = true }, () => { call.ok = true }) }; i.src = (globalThis.TENNIS_CLIPS || (globalThis.ASSETS ? 'clips/' : 'art/clips/')) + 'call-shelton.webp' }
 function celly(g, x, y, k, dark, more) {
-  if (!call.img) { const i = call.img = new Image(); i.onload = () => { call.ok = true }; i.src = (globalThis.TENNIS_CLIPS || (globalThis.ASSETS ? 'clips/' : 'art/clips/')) + 'call-shelton.webp' }
+  phoned()
   if (!call.ok) return false
   if (dark) return true // his coach is behind him, so no shadow on the wall
   const i = call.img, h = FH * k, w = h * i.width / i.height, px = Math.round(x - w * (s.tall ? 0.74 : 0.7)), py = Math.round(y - h)
@@ -7273,10 +7327,11 @@ const views = {
     const { q, y } = poster({ id: h.id, color: foe ? bandColor(h) : h.color, mood: 0, head: h.name, sub: (!foe && h.first) || '', t: Math.min(t, turnedAt ? 9 : t), tray: does ? 0.42 : 0.35, bob: calm.matches || !turnedAt ? 0 : Math.round(22 * Math.exp(-since * 16)) })
     const room = (tall ? s.w : side() + 10) - 8, most1 = Math.max(...all.map((o) => wide(o.does || ''))), size = most1 * 1.5 <= room - 4 ? 1.5 : 1, lead = h.id === 'dellavedova' && ed.all ? '' : h.lead, deep = does ? 15 + 8 * size : 0, n = Math.min(5, all.length), gap = Math.min(tall ? 44 : 50, room / n), foot = s.h - s.foot
     const top = y + (tall ? 0 : -3), go1 = foot - (tall ? 34 : 30), under = top + deep + 2, base = go1 - 11, most = (base - under) / 39
-    if (does && lead) text(g, lead, q, top, lead === 'HARD MODE' ? '#ff3b4a' : '#fff', { align: 0.5, edge: ink.dark })
+    const inside = (l, k = 1) => Math.min(q, Math.floor(s.w - s.right - 5 - wide(l) * k / 2)) // on a square window the long ones move in from the edge
+    if (does && lead) text(g, lead, inside(lead), top, lead === 'HARD MODE' ? '#ff3b4a' : '#fff', { align: 0.5, edge: ink.dark })
     // Hard mode breathes, just enough to catch your eye.
-    if (does && lead === 'HARD MODE' && !calm.matches) { g.save(); g.globalAlpha = 0.4 + 0.4 * Math.sin(now * 3.2); text(g, lead, q, top, '#ffd6da', { align: 0.5 }); g.restore() }
-    if (does) text(g, does, q, top + 13, ink.ball, { align: 0.5, scale: size, edge: ink.dark })
+    if (does && lead === 'HARD MODE' && !calm.matches) { g.save(); g.globalAlpha = 0.4 + 0.4 * Math.sin(now * 3.2); text(g, lead, inside(lead), top, '#ffd6da', { align: 0.5 }); g.restore() }
+    if (does) text(g, does, inside(does, size), top + 13, ink.ball, { align: 0.5, scale: size, edge: ink.dark })
     // More than five of them go round.
     rows = Array.from({ length: n }, (_, k) => (all.length > n ? (pick + k - (n >> 1) + all.length) % all.length : k)).map((of, i) => {
       const x = q + (i - (n - 1) / 2) * gap, on = of === pick, k = Math.min(most, (gap / 44) * 1.27) * (on ? 1 : 0.8)
@@ -7290,6 +7345,13 @@ const views = {
   // The same seven stops every time, whoever is next. You walk up to him and his page opens.
   // The draw sheet, the way it is pinned up at the club. Two names on a match, a line to the next round, the winner's name on it.
   // Polished plate, the ball turning in front of it, and one question.
+  full() {
+    const g = s.g, x = s.w / 2, lines = s.tall ? ['FULL', 'SCREEN?'] : ['FULL SCREEN?'], k = Math.min(4, ...lines.map((l) => fits2(l, s.w - 40))), high = lines.length * (9 * k + 3), y = Math.round(s.h / 2 - high - 6)
+    s.backdrop(Math.min(6, save.round), now, 0, true)
+    lines.forEach((l, i) => text(g, l, x, y + i * (9 * k + 3), '#fff', { align: 0.5, scale: k, edge: ink.dark, drop: ink.dark }))
+    const at2 = y + high + 14, yes = button('YES', x, at2); text(g, 'NOT NOW', x, at2 + 36, pick === 1 && !touch ? ink.ball : '#fff', { align: 0.5, edge: ink.dark })
+    rows = [{ x: x - yes.w / 2, y: at2 + 5, w: yes.w }, { x: x - 50, y: at2 + 36, w: 100 }]
+  },
   grind(t) {
     const g = s.g, tall = s.tall, x = s.w / 2, still = calm.matches, sky = g.createLinearGradient(0, 0, 0, s.h)
     for (const [k, c] of [[0, '#1b212c'], [0.3, '#5d6a7e'], [0.42, '#d5dde8'], [0.47, '#2a3240'], [0.62, '#11151d'], [1, '#05070b']]) sky.addColorStop(k, c)
@@ -7740,10 +7802,11 @@ function frame(t) {
   const from = performance.now()
   s.steady = mode === 'play'
   s.detail(mode !== 'play')
+  turning()
   s.begin()
   views[mode](now - at)
   if (backs[mode]) arrow()
-  edges(); bars.watch(); lifts(); jumps()
+  edges(); ghost(); bars.watch(); lifts(); jumps()
   if (served) flying()
   sweep()
   s.end(now)
@@ -7794,7 +7857,7 @@ load(assets).then(() => {
 }, (e) => { document.getElementById('fail').hidden = false; console.error(e) })
 if (params.has('test')) globalThis.lab = {
   who, get m() { return m }, get mode() { return mode }, get menu() { return menu }, get save() { return save }, get post() { return post }, posts, get touch() { return touch }, s, fx, go, choose, versus, begin, title, venue, forward, finish, faces, seek(v) { at = now - v },
-  person, gate, enter, get lift() { return s.lift }, get rows() { return rows }, hold(v) { hand0 = v }, advance, set(o) { Object.assign(save, o); keep() }, lesson, backs, bare() { curtain = null }, drills: practice, pick(i) { pick = i }, rivals, friendly, road, tournament, everyone, get practice() { return { chapter, step, reps, done: !!passed, drill: drill() } }, paint() { s.detail(mode !== 'play'); s.begin(); views[mode](now - at); if (backs[mode]) arrow(); if (served) flying(); sweep(); s.end(now) }, get slow() { return PACE },
+  person, gate, enter, get lift() { return s.lift }, get rows() { return rows }, hold(v) { hand0 = v }, advance, set(o) { Object.assign(save, o); keep() }, lesson, backs, bare() { curtain = null }, drills: practice, pick(i) { pick = i }, rivals, friendly, road, tournament, everyone, get practice() { return { chapter, step, reps, done: !!passed, drill: drill() } }, paint() { s.detail(mode !== 'play'); turning(); s.begin(); views[mode](now - at); if (backs[mode]) arrow(); edges(); ghost(); if (served) flying(); sweep(); s.end(now) }, get slow() { return PACE },
 }
 
 M.main={}}

@@ -6049,7 +6049,7 @@ function ghost() {
 }
 const blend = (a, b, k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.substr(i, 2), 16) * (1 - k) + parseInt(b.substr(i, 2), 16) * k).toString(16).padStart(2, '0')).join('')
 function edges() {
-  if (!bars.phone || turned || curtain || served || mode === 'gate' || mode === 'road') return
+  if (!(bars.phone || bars.solo) || turned || curtain || served || mode === 'gate' || mode === 'road') return
   const who = facing(), k0 = faded(), k = k0 * k0 * (3 - 2 * k0)
   if (!edge || edge.mode !== mode || edge.size !== s.flat || edge.who !== who || (mode !== 'play' && performance.now() - edgeAt >= 400 && k >= 1)) sample(who)
   edge.now = k < 1 && turn.from && who ? { top: blend(turn.from.top, edge.top, k), low: blend(turn.from.low, edge.low, k) } : null
@@ -6069,7 +6069,8 @@ function stripe(again) {
   // Sideways, Chrome keeps the camera's end of the glass for itself and paints it this colour too.
   const plain = mode === 'gate' || mode === 'road' || served
   if (plain) edge = null
-  const e = edge?.now || edge, c = plain ? '#ffffff' : e ? e.top : '#0b1238'
+  // Opened from the Home Screen there is no bar above, only what is left under the picture, so the page is the colour of its foot (Jerry, January 2, 2027: "bottom should all be same color page full screen").
+  const e = edge?.now || edge, c = plain ? '#ffffff' : e ? (bars.solo ? e.low : e.top) : '#0b1238'
   if (foot && foot.tone !== (foot.tone = plain ? '#ffffff' : e ? e.low : '#0b1238')) foot.style.background = foot.tone
   if (host || (striped === c && !again)) return
   striped = c
@@ -6859,6 +6860,7 @@ document.addEventListener('touchmove', (e) => bars.pan || e.preventDefault(), { 
 const glass = document.documentElement, wide1 = glass.requestFullscreen || glass.webkitRequestFullscreen, filled = () => document.fullscreenElement || document.webkitFullscreenElement
 const bars = {
   phone: self === top && /iPhone|iPod/.test(navigator.userAgent) && !document.fullscreenEnabled && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches && !globalThis.webkit?.messageHandlers?.tennis,
+  solo: self === top && /iPhone|iPod|iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1 && navigator.standalone === true,
   pan: false, moved: 0, tall: 0, most: {}, last: {}, due: false, down: 0,
   // How much of the glass the browser is keeping.
   get kept() { const side = innerWidth > innerHeight, long = Math.max(screen.width, screen.height), short = Math.min(screen.width, screen.height); return (side ? short : long) - innerHeight },

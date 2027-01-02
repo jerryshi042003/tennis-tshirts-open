@@ -64,13 +64,13 @@ html.tall{height:auto;overflow:auto;scrollbar-width:none}html.tall::-webkit-scro
 // take: seconds sooner (minus) or later than most that he meets the ball. spin: how much his forehand climbs and dips. sig: his shot, src/sim.mjs.
 const heroes = [
   // A 2026 US Open wild card who won two rounds. Steady when it is going wrong.
-  { id: 'zheng', name: 'ZHENG', first: 'MICHAEL', does: 'COLUMBIA LION', lead: '2X NCAA CHAMPION', color: '#b9d9eb', gift: { sig: 'return', toss: 0.62, calm: 1.12, take: -0.05, spin: 0.35 } },
+  { id: 'zheng', name: 'ZHENG', first: 'MICHAEL', does: 'COLUMBIA LIONS', lead: '2X NCAA CHAMPION', color: '#c93350', gift: { sig: 'return', toss: 0.62, calm: 1.12, take: -0.05, spin: 0.35 } },
   // Left handed, and takes your pace and gives it back.
   { id: 'tien', name: 'TIEN', first: 'LEARNER', does: 'LEARNER MATRIX', lead: 'ENTER THE', color: '#1c8a72', gift: { sig: 'matrix', toss: 0.54, clean: 1.25, counter: 0.8, early: 0.92, lefty: true, take: -0.15, spin: 0.05, pace: 0.97 } },
-  { id: 'fonseca', name: 'FONSECA', first: 'JOAO', does: 'ROCKET FOREHAND', color: '#009739', gift: { sig: 'omega', toss: 0.67, clean: 0.95, fore: 0.8, back: 1.06, take: 0.12, spin: 1 } },
+  { id: 'fonseca', name: 'FONSECA', first: 'JOAO', does: 'ROCKET FOREHAND', lead: 'BRASIL #1', color: '#6a4ad0', gift: { sig: 'omega', toss: 0.67, clean: 0.95, fore: 0.8, back: 1.06, take: 0.12, spin: 1 } },
   // Ben Shelton. Number 4 in the world at the end of 2026, 47 wins and 19 losses, 32 tiebreaks won, 11 aces a match (tennis-db.com, December 28, 2026).
   // Nobody explodes up at it the way he does, so his is the quickest serve to time in the game, and the big one is quicker again. Off the ground he swings at everything, and his return is the weak part.
-  { id: 'shelton', name: 'SHELTON', first: 'BEN', does: 'BOX OFFICE BEN', color: '#d42a33', gift: { sig: 'bomb', toss: 0.5, wind: 0.43, serve: 0.86, second: 1.14, rally: 0.9, lefty: true, take: -0.02, spin: 0.8, fore: 0.9, back: 1.06 } },
+  { id: 'shelton', name: 'SHELTON', first: 'BEN', does: 'BIG SERVE', lead: 'AMERICAN TENNIS', color: '#1f8c9c', gift: { sig: 'bomb', toss: 0.5, wind: 0.43, serve: 0.86, second: 1.14, rally: 0.9, lefty: true, take: -0.02, spin: 0.8, fore: 0.9, back: 1.06 } },
   // 111 wins in a year of trying. He gives you a second life in every point, and he does not hit you off the court.
   // A hundred and eleven wins in a year. He turns to iron, and so does the ball: what comes back off it is there to be smashed.
   { id: 'dellavedova', name: 'DELLAVEDOVA', first: 'MATTHEW', short: 'DELLY', does: 'IRON MAN', lead: 'HARD MODE', color: '#c9d4e4', gift: { sig: 'iron', toss: 0.58, lives: 1, calm: 1.1, take: 0.06, spin: 0.45, pace: 1.05 } },
@@ -4216,7 +4216,7 @@ function melt(g, x, y, d, k, t, q) {
 function rolled(g, x, y, r, t) { if (!balls) return; const c = balls.width / 6, f = Math.floor(t * 30) % 18; g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(balls, f % 6 * c, Math.floor(f / 6) * c, c, c, x - r, y - r, 2 * r, 2 * r); g.restore() }
 // Brushed plate, with a light going over it: what he stands in front of.
 let plate = null
-function brushed(g0, w, h, t) {
+function brushed(g0, w, h, t, soft = 0) {
   // The metal is rolled once for a size. After that only the light moves.
   const key = `${Math.ceil(w)} ${Math.ceil(h)}`; let g = g0
   if (plate?.key !== key) { const cv = Object.assign(document.createElement('canvas'), { width: Math.ceil(w), height: Math.ceil(h) }); plate = { key, cv }; g = cv.getContext('2d')
@@ -4224,7 +4224,7 @@ function brushed(g0, w, h, t) {
   g.fillStyle = b; g.fillRect(0, 0, w, h)
   for (let y = 0; y < h; y++) { const n = Math.sin(y * 127.1) * 43758.5, q = n - Math.floor(n); g.fillStyle = q > 0.5 ? `rgba(255,255,255,${(q - 0.5) * 0.12})` : `rgba(0,0,0,${(0.5 - q) * 0.12})`; g.fillRect(0, y, w, 1) } }
   g = g0; g.drawImage(plate.cv, 0, 0)
-  const x = ((t * 0.16) % 1.6 - 0.3) * (w + h * 0.5), s = g.createLinearGradient(x - 26, 0, x + 26, 8); s.addColorStop(0, 'rgba(255,255,255,0)'); s.addColorStop(0.5, 'rgba(255,255,255,0.5)'); s.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = s; g.fillRect(0, 0, w, h)
+  const x = ((t * 0.16) % 1.6 - 0.3) * (w + h * 0.5), s = g.createLinearGradient(x - 26 - soft, 0, x + 26 + soft, 8 + soft * 0.8); s.addColorStop(0, 'rgba(255,255,255,0)'); s.addColorStop(0.5, `rgba(255,255,255,${soft ? 0.34 : 0.5})`); s.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = s; g.fillRect(0, 0, w, h)
 }
 // Hard mode. Two plates slam shut over the whole screen, the bolts go in, and they open on him. u: seconds since you turned to him. False once they are out of the way.
 
@@ -6355,7 +6355,6 @@ function heard(name, d) {
     if (stunt?.sig === 'lover') note.line = '' // it has been said
     // The way they call it in Brazil, when his forehand wins him the point.
     if (stunt?.sig === 'omega' && !m.over) { note = { call: 'GOOOOOL', line: '', won: true, gol: m.time }; sound('gol') }
-    if (stunt?.sig === 'bomb') note.line = 'CALL ENDED'
     if (!m.over) talk(m.you === 3 && m.him === 3 && !m.games ? 'lastPoint' : m.close || (m.you === 3 && !m.games) ? 'matchPoint' : d.why === 'ace' && d.won ? 'ace' : d.why === 'winner' ? 'winner' : d.won ? 'yourPoint' : 'hisPoint')
     keep()
   } else if (name === 'ready') { note = null
@@ -7101,7 +7100,7 @@ function poster({ id, color, mood, head, sub, line, t, dark, enter = true, bob =
   // The plan gets the room and he makes way for it.
   const plate = tall ? Math.max(act ? 118 : 78, Math.round((s.h - s.foot) * (act ? 0.52 : tray))) + s.foot : 0, floor = s.h - plate, x = !tall && !act && ((id === 'alcaraz' && mood === 1) || (id === 'djokovic' && mood === 3)) ? FW / 2 - (id === 'alcaraz' ? 6 : 20) : Math.round(s.w * (tall ? 0.5 : 0.27)), up = enter ? (1 - mix(t / 0.3)) * 60 : 0
   const [ax, ay] = calm.matches ? [0, 0] : walk ? walks[walk === true ? id : walk](t) : [0, up]
-  if (id === 'dellavedova' && !act) brushed(g, s.w, s.h, 0) // it shines, and it stays still (Jerry, January 1: "cut the animation and flash")
+  if (id === 'dellavedova' && !act) brushed(g, s.w, s.h, calm.matches ? 0 : now, 34) // it shines, and a light goes slowly over it. No doors, no flash.
   else if ((mode === 'who' || king) && !globalThis.STORE) behind(g, id, color, s.w, tall ? floor : s.h, x, s.res, calm.matches, tall)
   const room = tall || plan ? (tall ? s.w : s.w * 0.52) - 10 : side(), q = tall ? s.w / 2 : plan || !s.right ? Math.round(s.w * 0.72) : middle()
   // The biggest letters that fit, a name and a verb on their own rows if they must.
@@ -7275,6 +7274,8 @@ const views = {
     const room = (tall ? s.w : side() + 10) - 8, most1 = Math.max(...all.map((o) => wide(o.does || ''))), size = most1 * 1.5 <= room - 4 ? 1.5 : 1, lead = h.id === 'dellavedova' && ed.all ? '' : h.lead, deep = does ? 15 + 8 * size : 0, n = Math.min(5, all.length), gap = Math.min(tall ? 44 : 50, room / n), foot = s.h - s.foot
     const top = y + (tall ? 0 : -3), go1 = foot - (tall ? 34 : 30), under = top + deep + 2, base = go1 - 11, most = (base - under) / 39
     if (does && lead) text(g, lead, q, top, lead === 'HARD MODE' ? '#ff3b4a' : '#fff', { align: 0.5, edge: ink.dark })
+    // Hard mode breathes, just enough to catch your eye.
+    if (does && lead === 'HARD MODE' && !calm.matches) { g.save(); g.globalAlpha = 0.4 + 0.4 * Math.sin(now * 3.2); text(g, lead, q, top, '#ffd6da', { align: 0.5 }); g.restore() }
     if (does) text(g, does, q, top + 13, ink.ball, { align: 0.5, scale: size, edge: ink.dark })
     // More than five of them go round.
     rows = Array.from({ length: n }, (_, k) => (all.length > n ? (pick + k - (n >> 1) + all.length) % all.length : k)).map((of, i) => {

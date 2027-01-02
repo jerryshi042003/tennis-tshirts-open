@@ -68,7 +68,7 @@ const heroes = [
   { id: 'fonseca', name: 'FONSECA', first: 'JOAO', does: 'ROCKET FOREHAND', lead: 'BRASIL #1', color: '#6a4ad0', gift: { sig: 'omega', toss: 0.67, clean: 0.95, fore: 0.8, back: 1.06, take: 0.12, spin: 1 } },
   // Ben Shelton. Number 4 in the world at the end of 2026, 47 wins and 19 losses, 32 tiebreaks won, 11 aces a match (tennis-db.com, December 28, 2026).
   // Nobody explodes up at it the way he does, so his is the quickest serve to time in the game, and the big one is quicker again. Off the ground he swings at everything, and his return is the weak part.
-  { id: 'shelton', name: 'SHELTON', first: 'BEN', does: 'BIG SERVE', lead: 'AMERICAN TENNIS', color: '#1f8c9c', gift: { sig: 'bomb', toss: 0.5, wind: 0.43, serve: 0.86, second: 1.14, rally: 0.9, lefty: true, take: -0.02, spin: 0.8, fore: 0.9, back: 1.06 } },
+  { id: 'shelton', name: 'SHELTON', first: 'BEN', does: 'BIGGER SERVE', lead: 'BIG FOREHAND', color: '#1f8c9c', gift: { sig: 'bomb', toss: 0.5, wind: 0.43, serve: 0.86, second: 1.14, rally: 0.9, lefty: true, take: -0.02, spin: 0.8, fore: 0.9, back: 1.06 } },
   // 111 wins in a year of trying. He gives you a second life in every point, and he does not hit you off the court.
   // A hundred and eleven wins in a year. He turns to iron, and so does the ball: what comes back off it is there to be smashed.
   { id: 'dellavedova', name: 'DELLAVEDOVA', first: 'MATTHEW', short: 'DELLY', does: 'IRON MAN', lead: 'HARD MODE', color: '#c9d4e4', gift: { sig: 'iron', toss: 0.58, lives: 1, calm: 1.1, take: 0.06, spin: 0.45, pace: 1.05 } },
@@ -6667,14 +6667,17 @@ function gate() {
 }
 function enter() {
   if (served) return
+  bars.take()
   sound('through')
   if (calm.matches) { front.close(); return title() }
-  served = { at: now, w: s.w, h: s.h, was: now - at, menu, from: [...views.gate.spot], up: views.gate.up }
+  served = { at: now, w: s.w, h: s.h, was: now - at, menu, from: [...(views.gate.spot || [s.w / 2, s.h * 0.4])], up: views.gate.up || 0 }
   title()
 }
 function flying() {
   const t = now - served.at, r = art.ball.width / 2
-  if (served.w !== s.w || served.h !== s.h || t >= HOP) { served = null; front.close(); at = now - 0.5; landed = now; sound('bounce', 1.4); feel.event('menu'); s.begin(); stripe(); return views.title(0.5) }
+  if (t >= HOP) { served = null; front.close(); at = now - 0.5; landed = now; sound('bounce', 1.4); feel.event('menu'); s.begin(); stripe(); return views.title(0.5) }
+  // The window is growing to the whole screen under him: the same flight, on the new size.
+  if (served.w !== s.w || served.h !== s.h) { served.from = [served.from[0] * s.w / served.w, served.from[1] * s.h / served.h]; served.w = s.w; served.h = s.h; stripe(); views.title(0.5) }
   const [x0, y0] = served.from, [x1, y1] = views.title.spot, u = Math.min(1, t / OPEN), k = u * u * (3 - 2 * u), v = t / HOP, g = s.g
   // Off his own page: the page is cut away from behind the ball, and his picture of it turns into ours as it comes down.
   if (front.on) {
@@ -6689,17 +6692,11 @@ function flying() {
   still(x0 + (x1 - x0) * v, a + (y1 - a) * v + r, high * 4 * v * (1 - v), 0)
 }
 let landed = -9, warmed = ''
-// On a computer, before you play: the whole screen or not. (Jerry, January 1, 2027: "full screen and prompts you if u aren't before playing".)
-function whole() {
-  const on = () => { sound('slide'); who() }
-  go('full', [['YES', () => { document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); on() }], ['NOT NOW', () => { bars.no = true; on() }]])
-  say('Play in full screen?')
-}
 function title() {
   step = -1
   booth.stop()
   if (save.round > 7) Object.assign(save, { hard: 0, round: 1, won: 0, lost: 0, fell: 0 })
-  go('title', [['PLAY', () => { bars.take(); bars.ask ? whole() : who(); sound('slide') }], ...(framed ? [] : [['SHOP', shop]]), ...(save.ready ? [['PRACTICE', () => { sound('slide'); practice() }]] : [])])
+  go('title', [['PLAY', () => { who(); sound('slide') }], ...(framed ? [] : [['SHOP', shop]]), ...(save.ready ? [['PRACTICE', () => { sound('slide'); practice() }]] : [])])
 }
 function mute() {
   audio.on = save.sound = !save.sound
@@ -6722,7 +6719,7 @@ function pause() {
 
 // One small arrow in the corner of every screen that leads to the next one.
 const back = () => { backing = true; try { backs[mode]() } finally { backing = false } }
-const backs = { full: () => title(), grind: () => who(), chapters: () => (admin && !menu.some((i) => i[0] === 'PRACTICE MATCH') ? who() : title()), rivals: () => practice(), road: () => who(), who: () => title(), versus: () => (save.kept ? rivals() : who()), card: () => title(), meme: () => title(), escape: () => title(), home: () => title(), prize: () => title() }
+const backs = { grind: () => who(), chapters: () => (admin && !menu.some((i) => i[0] === 'PRACTICE MATCH') ? who() : title()), rivals: () => practice(), road: () => who(), who: () => title(), versus: () => (save.kept ? rivals() : who()), card: () => title(), meme: () => title(), escape: () => title(), home: () => title(), prize: () => title() }
 function arrow() {
   const x = s.left + 8, y = s.top + 9
   for (const [c, o] of [[ink.dark, 1], ['#ffffff', 0]]) { s.g.fillStyle = c; for (let k = 0; k < 6; k++) for (const d of [-1, 1]) s.g.fillRect(x + k - o, y + 6 + d * k - o, 2 + 2 * o, 2 + 2 * o) }
@@ -6741,6 +6738,7 @@ const aimOf = () => (held.has('r') ? 1 : 0) - (held.has('l') ? 1 : 0)
 function choose(i) {
   if (!menu?.[i]) return
   pick = i
+  if (!/^(SHOP|TEXT|SHARE|POST)/.test(menu[i][0])) bars.take()
   sound('pick')
   feel.event('menu')
   menu[i][1]()
@@ -6853,40 +6851,50 @@ el.addEventListener('pointerup', lift)
 el.addEventListener('pointercancel', lift)
 el.addEventListener('contextmenu', (e) => e.preventDefault())
 document.addEventListener('touchmove', (e) => bars.pan || e.preventDefault(), { passive: false })
-// The whole screen. Everywhere but iPhone Safari there is a button for it. There, Apple gives it to films only: the way is to swipe up once, off the
-// court, and Safari folds its bars away. After that nothing scrolls, so they stay away.
+// The whole screen. The first tap on the ball takes it, on every browser that lets a page have it, and nothing is asked (Jerry, January 2, 2027: "once click tennis ball
+// IMMEDIATE FULL SCREEN NO USER PROMPT"). Leave it, for a text or anything else, and the next button takes it back. iPhone browsers give it to films only: there the way is to
+// swipe up once, off the court, and Safari folds its bars away. After that nothing scrolls, so they stay away.
+const glass = document.documentElement, wide1 = glass.requestFullscreen || glass.webkitRequestFullscreen, filled = () => document.fullscreenElement || document.webkitFullscreenElement
 const bars = {
-  phone: self === top && /iPhone|iPod/.test(navigator.userAgent) && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches && !globalThis.webkit?.messageHandlers?.tennis,
-  pan: false, moved: 0, tall: 0, most: {},
+  phone: self === top && /iPhone|iPod/.test(navigator.userAgent) && !document.fullscreenEnabled && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches && !globalThis.webkit?.messageHandlers?.tennis,
+  pan: false, moved: 0, tall: 0, most: {}, last: {}, due: false, down: 0,
   // How much of the glass the browser is keeping.
   get kept() { const side = innerWidth > innerHeight, long = Math.max(screen.width, screen.height), short = Math.min(screen.width, screen.height); return (side ? short : long) - innerHeight },
-  get can() { return !this.phone && !globalThis.webkit?.messageHandlers?.tennis && !framed && document.fullscreenEnabled && matchMedia('(pointer: coarse)').matches },
   no: params.has('test') && params.get('test') !== 'full',
-  get ask() { return !this.no && !this.phone && !this.can && !globalThis.webkit?.messageHandlers?.tennis && !framed && !host && !!document.fullscreenEnabled && !document.fullscreenElement && innerHeight < screen.height - 2 },
+  get can() { return !this.no && !!wide1 && !this.phone && !navigator.standalone && !globalThis.webkit?.messageHandlers?.tennis && !!(document.fullscreenEnabled || document.webkitFullscreenEnabled) },
   watch() {
     if (!this.phone) return
     // Chrome never folds all the way: a strip with the address stays, and its buttons down the side. Once it has given back what it gives, that is it,
     // and another swipe would only bring the bar down again (his own iPhone, December 31: 62 points open, 40 folded).
-    const side = innerWidth > innerHeight, chrome = /CriOS/.test(navigator.userAgent); this.most[side] = Math.max(this.most[side] || 0, this.kept)
-    const pan = mode !== 'play' && this.kept > (side ? (chrome ? 50 : 34) : 120) && this.most[side] - this.kept < 12
-    if (pan !== this.pan && (pan || mode === 'play' || performance.now() - this.moved > 260)) {
+    const side = innerWidth > innerHeight, chrome = /CriOS/.test(navigator.userAgent), kept = this.kept, rest = performance.now() - this.moved, line = side ? (chrome ? 50 : 34) : 120; this.most[side] = Math.max(this.most[side] || 0, kept)
+    // Sideways they cover a third of the court. If they come back in the middle of a match, it waits for you to put them away.
+    if (mode === 'play' && side && kept > line && this.last[side] <= line) { this.last[side] = kept; return pause() }
+    this.last[side] = kept
+    const pan = mode !== 'play' && kept > line && (!chrome || this.most[side] - kept < 12)
+    if (pan !== this.pan && (pan || mode === 'play' || rest > 260)) {
       this.pan = pan; document.documentElement.classList.toggle('pan', pan)
       // Stopped halfway through the bounce, the page would stay a little off.
       const end = document.documentElement.scrollHeight - innerHeight
       if (!pan && scrollY > end) scrollTo(0, end)
     }
+    // The last swipe left the page at its very end. Back to the top of it, or the next swipe has nowhere to go and the bars stay (Jerry, January 2: "if I click txt msg or get error I can't swipe back into full screen").
+    if (pan && !this.down && scrollY > 2 && rest > 350) scrollTo(0, 0)
     if (this.tall !== innerHeight) { this.tall = innerHeight; if (striped) setTimeout(() => stripe(true), 350) } else if (striped && !served) stripe()
   },
-  // Android and tablets: the first tap on PLAY takes the glass.
-  take() { if (this.can && !document.fullscreenElement) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}) },
+  // Refused, because this browser wants the finger off the glass first: then on the very next touch.
+  take() { if (!this.can || filled()) return; this.due = false; try { wide1.call(glass, { navigationUI: 'hide' })?.catch?.(() => { this.due = true }) } catch { this.due = true } },
 }
+for (const e of ['touchend', 'click']) addEventListener(e, () => { if (bars.due) bars.take() }, { passive: true })
+// Out of it in the middle of a match, by Esc or a swipe: the match waits, and RESUME takes the screen again.
+for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, () => { if (!filled()) pause() })
+if (bars.phone) for (const [e, n] of [['touchstart', 1], ['touchend', 0], ['touchcancel', 0]]) addEventListener(e, () => { bars.down = n; bars.moved = performance.now() }, { passive: true, capture: true })
 if (bars.phone) { document.documentElement.classList.add('tall'); addEventListener('scroll', () => { bars.moved = performance.now() }, { passive: true }) }
 // A finger going up, only while Safari is sitting on the game, and only where there is nothing to play yet.
 function lifts() {
   if (!bars.pan || s.tall || !['gate', 'title', 'who', 'grind', 'rivals', 'road', 'chapters', 'versus', 'pause', 'meme', 'post', 'card', 'escape', 'home', 'prize'].includes(mode)) return
   const g = s.g, w = wide('SWIPE UP'), x = Math.round(s.w - s.right - w / 2 - 6), low = s.h - s.foot - 14, u = calm.matches ? 0.3 : (now * 0.9) % 1
   text(g, 'SWIPE UP', x, low, ink.ball, { align: 0.5, edge: ink.dark })
-  for (let i = 0; i < 2; i++) { const y = Math.round(low - 10 - i * 7 - u * 6); g.globalAlpha = Math.min(1, 2 - 2 * u); for (const [c, o] of [[ink.dark, 1], [ink.ball, 0]]) { g.fillStyle = c; for (let k = 0; k < 5; k++) for (const d of [-1, 1]) g.fillRect(x + d * k - o, y + k - o, 2 + 2 * o, 2 + 2 * o) } g.globalAlpha = 1 }
+  for (let i = 0; i < (mode === 'who' ? 1 : 2); i++) { const y = Math.round(low - 10 - i * 7 - u * (mode === 'who' ? 2 : 6)); g.globalAlpha = Math.min(1, 2 - 2 * u); for (const [c, o] of [[ink.dark, 1], [ink.ball, 0]]) { g.fillStyle = c; for (let k = 0; k < 5; k++) for (const d of [-1, 1]) g.fillRect(x + d * k - o, y + k - o, 2 + 2 * o, 2 + 2 * o) } g.globalAlpha = 1 }
 }
 document.addEventListener('gesturestart', (e) => e.preventDefault())
 
@@ -7324,7 +7332,9 @@ const views = {
     // Everybody has the same page: first name over last, the small line over the yellow one, all of it the same size in the same place, so nothing jumps from man to man (Jerry, January 1: "yellow words I want similar format so not jarring switch").
     const { q, y } = poster({ id: h.id, color: foe ? bandColor(h) : h.color, mood: 0, head: h.name, sub: (!foe && h.first) || '', t: Math.min(t, turnedAt ? 9 : t), tray: does ? 0.42 : 0.35, bob: calm.matches || !turnedAt ? 0 : Math.round(22 * Math.exp(-since * 16)) })
     const room = (tall ? s.w : side() + 10) - 8, most1 = Math.max(...all.map((o) => wide(o.does || ''))), size = most1 * 1.5 <= room - 4 ? 1.5 : 1, lead = h.id === 'dellavedova' && ed.all ? '' : h.lead, deep = does ? 15 + 8 * size : 0, n = Math.min(5, all.length), gap = Math.min(tall ? 44 : 50, room / n), foot = s.h - s.foot
-    const top = y + (tall ? 0 : -3), go1 = foot - (tall ? 34 : 30), under = top + deep + 2, base = go1 - 11, most = (base - under) / 39
+    // Upright: the words, the heads and PLAY share the dark part evenly, with the same air over, between and under them (Jerry, January 2: "too much space for all of them between text... make better spacing").
+    const words = does ? 13 + 8 * size : 0, line = y - 9, k1 = Math.min((gap / 44) * 1.27, (foot - line - words - 25 - 7 - 32) / 39), air = Math.min(30, (foot - line - words - 39 * k1 - 7 - 25) / (does ? 4 : 3)), slack = Math.max(0, foot - line - words - 39 * k1 - 7 - 25 - air * (does ? 4 : 3)) / 2
+    const top = tall ? Math.round(line + slack + air) : y - 3, go1 = tall ? Math.round(foot - slack - air - 25 - 5) : foot - 30, under = top + deep + 2, base = tall ? Math.round(go1 + 5 - air - 10) : go1 - 11, most = tall ? k1 : (base - under) / 39
     const inside = (l, k = 1) => Math.min(q, Math.floor(s.w - s.right - 5 - wide(l) * k / 2)) // on a square window the long ones move in from the edge
     if (does && lead) text(g, lead, inside(lead), top, lead === 'HARD MODE' ? '#ff3b4a' : '#fff', { align: 0.5, edge: ink.dark })
     // Hard mode breathes, just enough to catch your eye.
@@ -7343,13 +7353,6 @@ const views = {
   // The same seven stops every time, whoever is next. You walk up to him and his page opens.
   // The draw sheet, the way it is pinned up at the club. Two names on a match, a line to the next round, the winner's name on it.
   // Polished plate, the ball turning in front of it, and one question.
-  full() {
-    const g = s.g, x = s.w / 2, lines = s.tall ? ['FULL', 'SCREEN?'] : ['FULL SCREEN?'], k = Math.min(4, ...lines.map((l) => fits2(l, s.w - 40))), high = lines.length * (9 * k + 3), y = Math.round(s.h / 2 - high - 6)
-    s.backdrop(Math.min(6, save.round), now, 0, true)
-    lines.forEach((l, i) => text(g, l, x, y + i * (9 * k + 3), '#fff', { align: 0.5, scale: k, edge: ink.dark, drop: ink.dark }))
-    const at2 = y + high + 14, yes = button('YES', x, at2); text(g, 'NOT NOW', x, at2 + 36, pick === 1 && !touch ? ink.ball : '#fff', { align: 0.5, edge: ink.dark })
-    rows = [{ x: x - yes.w / 2, y: at2 + 5, w: yes.w }, { x: x - 50, y: at2 + 36, w: 100 }]
-  },
   grind(t) {
     const g = s.g, tall = s.tall, x = s.w / 2, still = calm.matches, sky = g.createLinearGradient(0, 0, 0, s.h)
     for (const [k, c] of [[0, '#1b212c'], [0.3, '#5d6a7e'], [0.42, '#d5dde8'], [0.47, '#2a3240'], [0.62, '#11151d'], [1, '#05070b']]) sky.addColorStop(k, c)
@@ -7740,7 +7743,7 @@ function fit() {
   // What the phone turns through is the colour most of the picture was: the court's own, not a flash of dark.
   const tone = had && flat !== s.flat && !host ? ground() : null; s.flat = flat
   const c = getComputedStyle(probe)
-  if (s.fit(innerWidth, innerHeight, devicePixelRatio || 1, { top: parseFloat(c.paddingTop) || 0, bottom: parseFloat(c.paddingBottom) || 0, left: parseFloat(c.paddingLeft) || 0, right: parseFloat(c.paddingRight) || 0 })) { fx.words = []; fx.rings = []; fx.bits = []; s.tap = null; served = null; if (finger?.trail) finger.trail = []; freeze = 0; if (had && was !== s.tall && !calm.matches && mode !== 'gate') turned = { at: now, tone } }
+  if (s.fit(innerWidth, innerHeight, devicePixelRatio || 1, { top: parseFloat(c.paddingTop) || 0, bottom: parseFloat(c.paddingBottom) || 0, left: parseFloat(c.paddingLeft) || 0, right: parseFloat(c.paddingRight) || 0 })) { fx.words = []; fx.rings = []; fx.bits = []; s.tap = null; if (finger?.trail) finger.trail = []; freeze = 0; if (had && was !== s.tall && !calm.matches && mode !== 'gate' && !served) turned = { at: now, tone } }
   if (turned && turned.size !== flat) { turned.size = flat; turned.at = now }
 }
 let taps = 0

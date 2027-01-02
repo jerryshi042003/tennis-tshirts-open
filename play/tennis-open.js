@@ -51,7 +51,7 @@
     }
     const play = button('tto-play', 'Play Tennis T-Shirts Open', '<svg width="72" height="72" viewBox="0 0 12 12" shape-rendering="crispEdges" fill="#e6f94a" aria-hidden="true"><path d="M3 1h2v1h2v1h2v1h1v1h1v2h-1v1H9v1H7v1H5v1H3z"/></svg>')
     const close = button('tto-close', 'Close the game', '<svg width="20" height="20" viewBox="0 0 10 10" shape-rendering="crispEdges" fill="#fff" stroke="#0a0d1f" stroke-width=".6" aria-hidden="true"><path d="M1 1h2v1h1v1h2V2h1V1h2v2H8v1H7v2h1v1h1v2H7V8H6V7H4v1H3v1H1V7h1V6h1V4H2V3H1z"/></svg>')
-    const frame = Object.assign(document.createElement('iframe'), { title: 'Tennis T-Shirts Open', className: 'tto-frame', allow: 'web-share; clipboard-write; autoplay; screen-wake-lock; accelerometer; gyroscope', tabIndex: -1 })
+    const frame = Object.assign(document.createElement('iframe'), { title: 'Tennis T-Shirts Open', className: 'tto-frame', allow: 'fullscreen; web-share; clipboard-write; autoplay; screen-wake-lock; accelerometer; gyroscope', tabIndex: -1 })
     let full = false, playing = false, was = '', holder = null
     const ready = () => frame.contentDocument?.documentElement?.dataset.ready && frame.contentWindow.tennisOpen
     const load = () => fetchGame(from).then((html) => {
@@ -79,6 +79,8 @@
     }
     play.onclick = () => {
       if (!frame.isConnected) load()
+      // The whole screen, straight from this tap. Where it is refused the game asks again on the first tap inside.
+      else frame.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {})
       if (matchMedia('(pointer: coarse), (max-width: 749px)').matches) {
         full = true
         was = document.documentElement.style.overflow
